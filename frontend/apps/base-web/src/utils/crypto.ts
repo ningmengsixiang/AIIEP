@@ -8,13 +8,15 @@ import JSEncrypt from 'jsencrypt';
 const REQUEST_PUBLIC_KEY =
   'MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAKoR8mX0rGKLqzcWmOzbfj64K8ZIgOdHnzkXSOVOZbFu/TJhZ7rFAN+eaGkl3C4buccQd/EjEsj9ir7ijT7h96MCAwEAAQ==';
 
-/** 生成随机 AES 密钥(后端要求 16/24/32 位) */
+/** 生成随机 AES 密钥(后端要求 16/24/32 位);使用 Web Crypto 安全随机源(CWE-338) */
 export function generateAesKey(length = 32): string {
   const chars =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const bytes = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(bytes);
   let key = '';
   for (let i = 0; i < length; i++) {
-    key += chars.charAt(Math.floor(Math.random() * chars.length));
+    key += chars.charAt((bytes[i] ?? 0) % chars.length);
   }
   return key;
 }
