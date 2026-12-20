@@ -28,6 +28,10 @@ public interface FocusConstants {
     /** 业务编号前缀（BizNoGenerator） */
     String PREFIX_CHILD = "C";
     String PREFIX_ASSESSMENT = "AS";
+    /** 个别化计划（IEP / IRP / 送教上门 SJ） */
+    String PREFIX_PLAN_IEP = "IEP";
+    String PREFIX_PLAN_IRP = "IRP";
+    String PREFIX_PLAN_SJ = "SJ";
     String PREFIX_GOAL_MEETING = "MT";
     String PREFIX_STAGE_REVIEW = "SM";
     String PREFIX_CONSENT = "CT";
