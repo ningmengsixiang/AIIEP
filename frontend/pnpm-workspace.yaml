@@ -60,7 +60,7 @@ catalog:
   '@tailwindcss/typography': ^0.5.19
   '@tailwindcss/vite': ^4.3.0
   '@tanstack/vue-store': ^0.11.0
-  '@tiptap/core': ^3.23.5
+  '@tiptap/core': ^3.30.5
   '@tiptap/extension-document': ^3.23.5
   '@tiptap/extension-highlight': ^3.23.5
   '@tiptap/extension-image': ^3.23.5
