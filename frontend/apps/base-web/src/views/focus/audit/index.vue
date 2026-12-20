@@ -229,10 +229,7 @@ const gridOptions: VxeTableGridOptions = {
 </script>
 
 <template>
-  <BaseSearchTablePage
-    :form-options="formOptions"
-    :grid-options="gridOptions"
-  >
+  <BaseSearchTablePage :form-options="formOptions" :grid-options="gridOptions">
     <template #module="{ row }">
       {{ moduleLabel(row.module) }}
     </template>
