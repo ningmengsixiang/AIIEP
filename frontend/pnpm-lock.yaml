@@ -340,8 +340,8 @@ catalogs:
       specifier: ^1.60.0
       version: 1.60.0
     postcss:
-      specifier: ^8.5.15
-      version: 8.5.15
+      specifier: ^8.5.35
+      version: 8.5.35
     postcss-html:
       specifier: ^1.8.1
       version: 1.8.1
@@ -823,13 +823,13 @@ importers:
     devDependencies:
       postcss:
         specifier: 'catalog:'
-        version: 8.5.15
+        version: 8.5.35
       postcss-html:
         specifier: 'catalog:'
         version: 1.8.1
       postcss-scss:
         specifier: 'catalog:'
-        version: 4.0.9(postcss@8.5.15)
+        version: 4.0.9(postcss@8.5.35)
       stylelint:
         specifier: 'catalog:'
         version: 17.11.1(typescript@6.0.3)
@@ -838,7 +838,7 @@ importers:
         version: 18.0.0(stylelint@17.11.1(typescript@6.0.3))
       stylelint-config-recommended-scss:
         specifier: 'catalog:'
-        version: 17.0.1(postcss@8.5.15)(stylelint@17.11.1(typescript@6.0.3))
+        version: 17.0.1(postcss@8.5.35)(stylelint@17.11.1(typescript@6.0.3))
       stylelint-config-recommended-vue:
         specifier: 'catalog:'
         version: 1.6.1(postcss-html@1.8.1)(stylelint@17.11.1(typescript@6.0.3))
@@ -13344,7 +13344,7 @@ snapshots:
       '@csstools/css-parser-algorithms': 4.0.0(@csstools/css-tokenizer@4.0.0)
       '@csstools/css-tokenizer': 4.0.0
       '@csstools/media-query-list-parser': 5.0.0(@csstools/css-parser-algorithms@4.0.0(@csstools/css-tokenizer@4.0.0))(@csstools/css-tokenizer@4.0.0)
-      postcss: 8.5.15
+      postcss: 8.5.35
       postcss-selector-parser: 7.1.1
       postcss-value-parser: 4.2.0
       style-search: 0.1.0
@@ -17525,8 +17525,8 @@ snapshots:
     dependencies:
       htmlparser2: 8.0.2
       js-tokens: 9.0.1
-      postcss: 8.5.15
-      postcss-safe-parser: 6.0.0(postcss@8.5.15)
+      postcss: 8.5.35
+      postcss-safe-parser: 6.0.0(postcss@8.5.35)
 
   postcss-load-config@6.0.1(jiti@2.7.0)(postcss@8.5.35)(yaml@2.9.0):
     dependencies:
@@ -17540,17 +17540,17 @@ snapshots:
 
   postcss-resolve-nested-selector@0.1.6: {}
 
-  postcss-safe-parser@6.0.0(postcss@8.5.15):
+  postcss-safe-parser@6.0.0(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.15
+      postcss: 8.5.35
 
-  postcss-safe-parser@7.0.1(postcss@8.5.15):
+  postcss-safe-parser@7.0.1(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.15
+      postcss: 8.5.35
 
-  postcss-scss@4.0.9(postcss@8.5.15):
+  postcss-scss@4.0.9(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.15
+      postcss: 8.5.35
 
   postcss-selector-parser@6.0.10:
     dependencies:
@@ -17562,9 +17562,9 @@ snapshots:
       cssesc: 3.0.0
       util-deprecate: 1.0.2
 
-  postcss-sorting@10.0.0(postcss@8.5.15):
+  postcss-sorting@10.0.0(postcss@8.5.35):
     dependencies:
-      postcss: 8.5.15
+      postcss: 8.5.35
 
   postcss-value-parser@4.2.0: {}
 
@@ -18449,14 +18449,14 @@ snapshots:
       stylelint: 17.11.1(typescript@6.0.3)
       stylelint-order: 8.1.1(stylelint@17.11.1(typescript@6.0.3))
 
-  stylelint-config-recommended-scss@17.0.1(postcss@8.5.15)(stylelint@17.11.1(typescript@6.0.3)):
+  stylelint-config-recommended-scss@17.0.1(postcss@8.5.35)(stylelint@17.11.1(typescript@6.0.3)):
     dependencies:
-      postcss-scss: 4.0.9(postcss@8.5.15)
+      postcss-scss: 4.0.9(postcss@8.5.35)
       stylelint: 17.11.1(typescript@6.0.3)
       stylelint-config-recommended: 18.0.0(stylelint@17.11.1(typescript@6.0.3))
       stylelint-scss: 7.1.1(stylelint@17.11.1(typescript@6.0.3))
     optionalDependencies:
-      postcss: 8.5.15
+      postcss: 8.5.35
 
   stylelint-config-recommended-vue@1.6.1(postcss-html@1.8.1)(stylelint@17.11.1(typescript@6.0.3)):
     dependencies:
@@ -18477,8 +18477,8 @@ snapshots:
 
   stylelint-order@8.1.1(stylelint@17.11.1(typescript@6.0.3)):
     dependencies:
-      postcss: 8.5.15
-      postcss-sorting: 10.0.0(postcss@8.5.15)
+      postcss: 8.5.35
+      postcss-sorting: 10.0.0(postcss@8.5.35)
       stylelint: 17.11.1(typescript@6.0.3)
 
   stylelint-scss@7.1.1(stylelint@17.11.1(typescript@6.0.3)):
@@ -18524,8 +18524,8 @@ snapshots:
       micromatch: 4.0.8
       normalize-path: 3.0.0
       picocolors: 1.1.1
-      postcss: 8.5.15
-      postcss-safe-parser: 7.0.1(postcss@8.5.15)
+      postcss: 8.5.35
+      postcss-safe-parser: 7.0.1(postcss@8.5.35)
       postcss-selector-parser: 7.1.1
       postcss-value-parser: 4.2.0
       string-width: 8.2.1
