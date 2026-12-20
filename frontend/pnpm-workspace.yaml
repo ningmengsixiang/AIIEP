@@ -117,7 +117,7 @@ catalog:
   defu: ^6.1.7
   dotenv: ^17.4.2
   echarts: ^6.1.0
-  es-toolkit: ^1.46.1
+  es-toolkit: ^1.54.0
   eslint: ^10.4.0
   eslint-plugin-better-tailwindcss: ^4.5.0
   eslint-plugin-command: ^3.5.2
