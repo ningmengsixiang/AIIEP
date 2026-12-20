@@ -1,9 +1,13 @@
 package org.dromara.focus.service;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.common.core.domain.dto.RoleDTO;
 import org.dromara.common.core.domain.model.LoginUser;
+import org.dromara.common.core.utils.ServletUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.common.tenant.helper.TenantHelper;
 import org.dromara.focus.domain.FocusAuditLog;
@@ -11,9 +15,12 @@ import org.dromara.focus.mapper.FocusAuditLogMapper;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
+import java.util.stream.Collectors;
 
 /**
  * 审计日志写入器（focus_audit_log 只写）。写入失败不影响主业务，仅告警。
+ *
+ * <p>操作人、角色快照、IP 从登录态与当前请求上下文补齐（F1.5）。</p>
  *
  * @author aiep-focus
  */
@@ -44,8 +51,13 @@ public class AuditRecorder {
             if (user != null) {
                 entry.setUserId(user.getUserId());
                 entry.setUserName(user.getUsername());
+                entry.setRoleName(roleNames(user));
                 entry.setCreateBy(user.getUserId());
                 entry.setCreateDept(user.getDeptId());
+            }
+            HttpServletRequest request = ServletUtils.getRequest();
+            if (request != null) {
+                entry.setIp(ServletUtils.getClientIP(request));
             }
             if (StrUtil.isNotBlank(tenantId)) {
                 TenantHelper.dynamic(tenantId, () -> auditLogMapper.insert(entry));
@@ -63,5 +75,18 @@ public class AuditRecorder {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /** 角色快照：逗号拼接角色名，最长 100 字符（focus_audit_log.role_name varchar(100)） */
+    private String roleNames(LoginUser user) {
+        if (CollUtil.isEmpty(user.getRoles())) {
+            return null;
+        }
+        String names = user.getRoles().stream()
+            .map(RoleDTO::getRoleName)
+            .filter(StrUtil::isNotBlank)
+            .distinct()
+            .collect(Collectors.joining(","));
+        return StrUtil.subPre(names, 100);
     }
 }
