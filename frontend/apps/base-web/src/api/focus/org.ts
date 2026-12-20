@@ -44,7 +44,7 @@ export async function getOrgProfileApi() {
 
 /** 编辑当前租户机构资料 PUT /focus/org/profile（需 focus:org:edit） */
 export async function updateOrgProfileApi(data: FocusOrgProfile) {
-  return await requestClient.put<void>('/focus/org/profile', data);
+  return requestClient.put('/focus/org/profile', data);
 }
 
 /**
