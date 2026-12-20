@@ -1,0 +1,16 @@
+{
+  "name": "@base/theme",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./css": {
+      "types": "./src/index.ts",
+      "default": "./src/index.css"
+    }
+  }
+}

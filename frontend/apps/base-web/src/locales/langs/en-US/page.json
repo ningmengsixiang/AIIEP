@@ -1,0 +1,19 @@
+{
+  "auth": {
+    "login": "Login",
+    "register": "Register",
+    "codeLogin": "Code Login",
+    "qrcodeLogin": "Qr Code Login",
+    "forgetPassword": "Forget Password",
+    "profile": "Profile",
+    "brandName": "Turing Software Factory Multi-Tenant",
+    "brandSlogan": "AI Driven · Efficient Delivery",
+    "brandDesc": "A general-purpose admin platform by Turing Software Factory, based on RuoYi and Vben Admin.",
+    "loginTitle": "Welcome Back",
+    "loginSubTitle": "Turing Software Factory Multi-Tenant · Workspace"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "workspace": "Workspace"
+  }
+}

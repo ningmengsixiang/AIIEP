@@ -1,0 +1,531 @@
+<title>儿童智能评估与游戏化康复系统 AI 开发与验证手册 v1.0</title>
+
+<callout emoji="🤖" background-color="light-blue" border-color="blue">
+<p><b>本手册一句话：</b>给 AI 开发者的执行手册——按《SDD》建表建类建页面，按《DDD》守不变量，按本手册的「切片任务卡 + 四级验证 + 验收总表」自己开发、自己验证、自己出验收记录。读完第 1 章再动手，不许跳步。</p>
+</callout>
+
+<h1 seq="auto">手册定位与铁律</h1>
+
+<h2 seq="auto">输入与输出</h2>
+<table>
+<colgroup><col width="130"/><col width="300"/><col width="210"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>类型</p></th><th background-color="light-gray"><p>内容</p></th><th background-color="light-gray"><p>在哪</p></th></tr></thead>
+<tbody>
+<tr><td><p>需求输入</p></td><td><p>F 编号、R 规则、AC 验收</p></td><td><p>PRD v1.1（多机构版）</p></td></tr>
+<tr><td><p>模型输入</p></td><td><p>聚合、不变量、领域服务、事件、用例</p></td><td><p>DDD v1.0</p></td></tr>
+<tr><td><p>工程输入</p></td><td><p>表 DDL、菜单/权限、接口、页面、任务拆解 T01–T24</p></td><td><p>SDD v1.0</p></td></tr>
+<tr><td><p>规范输入</p></td><td><p>编码铁律、UI 规范、依赖基线、派生规范、落库规范</p></td><td><p>图灵标准库 AGENTS.md 与 wiki</p></td></tr>
+<tr><td><p>过程输入</p></td><td><p>UI 视觉与 token</p></td><td><p>design/云端同行-品牌设计系统_V2.0.html、design-tokens-v2.css</p></td></tr>
+<tr><td><p>输出</p></td><td><p>可运行代码 + SQL + 验收记录（每切片一份）</p></td><td><p>派生仓库、docs/验收记录/</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">十二条铁律（违反任一条即判不合格）</h2>
+<ol>
+<li><b>先读后写。</b>写任何代码前，读本切片的 PRD F/R、DDD 段落、SDD 对应章节、图灵 AGENTS.md；不凭记忆写。</li>
+<li><b>不新增框架。</b>依赖只用图灵《依赖版本基线》已有项；真需要新增，先提 ADR 并做 mvn dependency:tree -Dverbose 收敛。</li>
+<li><b>租户先想到。</b>新增业务表必须继承 TenantEntity 带 tenant_id；跨租户表仅限 focus_data_grant 且必须显式校验；不准用 TenantHelper.ignore 绕开业务查询。</li>
+<li><b>权限双保险。</b>每个接口 @SaCheckPermission；列表与详情调用 ChildScopeService 过滤与 assert；新增接口必须同时补 sys_menu（按钮）并追加进 4 套套餐。</li>
+<li><b>不变量在服务里守。</b>状态迁移先查前置状态与角色，失败抛 BizException + SDD 错误码，不准用 500。</li>
+<li><b>软删除。</b>不写物理 delete 接口 / 语句（除框架自带表）。</li>
+<li><b>合规红线不变。</b>无同意不采集；不出现「治愈 / 根治 / 疗效」；模拟数据限演示；AI 内容必须带标识且不得自动生效。</li>
+<li><b>来源必标。</b>评估、训练、观察、报告写入 data_source；报告与导出的合规声明不可删。</li>
+<li><b>UI 守规范。</b>管理端按《UI 规范》（模板、弹窗分档、表单网格）；儿童端只用 CSS 变量、无红错无倒计时无排名。</li>
+<li><b>SQL 双份。</b>表、菜单、字典、参数、套餐改动同时追加 base 与 full 两份 ry_vue_5.X.sql；演示数据只入 full。</li>
+<li><b>质量门禁不许绕。</b>mvn compile -DskipTests、pnpm lint、pnpm check:type 必须通过；不得 --no-verify。</li>
+<li><b>证据说话。</b>每个 AC 对应一条可复现的验证步骤与截图 / 接口返回 / 日志；没过就是没过，不准写「应该可以」。</li>
+</ol>
+
+<h2 seq="auto">工作协议：一个切片五步循环</h2>
+<table>
+<colgroup><col width="40"/><col width="90"/><col width="330"/><col width="180"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>步</p></th><th background-color="light-gray"><p>名称</p></th><th background-color="light-gray"><p>做什么</p></th><th background-color="light-gray"><p>产出</p></th></tr></thead>
+<tbody>
+<tr><td><p>1</p></td><td><p>读</p></td><td><p>读本切片任务卡 + 涉及 F/R/AC + DDD 聚合节 + SDD 表 / 接口 / 页面 + 图灵对应规范</p></td><td><p>开工前的 5 条要点摘录（贴到任务记录）</p></td></tr>
+<tr><td><p>2</p></td><td><p>列</p></td><td><p>列出本切片文件清单（新增 / 修改）、SQL 清单、菜单清单，确认与 SDD 一致；发现冲突先停并记录</p></td><td><p>文件清单</p></td></tr>
+<tr><td><p>3</p></td><td><p>写</p></td><td><p>按「表 → 实体 / BO / VO → Mapper → 领域服务 → 应用服务 → 控制器 → 前端 API → 页面 → 菜单 SQL」顺序写</p></td><td><p>代码 + SQL</p></td></tr>
+<tr><td><p>4</p></td><td><p>验</p></td><td><p>L0 编译 → L1 前端门禁 → L2 启动自检 → L3 冒烟 → 本切片 AC 逐条走查</p></td><td><p>命令输出日志</p></td></tr>
+<tr><td><p>5</p></td><td><p>记</p></td><td><p>填验收记录：AC 编号 / 通过与否 / 证据路径；未通过项写明原因与下一步</p></td><td><p>docs/验收记录/{切片}.md</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">完成定义（DoD）</h2>
+<ul>
+<li>L0–L2 全部通过；本切片对应 AC 全部通过（P0 不通过不得进入下一片，除非记录为阻塞并经确认）。</li>
+<li>Git 提交信息：feat(focus): T06 儿童档案聚合 (S1)；提交前 lefthook 通过。</li>
+<li>验收记录已写；改动文件清单与任务拆解一致。</li>
+<li>新增 / 修改的 API、页面、菜单与 SDD 一致；不一致处已回写 SDD 记录（设计变更留痕）。</li>
+</ul>
+
+<h1 seq="auto">开工前准备（第 0 周）</h1>
+
+<h2 seq="auto">环境清单</h2>
+<table>
+<colgroup><col width="120"/><col width="180"/><col width="200"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>组件</p></th><th background-color="light-gray"><p>版本要求</p></th><th background-color="light-gray"><p>验证命令</p></th></tr></thead>
+<tbody>
+<tr><td><p>JDK</p></td><td><p>17</p></td><td><p>java -version</p></td></tr>
+<tr><td><p>Maven</p></td><td><p>3.9.10</p></td><td><p>mvn -v</p></td></tr>
+<tr><td><p>Node / pnpm</p></td><td><p>Node 20+ / pnpm（与图灵前端一致）</p></td><td><p>node -v；pnpm -v</p></td></tr>
+<tr><td><p>MySQL</p></td><td><p>8.x，utf8mb4</p></td><td><p>mysql -e "select version()"</p></td></tr>
+<tr><td><p>Redis</p></td><td><p>与图灵一致</p></td><td><p>redis-cli ping</p></td></tr>
+<tr><td><p>SnailJob Server（可选，本地调试）</p></td><td><p>8800</p></td><td><p>ruoyi-extend/snailjob-server 启动</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">派生工程步骤（Step 0.1–0.9）</h2>
+<ol>
+<li>读 .qoder/skills/fork-project/SKILL.md 与 wiki/标准项目/派生项目.md，按其步骤复制 turing-tenant-admin 的 backend、frontend 到新仓库根（工程名 aiep-focus-admin），外层 AGENTS.md / README.md / lefthook / wiki / skills 一并复制为改写底稿。</li>
+<li>删除 wiki/标准项目、sync-check 与 fork-project 两个 skill；新建 wiki/项目说明.md、wiki/数据维护.md、wiki/业务模块.md（写 focus 模块说明）。</li>
+<li>改写 wiki/通用/业务开发指南.md（删另一项目列）。</li>
+<li>改端口与库名：backend/ruoyi-admin application.yml server.port=8085；MySQL 库 aiep_focus；前端 apps/base-web/.env：VITE_APP_TITLE=AI-IEP 康教工作平台、VITE_APP_NAMESPACE=aiep-focus-web、VITE_APP_STORE_SECURE_KEY 改业务唯一值；开发代理 VITE_API_TARGET=http://localhost:8085（base-web 默认代理 /api 指向 8082，必须覆盖）。</li>
+<li>前端根包名改 turing-multi-admin → aiep-focus-admin；修改 start-acceptance 为单项目（若保留）。</li>
+<li>建业务模块 ruoyi-modules/ruoyi-focus（pom + 包 org.dromara.focus + 启动类扫描无需改，框架按包扫描）；三处 POM 接线：ruoyi-modules/pom.xml 的 modules、根 pom dependencyManagement、ruoyi-admin/pom.xml dependencies。</li>
+<li>在 ruoyi-admin application.yml 的 tenant.excludes 追加 focus_data_grant。</li>
+<li>按 SDD 第 3 章写 SQL（base 与 full 双份）并在空库验证；启动后端 + base-web 验证登录、菜单、租户管理可访问。</li>
+<li>打 git tag baseline-v0（只读基线）；之后所有改动均以切片为单位提交。</li>
+</ol>
+
+<h2 seq="auto">V01–V03 基线自检</h2>
+<table>
+<colgroup><col width="56"/><col width="170"/><col width="280"/><col width="150"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>检查</p></th><th background-color="light-gray"><p>步骤</p></th><th background-color="light-gray"><p>通过标准</p></th></tr></thead>
+<tbody>
+<tr><td><p>V01</p></td><td><p>后端编译</p></td><td><p>cd backend &amp;&amp; mvn compile -DskipTests</p></td><td><p>BUILD SUCCESS</p></td></tr>
+<tr><td><p>V02</p></td><td><p>前端门禁</p></td><td><p>cd frontend &amp;&amp; pnpm install &amp;&amp; pnpm lint &amp;&amp; pnpm check:type</p></td><td><p>0 error</p></td></tr>
+<tr><td><p>V03</p></td><td><p>启动与登录</p></td><td><p>启动 ruoyi-admin（8085）与 base-web（5778）；用 000000 超管登录</p></td><td><p>登录成功，系统管理菜单可见</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">工程约定速查（写代码前必看）</h1>
+
+<h2 seq="auto">后端代码模板</h2>
+<p><b>实体（TenantEntity）：</b></p>
+<code>
+@TableName("focus_child")
+@Data
+@EqualsAndHashCode(callSuper = true)
+public class FocusChild extends TenantEntity {
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    private Long id;
+    private String childNo;
+    private String name;
+    @EncryptField
+    private String guardianPhoneEnc;   // 字段名与列名一致（驼峰转下划线）
+    private String status;
+    // ... 其余字段与 SDD DDL 一一对应
+}
+</code>
+
+<p><b>BO / VO：</b></p>
+<code>
+@Data
+@AutoMapper(target = FocusChild.class, reverseConvertGenerate = false)
+public class FocusChildBo extends BaseEntity {
+    @NotNull private Long id;            // 修改时
+    @NotBlank private String name;
+    @NotNull private LocalDate birthDate;
+    // ...
+}
+
+@Data
+@AutoMapper(target = FocusChild.class)
+public class FocusChildVo implements Serializable {
+    private Long id;
+    private String childNo;
+    private String name;
+    private String status;               // 前端用字典 focus_child_status 翻译
+    private String guardianPhone;        // 脱敏串
+    // ...
+}
+</code>
+
+<p><b>服务接口与实现：</b></p>
+<code>
+public interface IFocusChildService {
+    TableDataInfo&lt;FocusChildVo&gt; queryPageList(FocusChildBo bo, PageQuery pageQuery);
+    FocusChildVo queryById(Long id);
+    Long add(FocusChildBo bo);           // 内部：查重 → create → 写成员 → 审计 → 发布 ChildCreated
+    void changeMembers(Long childId, List&lt;ChildMemberBo&gt; members);
+    void pause(Long id, String reason);
+}
+
+@Service
+@RequiredArgsConstructor
+public class FocusChildServiceImpl implements IFocusChildService {
+    private final FocusChildMapper baseMapper;
+    private final ChildScopeService childScopeService;
+    private final BizNoGenerator bizNoGenerator;
+    private final AuditRecorder auditRecorder;
+    private final ApplicationEventPublisher publisher;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long add(FocusChildBo bo) {
+        if (!isDemoEnabled() &amp;&amp; DataSource.SIMULATED.eq(bo.getDataSource())) {
+            throw new BizException(40030, "生产环境不允许写入模拟数据");
+        }
+        FocusChild entity = MapstructUtils.convert(bo, FocusChild.class);
+        entity.setChildNo(bizNoGenerator.next("C", "0"));   // C-000001
+        entity.setStatus(ChildStatus.IN_TRAINING.code());
+        entity.setConsentStatus(ConsentStatus.NONE.code());
+        baseMapper.insert(entity);
+        publisher.publishEvent(new ChildCreatedEvent(entity.getId(), entity.getChildNo()));
+        auditRecorder.record("child", "add", "child", String.valueOf(entity.getId()), null, entity.getName());
+        return entity.getId();
+    }
+}
+</code>
+
+<p><b>控制器：</b></p>
+<code>
+@Validated
+@RestController
+@RequestMapping("/focus/child")
+@RequiredArgsConstructor
+public class FocusChildController extends BaseController {
+    private final IFocusChildService childService;
+
+    @SaCheckPermission("focus:child:list")
+    @GetMapping("/list")
+    public TableDataInfo&lt;FocusChildVo&gt; list(FocusChildBo bo, PageQuery pageQuery) {
+        return childService.queryPageList(bo, pageQuery);   // Service 内加 ChildScopeService 过滤
+    }
+
+    @SaCheckPermission("focus:child:add")
+    @Log(title = "儿童档案", businessType = BusinessType.INSERT)
+    @RepeatSubmit()
+    @PostMapping
+    public R&lt;Long&gt; add(@Validated @RequestBody FocusChildBo bo) {
+        return R.ok(childService.add(bo));
+    }
+}
+</code>
+
+<p><b>常见坑：</b></p>
+<table>
+<colgroup><col width="190"/><col width="360"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>坑</p></th><th background-color="light-gray"><p>正确做法</p></th></tr></thead>
+<tbody>
+<tr><td><p>@AutoMapper 没生效</p></td><td><p>确认 MapStruct-Plus 注解处理器在 pom 中已启用（沿用 ruoyi-demo 的 pom）；BO 与实体字段同名同类型</p></td></tr>
+<tr><td><p>数据权限过滤漏了</p></td><td><p>列表在 Service 内用 ChildScopeService.visibleChildIds(user) 追加 in 条件；详情第一行 assertAccess</p></td></tr>
+<tr><td><p>事务内发事件后下游查不到数据</p></td><td><p>@EventListener 默认同线程同步，能读到；不要用 @Async</p></td></tr>
+<tr><td><p>编号重复</p></td><td><p>不要用 max(no)+1；必须走 BizNoGenerator 的原子自增语句</p></td></tr>
+<tr><td><p>@EncryptField 字段查出来是密文</p></td><td><p>Mapper 查询返回实体时由框架解密；自定义 XML 直接拼 VO 会绕过解密，要么返回实体要么显式脱敏</p></td></tr>
+<tr><td><p>tenant.excludes 写错表名</p></td><td><p>仅加 focus_data_grant 一行；加完重启确认其他表仍自动带 tenant_id 条件</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">前端代码模板</h2>
+<p><b>API 文件（apps/base-web/src/api/focus/child.ts）：</b></p>
+<code>
+import { requestClient } from '#/api/request';
+
+export namespace FocusChildApi {
+  export interface ChildItem { id: number; childNo: string; name: string; status: string; consentStatus: string; }
+  export interface ChildBo { id?: number; name: string; gender: string; birthDate: string; deptId?: number; /* ... */ }
+}
+
+export function getChildPage(params: FocusChildApi.ChildQuery) {
+  return requestClient.get&lt;{ items: FocusChildApi.ChildItem[]; total: number }&gt;('/focus/child/list', { params });
+}
+export function getChild(id: number) { return requestClient.get&lt;FocusChildApi.ChildItem&gt;(`/focus/child/${id}`); }
+export function createChild(data: FocusChildApi.ChildBo) { return requestClient.post('/focus/child', data); }
+export function updateChild(data: FocusChildApi.ChildBo) { return requestClient.put('/focus/child', data); }
+</code>
+
+<p><b>列表页骨架（views/focus/child/index.vue）：</b></p>
+<code>
+&lt;script setup lang="ts"&gt;
+import { useRouter } from 'vue-router';
+import { BaseSearchTablePage, BaseStatusTag, useVxeGrid } from '#/components/base'; // 按图灵现有导出路径
+// 列定义：childNo、name（主名称列，slots 超链接进 /focus/child/detail?id=）、deptName、status（字典 focus_child_status）、consentStatus、primaryUserName、操作列
+// 弹窗：base-modal-md；删除用 Modal.confirm
+&lt;/script&gt;
+</code>
+<p>说明：具体 import 路径与组件 props 以图灵 base-web 现有业务页（views/business、views/demo）为准；本手册只约定风格与结构，不另造组件。</p>
+
+<h2 seq="auto">SQL / 菜单新增检查清单</h2>
+<ol>
+<li>DDL 是否同时写入 base 与 full 两份脚本（full = base + 演示增量）？</li>
+<li>sys_menu 的 component 是否与 views 文件路径逐字一致？menu_id 是否在 20000 / 30001 段且未重复？</li>
+<li>新菜单 / 按钮是否追加到 4 个套餐（3001–3004）的 menu_ids？</li>
+<li>新增字典类型是否写入 000000 母版？是否需要已有租户执行同步租户字典？</li>
+<li>新增 sys_config 是否带 focus. 前缀并写默认值？</li>
+<li>是否在 ruoyi-admin 或 system 端对内置表（sys_tenant_package 等）做了破坏性修改？（不允许）</li>
+</ol>
+
+<h1 seq="auto">分切片开发任务卡（S0–S6）</h1>
+
+<h2 seq="auto">S0 派生与底座（T01–T05）</h2>
+<table>
+<colgroup><col width="110"/><col width="480"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>目标</p></td><td><p>派生工程可跑；32 张表、菜单、字典、套餐、母版配置落库；租户开通即初始化；审计与编号可用</p></td></tr>
+<tr><td><p>依据</p></td><td><p>SDD 第 2、3 章；DDD DS10 / DS12 / DS13；F0.1–F0.5、F1.1、F1.5；AC-17、AC-21–AC-23、AC-25</p></td></tr>
+<tr><td><p>步骤</p></td><td><p>① 派生工程九步（见第 2 章）→ V01–V03；② 写全部 DDL / 字典 / 参数 / 套餐 / 母版配置（base + full）；③ 空库执行 base，再执行 full；④ 实现 BizNoGenerator、AuditRecorder / @FocusAudit、OrgProfile 接口与页面；⑤ 改 SysTenantServiceImpl：新增租户成功处发布 TenantCreatedEvent（记录改动文件与行号）；实现 TenantProvisioningService（按 SDD 3.9 的 7 步，幂等）；⑥ 实现 POST /focus/org/provision/{tenantId} 重试；⑦ 验证：平台新建租户 100002 → 登录新租户管理员 → 菜单按套餐可见、字典与配置已复制、重复调用 provision 不新增行</p></td></tr>
+<tr><td><p>自测</p></td><td><p>V04 租户隔离自检（见 5.2）；AC-21、AC-22、AC-23、AC-25；AC-17 审计切面冒烟</p></td></tr>
+<tr><td><p>常见偏差</p></td><td><p>provision 重复建角色（机构管理员角色已由框架创建）；provision 内忘了切租户上下文导致行写到 000000；在 excludes 误加其它表；套餐没加按钮导致按钮不可见</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">S1 儿童档案与知情同意（T06–T09）</h2>
+<table>
+<colgroup><col width="110"/><col width="480"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>目标</p></td><td><p>建档 → 同意 → 可采集；负责关系范围生效；跨机构授权只读；工作台待办</p></td></tr>
+<tr><td><p>依据</p></td><td><p>DDD Child / ConsentRecord / Referral / DataGrant 聚合、DS01、DS02、DS11；SDD 接口组与页面 focus/child/*、consent、referral、dataGrant；F2.1–F2.6、F1.2–F1.7、F0.4；AC-01、AC-02、AC-03、AC-12、AC-13、AC-18、AC-24</p></td></tr>
+<tr><td><p>步骤</p></td><td><p>① 聚合实体 + Mapper + BO/VO；② ChildScopeService（管理员放行 / 主责 / 成员 / DataGrant）；③ ConsentGuard（读有效同意 + scope 位）；④ 同意签署 / 撤回 / 到期事件 + 定时任务 focusConsentExpireJobExecutor；⑤ DataGrantService.resolveRead + 授权页面；⑥ 档案完整性与档案包导出（PDF + JSON，水印，写审计）；⑦ 工作台待办聚合接口与页面；⑧ 部门 / 用户 / 角色用系统内置页面，仅在其后补「focus_* 角色」默认未建好时由 provision 建</p></td></tr>
+<tr><td><p>自测</p></td><td><p>AC-01、AC-02、AC-03、AC-12、AC-13、AC-18、AC-24；V07</p></td></tr>
+<tr><td><p>常见偏差</p></td><td><p>同意撤回只改记录没改儿童 consent_status（必须同事务事件）；授权读取直接查表没校验 to_tenant_id；列表用前端过滤而非后端 Scope 过滤</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">S2 智能评估（T10–T13）</h2>
+<table>
+<colgroup><col width="110"/><col width="480"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>目标</p></td><td><p>9 维度评估可发起、可执行（管理端 + 儿童端）、可复核、可对比、可出报告数据；阈值版本未校准不给分级</p></td></tr>
+<tr><td><p>依据</p></td><td><p>DDD Assessment 聚合、DS03；SDD 评估接口、config 三页、child-api 评估三接口；F3.1–F3.9、F3.11、F12.1–F12.2；AC-04、AC-05</p></td></tr>
+<tr><td><p>步骤</p></td><td><p>① 配置表数据核对（000000 母版 9 维度）；② 评估聚合 + 明细；③ AssessmentScoringService（calibrated=0 只出分布）；④ submit / review / invalidate；⑤ 评估报告数据与复评对比（缺失维度显示「未评估」，不补 0）；⑥ 儿童端脚手架（Vite 工程、request、登录、token 存储、路由守卫）+ 任务首页 + 评估任务页；⑦ child-api 评估接口</p></td></tr>
+<tr><td><p>自测</p></td><td><p>AC-04、AC-05、AC-03（眼动开关拒绝）；V08</p></td></tr>
+<tr><td><p>常见偏差</p></td><td><p>待复核评估在计划下拉里出现（referenceable 必须过滤 status=3）；复核人可与评估人相同（受 focus.review.self.allow 控制）；对比时把缺失维度当 0</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">S3 IEP / IRP 与阶段评量（T14–T16）</h2>
+<table>
+<colgroup><col width="110"/><col width="480"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>目标</p></td><td><p>计划全生命周期：草稿 → 待审议 → 待签字 → 已生效 → 执行 → 评量 → 修订 / 结案；修订版本链可对比</p></td></tr>
+<tr><td><p>依据</p></td><td><p>DDD IepPlan / TeamMeeting / StageReview 聚合、DS04–DS07；SDD 对应接口与 4 个页面；F4.1–F4.12；AC-06–AC-09</p></td></tr>
+<tr><td><p>步骤</p></td><td><p>① 计划聚合 + 目标 + 服务；② GoalQuantifyValidator（缺字段报 40021，禁用词 40022）；③ submit / review / sign（双签）/ revise / close；④ PlanEffective 事件：旧版 supersede、训练项标记（可先留空实现，见 S4）；⑤ TeamMeeting 接口与页面；⑥ StageReview：create 快照短期目标 → rate → submit → audit → overall_rate；⑦ 到期任务 focusExpiryReminderJobExecutor 的「计划到期前 14 天 / 目标前 7 天」部分；⑧ 目标库 / 模板配置页</p></td></tr>
+<tr><td><p>自测</p></td><td><p>AC-06、AC-07、AC-08、AC-09、AC-15；V09</p></td></tr>
+<tr><td><p>常见偏差</p></td><td><p>修订直接改原记录（必须复制新草稿、旧版保留）；签字只用机构单签（必须双签）；评量项默认给达成（必须人工选择）；同版本重复创建评量</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">S4 训练计划与训练执行（T17–T20）</h2>
+<table>
+<colgroup><col width="110"/><col width="480"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>目标</p></td><td><p>计划项 → 排课 → 场次（含离线）→ 观察记录 → 周月聚合；儿童端训练完整</p></td></tr>
+<tr><td><p>依据</p></td><td><p>DDD TrainingPlanItem / TrainingSession / ObservationRecord 聚合；SDD 接口、child-api 训练接口、child-api/session/sync；F5.1–F5.3、F6.1–F6.6、F6.8–F6.9、F7.1–F7.3；AC-14、AC-20</p></td></tr>
+<tr><td><p>步骤</p></td><td><p>① 关卡库配置 + 页面；② 计划项聚合（目标、关卡校验、change_flag）；③ 排课 + 考勤；④ 场次 start / finish / abort / syncOffline / correct；唯一索引 (tenant_id, session_id)；⑤ child-api 训练接口；⑥ 儿童端训练准备 / 进行中 / 完成 / 离线待同步；离线队列 IndexedDB 队列 + sessionId crypto.randomUUID；⑦ 观察记录 + 训练记录页 + summary；⑧ 补 S3 的 PlanEffective 监听：TrainingPlanItem.markGoalChanged</p></td></tr>
+<tr><td><p>自测</p></td><td><p>AC-14、AC-20、AC-13（授权不影响训练）；离线补传重复提交验证；V10</p></td></tr>
+<tr><td><p>常见偏差</p></td><td><p>场次时间用服务端时间覆盖端侧离线时间；重复上传报 500（应幂等返回 duplicated）；儿童端出现倒计时红字或「失败」；change_flag=1 的计划项仍出现在任务列表</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">S5 阶段报告与档案（T21–T22）</h2>
+<table>
+<colgroup><col width="110"/><col width="480"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>目标</p></td><td><p>报告快照 → 审核 → 签发 → 导出（标准 / 家长版，水印）；签发后不可变</p></td></tr>
+<tr><td><p>依据</p></td><td><p>DDD Report 聚合、DS08、DS09；SDD 报告接口与页面；F8.1–F8.4；AC-10</p></td></tr>
+<tr><td><p>步骤</p></td><td><p>① TrainingDataAggregator（次数、时长、出勤率、维度占比、目标进度）；② ReportSnapshotService.build（缺数据列缺失项抛 40907）；③ generate / submit / sign / invalidate；④ 导出 PDF：标准版 + 家长版（mode=parent）；水印含机构、操作人、日期、AI-IEP；合规声明必含；⑤ 导出写审计；⑥ 历史报告趋势（P1）</p></td></tr>
+<tr><td><p>自测</p></td><td><p>AC-10（签发后修改评估 / 训练，报告内容不变）、AC-17（导出审计）；V11</p></td></tr>
+<tr><td><p>常见偏差</p></td><td><p>报告详情实时拼装而非读 snapshot_json；签发后仍允许 PUT draft；导出不写 export_count 与审计</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">S6 收尾与 P1 预留（T23–T24）</h2>
+<table>
+<colgroup><col width="110"/><col width="480"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>目标</p></td><td><p>P1 功能（救助、看板、AI、家长端预留）＋ 全量验收与交付</p></td></tr>
+<tr><td><p>依据</p></td><td><p>F9.*、F11.1–F11.2、F13.*、F2.3、F5.4、F7.4、F8.5；AC-16、AC-19（P1）</p></td></tr>
+<tr><td><p>步骤</p></td><td><p>① Rescue 聚合 + 3 页面 + 救助到期提醒；② Dashboard 两页面；③ AI 接口（总开关 focus.ai.enabled、aiFlag 标识、ai_generation_log、adopted 回填）；④ 家长端仅保留接口与报告导出家长版，页面立项另排；⑤ 执行全量验收清单（P0 项全过）；⑥ 更新文档索引与验收报告</p></td></tr>
+<tr><td><p>自测</p></td><td><p>AC-16；P1 项按可用资源验收；全量 P0 回归</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">验证体系</h1>
+
+<h2 seq="auto">四级验证</h2>
+<table>
+<colgroup><col width="60"/><col width="120"/><col width="300"/><col width="140"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>级别</p></th><th background-color="light-gray"><p>名称</p></th><th background-color="light-gray"><p>命令 / 动作</p></th><th background-color="light-gray"><p>通过标准</p></th></tr></thead>
+<tbody>
+<tr><td><p>L0</p></td><td><p>编译</p></td><td><p>cd backend &amp;&amp; mvn compile -DskipTests</p></td><td><p>BUILD SUCCESS</p></td></tr>
+<tr><td><p>L1</p></td><td><p>前端门禁</p></td><td><p>cd frontend &amp;&amp; pnpm lint &amp;&amp; pnpm check:type</p></td><td><p>0 error</p></td></tr>
+<tr><td><p>L2</p></td><td><p>启动自检</p></td><td><p>启动后端 + 前端；按 V04–V12 走查</p></td><td><p>全部通过</p></td></tr>
+<tr><td><p>L3</p></td><td><p>接口冒烟</p></td><td><p>curl 脚本（见 5.3）</p></td><td><p>返回 code=200 或预期错误码</p></td></tr>
+<tr><td><p>L4</p></td><td><p>验收场景</p></td><td><p>按 AC 总表逐条操作并留证</p></td><td><p>证据齐全</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">启动自检清单（V04–V12）</h2>
+<table>
+<colgroup><col width="56"/><col width="140"/><col width="300"/><col width="135"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>检查</p></th><th background-color="light-gray"><p>步骤</p></th><th background-color="light-gray"><p>切片</p></th></tr></thead>
+<tbody>
+<tr><td><p>V04</p></td><td><p>租户隔离</p></td><td><p>租户 A 账号登录，调 /focus/child/list 与 /focus/child/{B 的 id}：前者无 B 数据，后者返回不存在或 403；查 focus_audit_log 有越权记录</p></td><td><p>S0</p></td></tr>
+<tr><td><p>V05</p></td><td><p>租户生命周期</p></td><td><p>平台停用租户 100002 → 该租户登录提示停用；恢复后正常；同步套餐 / 同步字典按钮生效</p></td><td><p>S0</p></td></tr>
+<tr><td><p>V06</p></td><td><p>组织与安全</p></td><td><p>新增用户、分配角色、停用用户；连续输错密码触发锁定；会话超时跳登录</p></td><td><p>S1</p></td></tr>
+<tr><td><p>V07</p></td><td><p>档案与导出</p></td><td><p>建档查重提示；敏感字段列表脱敏；导出档案包含水印且审计新增 export</p></td><td><p>S1</p></td></tr>
+<tr><td><p>V08</p></td><td><p>评估链路</p></td><td><p>发起 → 记明细 → 提交 → 复核；9 维度雷达数据正确；未校准阈值不出现分级；对比缺失维度显示「未评估」</p></td><td><p>S2</p></td></tr>
+<tr><td><p>V09</p></td><td><p>计划链路</p></td><td><p>草稿校验（缺量化字段被拦）→ 审核 → 双签 → 生效锁定 → 修订 v2 → 版本对比</p></td><td><p>S3</p></td></tr>
+<tr><td><p>V10</p></td><td><p>训练链路</p></td><td><p>计划项 → 儿童端开始 / 完成；超时长被截断并标记；中止可记录；离线场次补传；观察记录 24h 后可改提示</p></td><td><p>S4</p></td></tr>
+<tr><td><p>V11</p></td><td><p>报告链路</p></td><td><p>生成 → 提交 → 签发；改评估后再看报告内容不变；标准版 / 家长版导出 PDF 水印与合规声明在</p></td><td><p>S5</p></td></tr>
+<tr><td><p>V12</p></td><td><p>配置中心</p></td><td><p>新增关卡 / 目标库 / 模板；被引用任务不可改提示新版本；阈值标记校准</p></td><td><p>S2–S3</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">接口冒烟脚本（L3）</h2>
+<p>本地 / 测试环境为了省去登录加密，可在启动参数临时关闭接口加密（生产必须保持 true）：</p>
+<code>
+java -jar ruoyi-admin.jar --api-decrypt.enabled=false
+</code>
+<p>登录后取 token（tenantId 为机构租户号；clientId 用 base-web 的 CLIENT_ID；grantType=password；code/uuid 为验证码开关开启时的必填）：</p>
+<code>
+BASE=http://localhost:8085
+TOKEN=$(curl -s -X POST "$BASE/auth/login" -H 'Content-Type: application/json' -d '{
+  "clientId":"e5cd7e4891bf95d1d19206ce24a7b32e",
+  "grantType":"password","tenantId":"100001","username":"admin","password":"admin123"
+}' | python3 -c "import sys,json;print(json.load(sys.stdin)['data']['access_token'])")
+curl -s "$BASE/focus/child/list?pageNum=1&amp;pageSize=10" -H "Authorization: Bearer $TOKEN" -H "clientid: e5cd7e4891bf95d1d19206ce24a7b32e"
+curl -s "$BASE/getInfo" -H "Authorization: Bearer $TOKEN"
+</code>
+<p>说明：登录响应字段名（如 access_token / accessToken）与是否需要 clientid / encrypt-key 头，以实际后端 AuthController 与 base-web request 拦截器为准；脚本第一次运行先 `curl -i` 看原始返回再定字段。每个切片至少覆盖 3 条冒烟：一条成功查询、一条业务动作成功、一条预期失败（错误码）。</p>
+
+<h2 seq="auto">验收用例总表（AC × 切片 × 验证）</h2>
+<table>
+<colgroup><col width="60"/><col width="90"/><col width="60"/><col width="300"/><col width="120"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>AC</p></th><th background-color="light-gray"><p>切片</p></th><th background-color="light-gray"><p>等级</p></th><th background-color="light-gray"><p>验证动作要点</p></th><th background-color="light-gray"><p>证据</p></th></tr></thead>
+<tbody>
+<tr><td><p>AC-01</p></td><td><p>S1</p></td><td><p>P0</p></td><td><p>待同意儿童发起评估被拒并提示 40301</p></td><td><p>接口返回 + 截图</p></td></tr>
+<tr><td><p>AC-02</p></td><td><p>S1</p></td><td><p>P0</p></td><td><p>撤回后再次发起被拒，历史保留，撤回留痕</p></td><td><p>页面 + 日志</p></td></tr>
+<tr><td><p>AC-03</p></td><td><p>S1/S2</p></td><td><p>P0</p></td><td><p>仅勾选评估训练时开启眼动被拒 40302</p></td><td><p>接口返回</p></td></tr>
+<tr><td><p>AC-04</p></td><td><p>S2/S3</p></td><td><p>P0</p></td><td><p>待复核评估不出现在可引用列表</p></td><td><p>页面截图</p></td></tr>
+<tr><td><p>AC-05</p></td><td><p>S2</p></td><td><p>P0</p></td><td><p>评估退出 / 断网后重进可续做且记录保留</p></td><td><p>录屏或截图</p></td></tr>
+<tr><td><p>AC-06</p></td><td><p>S3</p></td><td><p>P0</p></td><td><p>草稿 → 审核 → 双签 → 生效，编辑入口关闭</p></td><td><p>状态流截图</p></td></tr>
+<tr><td><p>AC-07</p></td><td><p>S3</p></td><td><p>P0</p></td><td><p>修订生成 v2 草稿，v1 仍可看，生效后 v1 已修订，可对比</p></td><td><p>版本数据 + 截图</p></td></tr>
+<tr><td><p>AC-08</p></td><td><p>S3</p></td><td><p>P0</p></td><td><p>缺目标值提交被拦 40021 并定位字段</p></td><td><p>接口返回</p></td></tr>
+<tr><td><p>AC-09</p></td><td><p>S3</p></td><td><p>P0</p></td><td><p>到期生成评量表，逐条打分后出参考达成率，可带入修订</p></td><td><p>截图</p></td></tr>
+<tr><td><p>AC-10</p></td><td><p>S5</p></td><td><p>P0</p></td><td><p>签发后改数据，报告快照不变</p></td><td><p>前后对比 JSON</p></td></tr>
+<tr><td><p>AC-11</p></td><td><p>S0</p></td><td><p>P0</p></td><td><p>生产 demo-enabled=false 时 data_source=3 被拒 40030</p></td><td><p>接口返回</p></td></tr>
+<tr><td><p>AC-12</p></td><td><p>S1</p></td><td><p>P0</p></td><td><p>教师 A 访问非负责儿童被拒 40303 + 审计</p></td><td><p>接口 + 审计行</p></td></tr>
+<tr><td><p>AC-13</p></td><td><p>S1</p></td><td><p>P0</p></td><td><p>授权到期后（或手工把 expire_time 改到过去）读取被拒；撤销立即失效</p></td><td><p>接口返回</p></td></tr>
+<tr><td><p>AC-14</p></td><td><p>S4</p></td><td><p>P0</p></td><td><p>同一 sessionId 补传两次，仅一条记录</p></td><td><p>数据库 count</p></td></tr>
+<tr><td><p>AC-15</p></td><td><p>S3</p></td><td><p>P0</p></td><td><p>计划 14 天内到期，工作台出现待复评卡片</p></td><td><p>截图</p></td></tr>
+<tr><td><p>AC-16</p></td><td><p>S6</p></td><td><p>P1</p></td><td><p>AI 建议带标识，未确认不能保存为正式目标</p></td><td><p>截图 + 日志</p></td></tr>
+<tr><td><p>AC-17</p></td><td><p>S0</p></td><td><p>P0</p></td><td><p>审计筛选导出有结果，且该查询本身记日志</p></td><td><p>审计行</p></td></tr>
+<tr><td><p>AC-18</p></td><td><p>S1</p></td><td><p>P0</p></td><td><p>结案归档后只读，档案包可导出</p></td><td><p>截图</p></td></tr>
+<tr><td><p>AC-19</p></td><td><p>S6</p></td><td><p>P1</p></td><td><p>家长端只能看本人子女</p></td><td><p>接口返回</p></td></tr>
+<tr><td><p>AC-20</p></td><td><p>S4</p></td><td><p>P0</p></td><td><p>训练中止记录原因与已发生时长</p></td><td><p>数据库 + 截图</p></td></tr>
+<tr><td><p>AC-21</p></td><td><p>S0</p></td><td><p>P0</p></td><td><p>租户 A 读租户 B 儿童返回不存在 / 403，无数据泄露，越权写审计</p></td><td><p>接口 + 审计</p></td></tr>
+<tr><td><p>AC-22</p></td><td><p>S0</p></td><td><p>P0</p></td><td><p>特教学校版看不到救助台账；切全功能试点版并同步套餐后可见</p></td><td><p>截图</p></td></tr>
+<tr><td><p>AC-23</p></td><td><p>S0</p></td><td><p>P0</p></td><td><p>新租户开通即具备管理员、3 业务角色、字典、9 维度 / 9 任务 / 阈值 v1 / 4 关卡 / 目标库 / 模板；重复初始化不重复</p></td><td><p>数据库两表 count</p></td></tr>
+<tr><td><p>AC-24</p></td><td><p>S1</p></td><td><p>P0</p></td><td><p>教师列表不含非负责儿童；机构管理员全部可见</p></td><td><p>截图</p></td></tr>
+<tr><td><p>AC-25</p></td><td><p>S0/S1</p></td><td><p>P0</p></td><td><p>协议 30 天内到期，工作台出现提醒；过期显示「已过期」</p></td><td><p>截图</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">验收记录模板（docs/验收记录/S1.md）</h2>
+<code>
+# 切片 S1 验收记录
+- 日期 / 执行人 / 分支 / commit：
+- 环境：后端 8085，base-web 5778，租户 100001
+- 门禁：L0 通过 / L1 通过（贴关键输出行）
+- 自检：V04 通过 / V06 通过 / V07 通过（逐项写）
+- 验收：
+  | AC | 结果 | 证据（路径或返回摘要） | 备注 |
+  | AC-01 | 通过 | evidence/S1/AC-01.png；{"code":40301} | |
+  | ... | | | |
+- 未通过项与处理：
+- 设计偏差（如有，回写 SDD 位置）：
+</code>
+
+<h1 seq="auto">常见故障排查</h1>
+<table>
+<colgroup><col width="150"/><col width="230"/><col width="180"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>现象</p></th><th background-color="light-gray"><p>可能原因</p></th><th background-color="light-gray"><p>排查</p></th></tr></thead>
+<tbody>
+<tr><td><p>菜单不显示</p></td><td><p>套餐未含 menu_id / 未同步套餐 / component 与 views 路径不一致被 hasPage 丢弃 / 角色未绑菜单</p></td><td><p>看 sys_tenant_package.menu_ids→角色菜单→views 文件是否存在</p></td></tr>
+<tr><td><p>新租户登录后无业务菜单</p></td><td><p>开通时租户管理员角色生成失败或套餐 menu_ids 为空</p></td><td><p>查该租户 sys_role 与 sys_role_menu；重跑 provision / 同步套餐</p></td></tr>
+<tr><td><p>字典显示码值</p></td><td><p>租户字典未复制或字典类型未在 000000 母版</p></td><td><p>查 sys_dict_type(tenant_id)；同步租户字典</p></td></tr>
+<tr><td><p>列表里看到别家数据</p></td><td><p>实体没继承 TenantEntity / XML 写死 tenant 条件 / excludes 误加表</p></td><td><p>看实体父类与 tenant.excludes；看 SQL 日志是否带 tenant_id</p></td></tr>
+<tr><td><p>跨机构读取 40304</p></td><td><p>授权过期 / to_tenant_id 不匹配 / scope 位不含 / 未 login 租户上下文</p></td><td><p>查 focus_data_grant 行与当前登录租户</p></td></tr>
+<tr><td><p>报告导出中文乱码或水印缺失</p></td><td><p>字体未嵌入 / 水印模板参数未替换</p></td><td><p>检查 PDF 生成字体与 focus.report.watermark 的 {orgName} 等占位</p></td></tr>
+<tr><td><p>离线场次补传出错</p></td><td><p>sessionId 为空 / 重复唯一键异常未转成 duplicated</p></td><td><p>检查 syncOffline 查重顺序与唯一索引</p></td></tr>
+<tr><td><p>定时任务不跑</p></td><td><p>SnailJob 执行器未注册 / job-group 不匹配 / 任务未在调度台配置</p></td><td><p>看 SnailJob 控制台执行器列表与任务日志</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">AI 任务卡模板与示例</h1>
+
+<h2 seq="auto">任务卡模板</h2>
+<code>
+【切片】S1（T06 儿童档案）
+【先读】PRD：F2.1、F2.5、F2.6、R01、R10、R11；AC-12、AC-18、AC-24
+        DDD：Child 聚合、DS02 ChildScopeService、UC-04 / UC-23
+        SDD：3.2 表 2/3/21、3.8 菜单 20011/20012、4.4 儿童接口、5.2 页面 focus/child/*
+【只做】本次只实现：focus_child 与 focus_child_member 的实体 / Mapper / 服务 / 控制器 / API / 列表页 / 详情页 / 菜单按钮 SQL（20011、20012、30001 段）
+【不做】同意、转介、授权（同切片其它任务）；不改任何已通过的 S0 文件
+【约束】铁律 1–12；错误码用 40011 / 40303；列表必须过 ChildScopeService
+【交付】代码 + 菜单 SQL（base/full）+ 验收记录 docs/验收记录/S1-T06.md
+【验收命令】mvn compile -DskipTests；pnpm lint；pnpm check:type；curl 冒烟 3 条；AC-12 / AC-24 走查截图
+</code>
+
+<h2 seq="auto">示例 1：S2 评估发起被同意拦截</h2>
+<code>
+任务：实现 POST /focus/assessment/start。
+先读：F3.2、R01、R02、AC-01、AC-03；DDD Assessment.start；SDD 错误码 40301/40302/40901。
+要求：
+1) 方法第一步调用 consentGuard.check(childId, 1)，缺 consent 抛 40301，缺 scope 位抛 40302；
+2) 查同童同 assess_type 是否存在 status in (0,1,2)，存在抛 40901；
+3) 写 focus_assessment：assessment_no = BizNoGenerator.next("AS","yymm")，status=0，data_source=1；
+4) 写审计 action=add；返回 id。
+验收：无同意 40301；有同意成功并回显编号 AS-YYMM-0001；重复发起 40901。
+</code>
+
+<h2 seq="auto">示例 2：S3 计划签字生效</h2>
+<code>
+任务：实现 POST /focus/plan/{id}/sign 与 PlanEffective 事件监听。
+先读：F4.6、R04、R05、R06、AC-06、AC-07；DDD IepPlan.sign / supersede；SDD 3.9 与 4.x 接口。
+要求：
+1) 仅 status=2 可签；body 必须同时含 guardianSign 与 orgSign（含 name、time，监护人带 attachmentId），否则 40904；
+2) status=3，写 effective_at、sign_record_json，发 PlanEffective；
+3) 监听器：若 parent_plan_id 非空，旧版 4/5 → 7；调用 TrainingPlanItemRepository.markChangedByPlan(oldPlanId, oldVersion)（S4 实现前先留 TODO 并记录）；
+4) 写审计 action=sign；返回 planId、versionNo、status、effectiveAt。
+验收：AC-06 全流程截图；AC-07 修订版生效后旧版状态 7；同童同类型再次 createDraft 报 40903。
+</code>
+
+<h2 seq="auto">示例 3：S4 离线场次补传</h2>
+<code>
+任务：实现 POST /focus/child-api/session/sync。
+先读：F6.6、R14、AC-14；DDD TrainingSession.syncOffline；SDD child-api/session/sync 与示例 JSON。
+要求：
+1) 对每条：先按 session_id 查（同租户），存在则结果 duplicated 并跳过；不存在则新建（offline_flag=1，start/end 用端侧时间）；
+2) 新建成功后按 finish 逻辑算 duration 与 duration_exceeded，并触发「首场次完成 → 计划执行中」；
+3) 返回每条 {sessionId, result}；整批部分失败不回滚已成功条目（逐条事务），返回 failed 及原因；
+4) 不写 data_source=3（除非 demo 开关开启）。
+验收：同一 JSON 提交两次 → 第一次 created，第二次 duplicated，数据库 count=1（AC-14）。
+</code>
+
+<h1 seq="auto">交付前检查单（15 项）</h1>
+<ol>
+<li>本切片所有 AC 已过并在验收记录里给出证据路径。</li>
+<li>mvn compile -DskipTests、pnpm lint、pnpm check:type 全绿。</li>
+<li>新增 / 修改的表、菜单、字典、参数、套餐同时进了 base 与 full。</li>
+<li>新增菜单 component 与 views 文件一一对应（写脚本核对无缺）。</li>
+<li>所有新增接口都有 @SaCheckPermission、@Log，写操作有 @RepeatSubmit，状态校验抛 BizException 错误码。</li>
+<li>列表 / 详情都过 ChildScopeService；没有用 TenantHelper.ignore 绕业务查询。</li>
+<li>跨租户只通过 DataGrantService.resolveRead；权限越权尝试写审计。</li>
+<li>无物理删除；日志与导出的水印包含指定要素。</li>
+<li>儿童端无红错、无倒计时警示、无失败页、无排名；色值只用 CSS 变量。</li>
+<li>合规声明与来源标识在评估报告、阶段报告、导出件中均存在。</li>
+<li>卡片 / 列表 / 详情遵循《UI 规范》模板与弹窗分档。</li>
+<li>未改坏 S0 基线（复跑 V01–V03）。</li>
+<li>提交信息符合 feat(focus): Txx 描述 (Sx)，lefthook 未跳过。</li>
+<li>如果实现与 SDD 有偏差，已把偏差写回 SDD 并在验收记录标注。</li>
+<li>已更新 docs/文档索引.md 与 docs/验收记录 索引。</li>
+</ol>

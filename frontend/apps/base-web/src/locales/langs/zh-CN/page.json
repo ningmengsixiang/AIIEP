@@ -1,0 +1,19 @@
+{
+  "auth": {
+    "login": "登录",
+    "register": "注册",
+    "codeLogin": "验证码登录",
+    "qrcodeLogin": "二维码登录",
+    "forgetPassword": "忘记密码",
+    "profile": "个人中心",
+    "brandName": "图灵软件工厂多租户平台",
+    "brandSlogan": "AI 驱动 · 高效交付 · 软件工厂",
+    "brandDesc": "图灵软件工厂通用后台管理平台，基于 RuoYi 与 Vben Admin 搭建，内置完善的系统管理能力，让开发更简单、交付更高效。",
+    "loginTitle": "欢迎登录",
+    "loginSubTitle": "图灵软件工厂多租户平台 · 工作台"
+  },
+  "dashboard": {
+    "title": "概览",
+    "workspace": "工作台"
+  }
+}

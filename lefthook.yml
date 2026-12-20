@@ -1,0 +1,12 @@
+pre-commit:
+  parallel: true
+  commands:
+    frontend-lint:
+      glob: "frontend/**"
+      run: cd frontend && pnpm lint
+    frontend-typecheck:
+      glob: "frontend/**"
+      run: cd frontend && pnpm check:type
+    backend-compile:
+      glob: "backend/**"
+      run: cd backend && mvn -q -DskipTests compile

@@ -1,0 +1,31 @@
+/**
+ * 变量补充与语义变量
+ *
+ * @base/theme 只输出颜色/圆角/阴影变量,这里补齐组件封装层需要的
+ * 间距/字号变量(值与 theme 的 tokens.ts spacing / typography 一一对应)
+ * 以及状态语义变量 --base-sem-*(与 src/tokens/status.ts 的 SEMANTIC_VAR 对应)。
+ */
+:root {
+  /* 间距(4px 基元,对应 tokens.ts spacing,见 ui-spec 03 章) */
+  --base-space-1: 4px;
+  --base-space-2: 8px;
+  --base-space-3: 12px;
+  --base-space-4: 16px;
+  --base-space-5: 20px;
+  --base-space-6: 24px;
+
+  /* 字号(对应 tokens.ts typography.fontSize,见 ui-spec 02 章) */
+  --base-font-size-sm: 13px;
+  --base-font-size-base: 14px;
+  --base-font-size-md: 16px;
+  --base-font-size-lg: 18px;
+  --base-font-size-xl: 20px;
+
+  /* 语义色:映射到 theme 功能色与主色(见 src/tokens/status.ts) */
+  --base-sem-positive: var(--base-success);
+  --base-sem-info: var(--base-primary);
+  --base-sem-attention: var(--base-warning);
+  --base-sem-risk: var(--base-error);
+  --base-sem-neutral: var(--base-neutral-500);
+  --base-sem-special: var(--base-gold-700);
+}

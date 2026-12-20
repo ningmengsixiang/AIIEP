@@ -1,0 +1,421 @@
+/**
+ * 单租户管理平台 — 品牌 CSS 变量
+ * 与 src/tokens.ts 一一对应,组件封装层与页面模板可直接引用;
+ * 对 @vben 主题变量的覆写见文件后半部分。
+ */
+:root {
+  /* 主色:图灵紫(品牌主题色) */
+  --base-primary-50: #f5f3ff;
+  --base-primary-100: #ede9fe;
+  --base-primary-200: #ddd6fe;
+  --base-primary-300: #c4b5fd;
+  --base-primary-400: #a78bfa;
+  --base-primary-500: #8b5cf6;
+  --base-primary-600: #7c3aed;
+  --base-primary-700: #6d28d9;
+  --base-primary-800: #5b21b6;
+  --base-primary-900: #4c1d95;
+  --base-primary-950: #2e1065;
+  --base-primary: var(--base-primary-600);
+  --base-primary-hover: #8b5cf6;
+  --base-primary-active: var(--base-primary-700);
+
+  /* 辅助色:鎏金 / 铜褐 / 竹青 */
+  --base-gold-100: #f3ead2;
+  --base-gold-300: #dabe7a;
+  --base-gold-500: #c9a55c;
+  --base-gold-700: #8f7339;
+  --base-gold: var(--base-gold-500);
+  --base-bronze: #8c6b3f;
+  --base-bamboo: #4c7a67;
+
+  /* 功能色 */
+  --base-success: #52a877;
+  --base-success-bg: #e8f5ee;
+  --base-warning: #c58a1f;
+  --base-warning-bg: #fdf3e0;
+  --base-error: #e05252;
+  --base-error-bg: #fdeeee;
+
+  /* 分类色(非语义,多值标签按取值分色,见 tokens.ts categorical) */
+  --base-tone-blue: #3056d3;
+  --base-tone-teal: #0f766e;
+  --base-tone-purple: #6d28d9;
+  --base-tone-orange: #c2410c;
+  --base-tone-rose: #e11d48;
+  --base-tone-green: #2f7d4f;
+  --base-tone-amber: #a16207;
+  --base-tone-brown: #8c6b3f;
+  --base-tone-magenta: #ae0fed;
+  --base-tone-red: #e05252;
+
+  /* 中性色(蓝相灰阶) */
+  --base-neutral-50: #f7f9fc;
+  --base-neutral-100: #eef2f7;
+  --base-neutral-200: #e2e8f0;
+  --base-neutral-300: #cbd5e1;
+  --base-neutral-400: #94a3b8;
+  --base-neutral-500: #64748b;
+  --base-neutral-600: #475569;
+  --base-neutral-700: #334155;
+  --base-neutral-800: #1e293b;
+  --base-neutral-900: #0f172a;
+
+  /* 文字与线条(app-design 工作台) */
+  --base-ink: #1c2b45;
+  --base-ink-2: #42506b;
+  --base-muted: #7a89a6;
+  --base-line: #e6ecf5;
+
+  /* 圆角 */
+  --base-radius-sm: 4px;
+  --base-radius-md: 8px;
+  --base-radius-lg: 12px;
+  --base-radius-xl: 16px;
+  --base-radius-2xl: 22px;
+  --base-radius-stat: 24px;
+  --base-radius-card: 26px;
+
+  /* 阴影 */
+  --base-shadow-sm: 0 1px 4px rgb(76 29 149 / 8%);
+  --base-shadow-md: 0 4px 10px rgb(124 58 237 / 12%);
+  --base-shadow-lg: 0 12px 28px rgb(76 29 149 / 14%);
+  --base-shadow-card:
+    0 6px 24px rgb(91 33 182 / 8%), 0 1px 3px rgb(91 33 182 / 5%);
+  --base-shadow-card-hover: 0 14px 32px rgb(91 33 182 / 13%);
+  --base-shadow-menu-active: 0 2px 12px rgb(124 58 237 / 28%);
+
+  /* 门户页背景渐变(项目主题底色,门户页复用) */
+  --base-portal-bg-start: #f3eefe;
+  --base-portal-bg-end: #e9e2fd;
+
+  /* 后台布局留白(卡片式布局间距) */
+  --base-layout-gap: 26px;
+
+  /* 滚动条(全局样式见下方「滚动条」段落) */
+  --base-scrollbar-thumb: var(--base-neutral-300);
+  --base-scrollbar-thumb-hover: var(--base-neutral-400);
+}
+
+/**
+ * 整页背景(浅色):app-design 工作台的多层径向光晕 + 纵向浅蓝渐变;
+ * 内容区透明透出底色。深色模式保持框架默认。
+ */
+html:not(.dark) body {
+  background:
+    radial-gradient(
+      1100px 640px at 88% -8%,
+      rgb(139 92 246 / 16%),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 620px at -8% 18%,
+      rgb(139 92 246 / 12%),
+      transparent 55%
+    ),
+    radial-gradient(
+      1100px 820px at 52% 112%,
+      rgb(167 139 250 / 14%),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #f7f5fd 0%, #efeafd 100%);
+  background-attachment: fixed;
+}
+
+/**
+ * 悬浮顶栏卡片(浅色):
+ * 包装器(fixed 定位,类 _scroll__fixed_)去裁剪、去滚动阴影;
+ * header 本体 margin 悬浮 + 圆角 22px + 毛玻璃白底 + 柔和阴影。
+ */
+html:not(.dark) [class~='_scroll__fixed_'] {
+  overflow: visible;
+  background: transparent;
+  box-shadow: none !important;
+}
+
+html:not(.dark) header.bg-header {
+  width: calc(100% - var(--base-layout-gap) * 2);
+  margin: 16px var(--base-layout-gap) 0 !important;
+  background: rgb(255 255 255 / 94%);
+  border: none;
+  border-radius: var(--base-radius-2xl);
+  box-shadow:
+    0 6px 24px rgb(91 33 182 / 10%),
+    0 1px 3px rgb(91 33 182 / 6%);
+  backdrop-filter: blur(14px);
+}
+
+/**
+ * 侧边栏卡片(浅色):
+ * 顶栏下方、左留 26px 的白色圆角卡片;内层菜单区背景透明透出卡片;
+ * 圆角 22px + 内边距,菜单不贴弧形边缘;裁剪滚动内容保持圆角。
+ */
+html:not(.dark) aside.light {
+  left: var(--base-layout-gap);
+  height: calc(
+    100% - var(--vben-header-height) - 42px - var(--base-layout-gap)
+  ) !important;
+  margin-top: calc(var(--vben-header-height) + 42px) !important;
+  overflow: hidden;
+  background: rgb(255 255 255 / 92%);
+  border-radius: var(--base-radius-2xl);
+  box-shadow: var(--base-shadow-card);
+  backdrop-filter: blur(12px);
+}
+
+html:not(.dark) aside.light > .bg-sidebar {
+  padding: 8px 6px;
+  background: transparent;
+  border-right: none;
+  border-radius: var(--base-radius-2xl);
+}
+
+/* 底部折叠/固定按钮:去底色,hover 浅蓝 */
+html:not(.dark) aside.light > .bg-sidebar > .absolute.bottom-2 {
+  color: var(--base-muted);
+  background: transparent;
+}
+
+html:not(.dark) aside.light > .bg-sidebar > .absolute.bottom-2:hover {
+  color: var(--base-primary-700);
+  background: var(--base-primary-100);
+}
+
+/* 折叠态:底部折叠按钮居中(展开时保持靠左) */
+html:not(.dark)
+  aside.light:has(.vben-menu.is-collapse)
+  > .bg-sidebar
+  > .absolute.bottom-2.left-3 {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* 菜单滚动区上下渐变阴影的分隔线:去掉,保持简洁 */
+aside.light .scrollbar-top-shadow,
+aside.light .scrollbar-bottom-shadow {
+  border: none;
+}
+
+aside.light .vben-menu {
+  --menu-item-background-color: transparent;
+  --menu-submenu-background-color: transparent;
+}
+
+/* ========== 滚动条(全局):常显、加大、品牌圆角 ========== */
+
+/* 仅 Firefox 等不支持 ::-webkit-scrollbar 的浏览器用标准属性(可继承)。
+   必须用 @supports 隔离:Chrome/Safari 一旦命中 scrollbar-color 标准属性,
+   会整体禁用 ::-webkit-scrollbar 定制,退回 macOS 覆盖式滚动条(滚一下才出现)。 */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-color: var(--base-scrollbar-thumb-hover) transparent;
+    scrollbar-width: auto;
+  }
+}
+
+/* WebKit(Chrome / Edge / Safari):自定义滚动条一经声明即常显,
+   修复 macOS 系统覆盖式滚动条「滚一下才出现、过细难拖」的问题;
+   html:root 用于压过框架基线 html:not([data-platform='macOs']) 的同等权重(本文件后加载)。
+   轨道透明;thumb 以透明描边裁出留白,视觉约 12px、可点击区 18px。 */
+html:root::-webkit-scrollbar,
+html:root ::-webkit-scrollbar {
+  width: 18px;
+  height: 18px;
+}
+
+html:root::-webkit-scrollbar-track,
+html:root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html:root::-webkit-scrollbar-thumb,
+html:root ::-webkit-scrollbar-thumb {
+  background-color: var(--base-scrollbar-thumb);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+
+html:root::-webkit-scrollbar-thumb:hover,
+html:root ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--base-scrollbar-thumb-hover);
+}
+
+html:root::-webkit-scrollbar-thumb:active,
+html:root ::-webkit-scrollbar-thumb:active {
+  background-color: var(--base-primary-400);
+}
+
+html:root::-webkit-scrollbar-corner,
+html:root ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/**
+ * 内容区(浅色):统一白底卡片(与侧栏卡片同语言)。
+ * 高度固定为视口减去顶栏与留白,超出部分在内容区内部滚动(整页不滚动);
+ * 卡片侧栏右侧留出间距(侧栏卡片右缘 26px + 间距 26px = 52px);
+ * 顶栏模式下(无 aside)左右各留 26px;内容区顶距让开悬浮顶栏(16 + 64 + 26 = 106px)。
+ * 页面内容一律铺在白底上,不允许局部透出页面渐变底色(见 docs/ui-spec.md)。
+ */
+html:not(.dark) main.bg-background-deep {
+  /* 内联 flex:1 会忽略 height,用 max-height 限高:内容超出时在内容区内部滚动,整页不滚动 */
+  max-height: calc(
+    100vh - var(--vben-header-height) - 42px - var(--base-layout-gap)
+  );
+  margin-top: calc(var(--vben-header-height) + 42px) !important;
+
+  /* layout-content 内联了 padding:0,需 !important 才能留出与卡片侧栏的间距 */
+  margin-right: var(--base-layout-gap) !important;
+  margin-left: var(--base-layout-gap) !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #fff;
+  border-radius: var(--base-radius-2xl);
+  box-shadow: var(--base-shadow-card);
+}
+
+html:not(.dark) aside.light ~ .flex-1 main.bg-background-deep {
+  margin-left: calc(var(--base-layout-gap) * 2) !important;
+}
+
+/**
+ * 菜单项配色(app-design 工作台):
+ * 默认文字 #42506B(--base-ink-2),hover 浅蓝底 #F2F7FE + 蓝字,
+ * 激活态蓝色渐变 pill + 白字 + 四周柔和投影。
+ * 选择器带 html:not(.dark) 提高优先级(框架 .vben-menu.is-light 同为 0,2,0,
+ * dev 下 SFC 样式后注入会胜出),确保渐变/hover/圆角变量真正生效。
+ */
+html:not(.dark) .vben-menu.is-light,
+html:not(.dark) .vben-menu__popup-container.is-light {
+  --menu-item-radius: 14px;
+  --menu-item-color: var(--base-ink-2);
+  --menu-item-hover-color: var(--base-primary-700);
+  --menu-item-hover-background-color: var(--base-primary-50);
+  --menu-item-active-color: #fff;
+  --menu-item-active-background-color: linear-gradient(
+    135deg,
+    var(--base-primary-500),
+    var(--base-primary-600)
+  );
+  --menu-submenu-hover-color: var(--base-primary-700);
+  --menu-submenu-hover-background-color: var(--base-primary-50);
+  --menu-submenu-active-color: var(--base-primary-600);
+}
+
+/* 菜单文字字重:默认 500,激活 600(对齐设计稿) */
+html:not(.dark) .vben-menu.is-light .vben-menu-item,
+html:not(.dark) .vben-menu.is-light .vben-sub-menu-content {
+  font-weight: 500;
+}
+
+/* 目录菜单角标(红点):基线下 right-6 会叠在展开箭头上,右移让位 */
+.vben-sub-menu-content > span.absolute {
+  right: 2.5rem;
+}
+
+/* 折叠态:激活的父级菜单(渐变底)图标/文字改白色,避免蓝图标落在蓝渐变上看不清 */
+html:not(.dark)
+  .vben-menu.is-light.is-collapse
+  .vben-sub-menu.is-active
+  > .vben-sub-menu-content,
+html:not(.dark)
+  .vben-menu.is-light.is-collapse
+  .vben-sub-menu.is-active
+  div[data-state='open']
+  > .vben-sub-menu-content {
+  color: #fff;
+  fill: #fff;
+}
+
+/* 激活项:字重 600 + 提升层级,四周投影绘制在后序兄弟项背景之上,hover 下方项不遮挡 */
+html:not(.dark) .vben-menu.is-light .vben-menu-item.is-active {
+  z-index: 1;
+  font-weight: 600;
+  box-shadow: var(--base-shadow-menu-active);
+}
+
+/**
+ * 标签栏(浅色,分段控件风格):
+ * 与顶栏同宽同留白的半透明白条,仅展示历史标签;
+ * 标签为 pill:默认透明 + ink-2 文字,hover 半透白底,
+ * 激活态白色药丸 + 柔和投影 + 主题色字,落在半透条上形成分段对比。
+ * 布局偏移无需调整:--vben-header-height 已含 tabbar 高度,侧栏/内容区自动让位。
+ */
+html:not(.dark) [class~='_scroll__fixed_'] > section {
+  /* 框架内联了 marginLeft/width(按混合导航留出侧栏位),需 !important 覆盖为与顶栏对齐 */
+  width: calc(100% - var(--base-layout-gap) * 2) !important;
+  padding: 0 8px;
+  margin: 10px var(--base-layout-gap) 0 !important;
+  overflow: hidden;
+  background: rgb(255 255 255 / 60%);
+  border: none;
+  border-radius: var(--base-radius-xl);
+  box-shadow: var(--base-shadow-sm);
+  backdrop-filter: blur(12px);
+}
+
+html:not(.dark) .vben-tabs-content .tab-item {
+  height: calc(100% - 12px);
+  margin-left: 2px;
+  font-weight: 500;
+  color: var(--base-ink-2);
+  border: none;
+  border-radius: 999px;
+}
+
+html:not(.dark) .vben-tabs-content .tab-item:not(.is-active):hover {
+  color: var(--base-primary-700);
+  background: rgb(255 255 255 / 85%);
+}
+
+html:not(.dark) .vben-tabs-content .tab-item.is-active {
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(91 33 182 / 12%);
+}
+
+html:not(.dark) .vben-tabs-content .tab-item.is-active * {
+  font-weight: 600;
+  color: var(--base-primary-700);
+  stroke: var(--base-primary-700);
+}
+
+/* 顶栏模式(视图切换为「顶栏」)的水平菜单:小圆角 pill */
+html:not(.dark) .vben-menu.is-horizontal.is-light {
+  --menu-item-radius: var(--base-radius-lg);
+}
+
+/* ========== 表单控件宽度统一 ========== */
+
+/* 表单内所有控件与文本输入框同宽、宽度不随内容变化(textarea 除外)。
+   双作用域:.ant-form-item 覆盖手写 antd Form,form 覆盖 vben useVbenForm。
+   antd 的 Select/TreeSelect/Cascader/AutoComplete 均渲染 .ant-select;
+   input.ant-input 限定元素类型,天然排除 textarea.ant-input。 */
+:is(.ant-form-item, form)
+  :is(
+    .ant-select,
+    .ant-picker,
+    .ant-input-number,
+    .ant-input-number-affix-wrapper,
+    .ant-input-affix-wrapper,
+    .ant-input-group-wrapper,
+    .ant-mentions
+  ),
+:is(.ant-form-item, form) input.ant-input {
+  width: 100%;
+}
+
+/* compact 组合控件(addon 内嵌下拉/数字框)保持内容宽度,不被撑满 */
+:is(.ant-form-item, form) .ant-input-group .ant-select,
+:is(.ant-form-item, form) .ant-input-number-group .ant-input-number {
+  width: auto;
+}
+
+/* vben 自带 shadcn 输入框(VbenInput/VbenInputPassword)默认 h-10=40px,
+   统一为 antd controlHeight 32px,避免与 antd 下拉/输入框混用时高度不一致。
+   border-input 是 shadcn Input 的固定语义类(input-password 内部复用同一 Input)。 */
+input.border-input {
+  height: 32px;
+  padding-top: 0;
+  padding-bottom: 0;
+}

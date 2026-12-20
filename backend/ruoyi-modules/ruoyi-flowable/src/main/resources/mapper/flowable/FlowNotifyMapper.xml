@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.dromara.flowable.mapper.FlowNotifyMapper">
+
+    <resultMap type="org.dromara.flowable.domain.FlowNotify" id="FlowNotifyResult">
+        <id     property="id"          column="id"           />
+        <result property="instanceId"  column="instance_id"  />
+        <result property="processName" column="process_name" />
+        <result property="businessKey" column="business_key" />
+        <result property="nodeName"    column="node_name"    />
+        <result property="sender"      column="sender"       />
+        <result property="receiver"    column="receiver"     />
+        <result property="content"     column="content"      />
+        <result property="readFlag"    column="read_flag"    />
+        <result property="readTime"    column="read_time"    />
+        <result property="createTime"  column="create_time"  />
+    </resultMap>
+
+    <insert id="insertFlowNotify" parameterType="org.dromara.flowable.domain.FlowNotify" useGeneratedKeys="true" keyProperty="id">
+        insert into flow_notify (instance_id, process_name, business_key, node_name, sender, receiver, content, read_flag, create_time)
+        values (#{instanceId}, #{processName}, #{businessKey}, #{nodeName}, #{sender}, #{receiver}, #{content}, '0', sysdate())
+    </insert>
+
+    <select id="selectNotifyList" parameterType="org.dromara.flowable.domain.FlowNotify" resultMap="FlowNotifyResult">
+        select id, instance_id, process_name, business_key, node_name, sender, receiver, content, read_flag, read_time, create_time
+        from flow_notify
+        where receiver = #{receiver}
+        <if test="readFlag != null and readFlag != ''">and read_flag = #{readFlag}</if>
+        order by id desc
+    </select>
+
+    <select id="selectUnreadCount" resultType="int">
+        select count(1) from flow_notify where receiver = #{receiver} and read_flag = '0'
+    </select>
+
+    <update id="markRead">
+        update flow_notify set read_flag = '1', read_time = sysdate()
+        where receiver = #{receiver} and read_flag = '0'
+        and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <select id="selectUserIdsByRoleKeys" resultType="String">
+        select distinct u.user_id
+        from sys_user u
+        inner join sys_user_role ur on ur.user_id = u.user_id
+        inner join sys_role r on r.role_id = ur.role_id
+        where u.status = '0' and u.del_flag = '0' and r.status = '0' and r.del_flag = '0'
+        and r.role_key in
+        <foreach collection="roleKeys" item="roleKey" open="(" separator="," close=")">
+            #{roleKey}
+        </foreach>
+    </select>
+
+</mapper>

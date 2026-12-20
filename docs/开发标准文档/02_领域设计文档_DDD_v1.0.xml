@@ -1,0 +1,593 @@
+<title>儿童智能评估与游戏化康复系统 DDD 领域设计文档 v1.0</title>
+
+<callout emoji="🧩" background-color="light-blue" border-color="blue">
+<p><b>本版一句话：</b>把 PRD v1.1 的 F 编号拆成 17 个聚合、13 个领域服务、18 个领域事件、26 个用例与一张「规则 → 落点」映射表，说明每个不变量由谁、在哪一步、以什么方法名守住，供研发直接照着建表、建类、写测试。</p>
+</callout>
+
+<h1 seq="auto">文档说明</h1>
+
+<h2 seq="auto">目的、范围与依据</h2>
+<ul>
+<li><b>依据：</b>《儿童智能评估与游戏化康复系统 PRD v1.1（多机构版）》（下称 PRD）的 F 编号、R 编号与 AC 编号；图灵标准库 AGENTS.md 与《业务开发指南》中 RuoYi-Vue-Plus 多租户范式。</li>
+<li><b>范围：</b>康教业务限界上下文（focus）的领域模型；平台 / 租户 / 用户 / 角色 / 字典 / 文件 / 审计底座沿用图灵系统上下文，不在此重复建模。</li>
+<li><b>配套：</b>表结构与接口见《SDD 系统设计文档 v1.0》；验收步骤见《AI 开发与验证手册 v1.0》。</li>
+</ul>
+
+<h2 seq="auto">建模与命名约定</h2>
+<table>
+<colgroup><col width="150"/><col width="520"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>约定</p></th><th background-color="light-gray"><p>规则</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合命名</p></td><td><p>「对象名 Aggregate」，如 ChildAggregate；只通过聚合根对外暴露方法。</p></td></tr>
+<tr><td><p>领域实体 / 表 / 类</p></td><td><p>表 focus_&lt;对象&gt; ↔ 实体 Focus&lt;对象&gt; ↔ 领域名 &lt;对象&gt;（如 focus_child ↔ FocusChild ↔ Child）。</p></td></tr>
+<tr><td><p>状态码</p></td><td><p>char(1) 数字码，字典 focus_&lt;对象&gt;_status 描述；领域文档同时写「码值 名称」。</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p> camelCase 动词短语：start / recordItem / submit / reviewPass / revise / sign / close / abort；校验失败抛 BizException + 错误码。</p></td></tr>
+<tr><td><p>领域事件</p></td><td><p>过去式：ChildCreated、ConsentSigned、AssessmentReviewed、PlanEffective、ReportSigned 等。</p></td></tr>
+<tr><td><p>租户</p></td><td><p>除 DataGrant 外全部聚合都属于单一租户；聚合内不持 tenantId 之外的跨租户引用。</p></td></tr>
+<tr><td><p>删除</p></td><td><p>一律软删除（del_flag / 作废 + 原因）；聚合不提供物理删除方法（R10）。</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">战略设计</h1>
+
+<h2 seq="auto">子域划分</h2>
+<table>
+<colgroup><col width="110"/><col width="130"/><col width="250"/><col width="150"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>子域类型</p></th><th background-color="light-gray"><p>子域</p></th><th background-color="light-gray"><p>职责</p></th><th background-color="light-gray"><p>关键需求</p></th></tr></thead>
+<tbody>
+<tr><td><p>核心域</p></td><td><p>个别化计划</p></td><td><p>IEP / IRP 起草、审核、签字、生效、修订、阶段评量、结案</p></td><td><p>F4.*</p></td></tr>
+<tr><td><p>核心域</p></td><td><p>评估与训练</p></td><td><p>9 维度评估、复核、计分、训练计划、训练场次、观察记录</p></td><td><p>F3.*、F5.*、F6.*、F7.*</p></td></tr>
+<tr><td><p>核心域</p></td><td><p>报告与档案</p></td><td><p>阶段报告快照、签发、导出、档案包</p></td><td><p>F8.*、F2.5–F2.6</p></td></tr>
+<tr><td><p>支撑域</p></td><td><p>儿童与同意</p></td><td><p>一童一档、知情同意、转介安置、负责关系</p></td><td><p>F2.*、F1.4</p></td></tr>
+<tr><td><p>支撑域</p></td><td><p>机构与多租户</p></td><td><p>机构资料、租户开通与初始化、套餐授权、跨机构只读</p></td><td><p>F0.*、F1.1</p></td></tr>
+<tr><td><p>支撑域</p></td><td><p>康复救助（P1）</p></td><td><p>救助对象、服务记录、月度结算</p></td><td><p>F9.*</p></td></tr>
+<tr><td><p>支撑域</p></td><td><p>配置中心</p></td><td><p>维度任务、阈值版本、关卡库、目标库、模板、参数</p></td><td><p>F12.*</p></td></tr>
+<tr><td><p>通用域</p></td><td><p>AI 辅助（P1）</p></td><td><p>草案建议、报告解读、知识问答、AI 留痕</p></td><td><p>F13.*</p></td></tr>
+<tr><td><p>通用域（复用底座）</p></td><td><p>平台底座</p></td><td><p>租户、用户、角色、菜单、字典、参数、文件、登录、日志</p></td><td><p>图灵 system</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">限界上下文与职责</h2>
+<table>
+<colgroup><col width="130"/><col width="90"/><col width="330"/><col width="130"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>限界上下文</p></th><th background-color="light-gray"><p>代号</p></th><th background-color="light-gray"><p>职责边界</p></th><th background-color="light-gray"><p>拥有的聚合</p></th></tr></thead>
+<tbody>
+<tr><td><p>租户与机构</p></td><td><p>Tenant/Org</p></td><td><p>租户开通 → 初始化；机构资料；套餐</p></td><td><p>OrgProfile（OrgContext）、DataGrant</p></td></tr>
+<tr><td><p>儿童与同意</p></td><td><p>Child</p></td><td><p>档案、同意、转介、负责关系、结案归档</p></td><td><p>Child、Transfer（转介）</p></td></tr>
+<tr><td><p>评估</p></td><td><p>Assessment</p></td><td><p>发起、执行、复核、计分、复评对比</p></td><td><p>Assessment</p></td></tr>
+<tr><td><p>个别化计划</p></td><td><p>Plan</p></td><td><p>IEP / IRP、目标、服务、会议、阶段评量、修订、结案</p></td><td><p>IepPlan、TeamMeeting、StageReview</p></td></tr>
+<tr><td><p>训练</p></td><td><p>Training</p></td><td><p>训练计划项、排课、训练场次、观察记录</p></td><td><p>TrainingPlanItem、TrainingSession、Observation</p></td></tr>
+<tr><td><p>报告</p></td><td><p>Report</p></td><td><p>报告草稿、快照、审核、签发、导出</p></td><td><p>Report</p></td></tr>
+<tr><td><p>救助（P1）</p></td><td><p>Rescue</p></td><td><p>救助对象、服务记录、结算</p></td><td><p>Rescue</p></td></tr>
+<tr><td><p>配置</p></td><td><p>Config</p></td><td><p>维度任务、阈值、关卡、目标库、模板、参数</p></td><td><p>Config 各根</p></td></tr>
+<tr><td><p>AI 辅助（P1）</p></td><td><p>AI</p></td><td><p>生成、留痕、标识</p></td><td><p>AiGenerationLog</p></td></tr>
+<tr><td><p>审计</p></td><td><p>Audit</p></td><td><p>只写日志</p></td><td><p>AuditLog</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">上下文映射</h2>
+<whiteboard type="mermaid">
+flowchart LR
+  TEN["租户与机构 Tenant/Org"] -->|"TenantInitialized 事件"| CONFIG["配置 Config"]
+  TEN -->|"TenantInitialized"| CHILD["儿童与同意 Child"]
+  CHILD -->|"同意状态校验 ConsentGuard"| ASSESS["评估 Assessment"]
+  CHILD -->|"负责关系范围"| TRAIN["训练 Training"]
+  ASSESS -->|"AssessmentCompleted 只读引用"| PLAN["个别化计划 Plan"]
+  PLAN -->|"短期目标 只读引用"| TRAIN
+  TRAIN -->|"TrainingSessionCompleted 事件"| PLAN
+  PLAN -->|"StageReviewConfirmed 快照数据"| REPORT["报告 Report"]
+  ASSESS -->|"评估结果 快照数据"| REPORT
+  TRAIN -->|"训练统计 快照数据"| REPORT
+  RESCUE["救助 Rescue P1"] -->|"服务记录"| REPORT
+  AI["AI 辅助 P1"] -->|"草稿建议"| PLAN
+  AI -->|"草稿建议"| REPORT
+  CHILD -.->|"审计"| AUDIT["审计 Audit"]
+  PLAN -.->|"审计"| AUDIT
+  REPORT -.->|"审计"| AUDIT
+  SYS["图灵底座 system"] -->|"用户 角色 字典 文件"| CHILD
+  SYS --> TEN
+</whiteboard>
+
+<h2 seq="auto">与图灵通用上下文的关系</h2>
+<ul>
+<li><b>租户 / 套餐 / 菜单：</b>直接用 sys_tenant、sys_tenant_package、sys_menu、sys_role；focus 只在其上追加「租户初始化」动作（F0.3），不新建租户表。</li>
+<li><b>机构资料：</b>focus_org_profile 继承 TenantEntity，与 sys_tenant 是「1 租户 : 1 机构资料」的扩展关系，不复制 sys_tenant 字段。</li>
+<li><b>字典 / 参数：</b>业务状态、类型全部走 sys_dict_data（租户级），参数走 sys_config（租户级）。</li>
+<li><b>用户：</b>focus 只存 user_id 引用，不冗余姓名（导出 / 日志需要时取快照）。</li>
+<li><b>文件：</b>签字件、附件走 sys_oss；focus_attachment 只记录业务关联。</li>
+</ul>
+
+<h1 seq="auto">通用语言</h1>
+<table>
+<colgroup><col width="150"/><col width="130"/><col width="390"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>中文</p></th><th background-color="light-gray"><p>英文 / 代码名</p></th><th background-color="light-gray"><p>定义</p></th></tr></thead>
+<tbody>
+<tr><td><p>儿童</p></td><td><p>Child / FocusChild</p></td><td><p>服务对象；一童一档；租户内编号 C-000001 起</p></td></tr>
+<tr><td><p>知情同意</p></td><td><p>ConsentRecord</p></td><td><p>监护人对某个同意书版本的逐项授权记录，含范围、有效期、签字、撤回</p></td></tr>
+<tr><td><p>同意范围</p></td><td><p>consentScope</p></td><td><p>1 评估与训练数据采集 / 2 影像与眼动数据 / 3 向转介机构共享（位串，逐位解释）</p></td></tr>
+<tr><td><p>负责关系</p></td><td><p>ChildMember</p></td><td><p>儿童与教师 / 治疗师 / 医师之间的主责或团队成员关系，决定数据可见范围</p></td></tr>
+<tr><td><p>评估</p></td><td><p>Assessment</p></td><td><p>一次基线 / 阶段 / 复评，含 9 维度表现项明细、得分与复核</p></td></tr>
+<tr><td><p>评估任务</p></td><td><p>AssessTask / AssessmentItem</p></td><td><p>AssessTask 是配置项；AssessmentItem 是某次评估里的一条实测记录</p></td></tr>
+<tr><td><p>个别化计划</p></td><td><p>IepPlan</p></td><td><p>IEP / IRP / 送教上门教育康复方案的统一对象；以 plan_type 区分</p></td></tr>
+<tr><td><p>长期 / 短期目标</p></td><td><p>IepGoal</p></td><td><p>goal_type：1 长期 / 2 短期；短期目标必须量化（6 字段）</p></td></tr>
+<tr><td><p>支持服务</p></td><td><p>IepService</p></td><td><p>计划中的服务与支持措施行（类型、频次、时长、提供方、场所）</p></td></tr>
+<tr><td><p>团队会议</p></td><td><p>TeamMeeting</p></td><td><p>计划审议 / 家长沟通会议记录，绑定计划版本</p></td></tr>
+<tr><td><p>阶段评量</p></td><td><p>StageReview</p></td><td><p>周期节点对短期目标达成状态的逐条人工确认</p></td></tr>
+<tr><td><p>训练计划项</p></td><td><p>TrainingPlanItem</p></td><td><p>「短期目标 → 关卡」的周实施安排</p></td></tr>
+<tr><td><p>训练场次</p></td><td><p>TrainingSession</p></td><td><p>一次实际训练（含离线补传），以 session_id 幂等</p></td></tr>
+<tr><td><p>观察记录</p></td><td><p>ObservationRecord</p></td><td><p>教师 / 治疗师对儿童的过程性文字与标签记录</p></td></tr>
+<tr><td><p>阶段报告</p></td><td><p>Report</p></td><td><p>周期报告；签发即生成快照并锁定</p></td></tr>
+<tr><td><p>快照</p></td><td><p>snapshot_json</p></td><td><p>报告签发时对 Assessments、StageReview、Session 汇总的只读副本</p></td></tr>
+<tr><td><p>跨机构只读授权</p></td><td><p>DataGrant</p></td><td><p>授权方租户 → 接收方租户，对指定儿童的限时只读权限</p></td></tr>
+<tr><td><p>来源标识</p></td><td><p>data_source</p></td><td><p>1 真实采集 / 2 专业观察 / 3 模拟数据</p></td></tr>
+<tr><td><p>租户初始化</p></td><td><p>TenantProvisioning</p></td><td><p>新租户一次性生成角色、部门、字典、配置、序列的动作</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">领域模型总览</h1>
+
+<h2 seq="auto">聚合清单</h2>
+<table>
+<colgroup><col width="40"/><col width="130"/><col width="130"/><col width="150"/><col width="170"/><col width="80"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>序</p></th><th background-color="light-gray"><p>聚合根</p></th><th background-color="light-gray"><p>聚合内实体 / 值对象</p></th><th background-color="light-gray"><p>对应表</p></th><th background-color="light-gray"><p>关键不变量</p></th><th background-color="light-gray"><p>PRD</p></th></tr></thead>
+<tbody>
+<tr><td><p>1</p></td><td><p>Child</p></td><td><p>GuardianInfo（值对象）、ChildMember</p></td><td><p>focus_child、focus_child_member</p></td><td><p>编号租户唯一；无有效同意不可在训采集</p></td><td><p>F2.1</p></td></tr>
+<tr><td><p>2</p></td><td><p>ConsentRecord</p></td><td><p>—</p></td><td><p>focus_consent_record</p></td><td><p>逐项勾选、默认不勾、可撤回；撤回立即生效</p></td><td><p>F2.2</p></td></tr>
+<tr><td><p>3</p></td><td><p>Referral</p></td><td><p>—</p></td><td><p>focus_referral</p></td><td><p>安置变更留痕</p></td><td><p>F2.4</p></td></tr>
+<tr><td><p>4</p></td><td><p>DataGrant</p></td><td><p>—</p></td><td><p>focus_data_grant</p></td><td><p>只读、限时 1–30 天、可撤销、到期自动过期</p></td><td><p>F0.4</p></td></tr>
+<tr><td><p>5</p></td><td><p>Assessment</p></td><td><p>AssessmentItem</p></td><td><p>focus_assessment、focus_assessment_item</p></td><td><p>同童同类型仅 1 个进行中；待复核不可被引用；已完成锁定</p></td><td><p>F3.*</p></td></tr>
+<tr><td><p>6</p></td><td><p>IepPlan</p></td><td><p>IepGoal、IepService</p></td><td><p>focus_iep_plan、focus_iep_goal、focus_iep_service</p></td><td><p>同童同类型同期仅 1 个执行中；生效锁定；短期目标 6 字段齐全；版本线性</p></td><td><p>F4.*</p></td></tr>
+<tr><td><p>7</p></td><td><p>TeamMeeting</p></td><td><p>—</p></td><td><p>focus_team_meeting</p></td><td><p>绑定计划与版本</p></td><td><p>F4.5</p></td></tr>
+<tr><td><p>8</p></td><td><p>StageReview</p></td><td><p>StageReviewItem</p></td><td><p>focus_stage_review、focus_stage_review_item</p></td><td><p>同一计划版本同一节点仅 1 份有效评量；达成状态必须人工确认</p></td><td><p>F4.8</p></td></tr>
+<tr><td><p>9</p></td><td><p>TrainingPlanItem</p></td><td><p>—</p></td><td><p>focus_training_plan</p></td><td><p>必须关联生效计划的目标；目标变更须确认</p></td><td><p>F5.1</p></td></tr>
+<tr><td><p>10</p></td><td><p>TrainingSession</p></td><td><p>—</p></td><td><p>focus_session</p></td><td><p>session_id 幂等；完成后不可无痕修改；来源必标</p></td><td><p>F6.*、F7.1</p></td></tr>
+<tr><td><p>11</p></td><td><p>ObservationRecord</p></td><td><p>—</p></td><td><p>focus_observation</p></td><td><p>可关联场次；来源必标</p></td><td><p>F7.2</p></td></tr>
+<tr><td><p>12</p></td><td><p>Report</p></td><td><p>—</p></td><td><p>focus_report</p></td><td><p>签发即快照锁定；版本连续</p></td><td><p>F8.*</p></td></tr>
+<tr><td><p>13</p></td><td><p>RescueRecord（P1）</p></td><td><p>ServiceLog、Settlement（月度）</p></td><td><p>focus_rescue_record、focus_service_log、focus_settlement</p></td><td><p>服务记录须签字确认；结算以服务记录为准</p></td><td><p>F9.*</p></td></tr>
+<tr><td><p>14</p></td><td><p>OrgProfile</p></td><td><p>—</p></td><td><p>focus_org_profile</p></td><td><p>一租户一行；协议到期提醒</p></td><td><p>F1.1</p></td></tr>
+<tr><td><p>15</p></td><td><p>配置（多根）</p></td><td><p>Dimension、AssessTask、ThresholdVersion、Level、GoalLibrary、IepTemplate/ReportTemplate/ConsentTemplate（同表 focus_template 按 tpl_type 区分）、SettlementStandard（参数项）、achieve_level（字典）</p></td><td><p>focus_dimension、focus_assess_task、focus_threshold_version、focus_level、focus_goal_library、focus_template（5 类模板同表）、focus_number_seq</p></td><td><p>版本化；被引用不可改（只可新版本）</p></td><td><p>F12.*</p></td></tr>
+<tr><td><p>16</p></td><td><p>AiGenerationLog（P1）</p></td><td><p>—</p></td><td><p>focus_ai_generation_log</p></td><td><p>只写；带是否采纳</p></td><td><p>F13.*</p></td></tr>
+<tr><td><p>17</p></td><td><p>AuditLog</p></td><td><p>—</p></td><td><p>focus_audit_log</p></td><td><p>只写不可改；保留 ≥6 个月</p></td><td><p>F1.5</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">聚合关系图</h2>
+<whiteboard type="mermaid">
+flowchart TB
+  ORG["OrgProfile 机构资料"] --- CHILD["Child 儿童档案"]
+  CHILD --> CONSENT["ConsentRecord 知情同意"]
+  CHILD --> REFERRAL["Referral 转介"]
+  CHILD --> MEMBER["ChildMember 负责关系"]
+  CHILD --> GRANT["DataGrant 跨机构只读授权"]
+  CHILD --> ASSESS["Assessment 评估"]
+  ASSESS --> ITEM["AssessmentItem 评估明细"]
+  CHILD --> PLAN["IepPlan 个别化计划 vN"]
+  PLAN --> GOAL["IepGoal 长期/短期目标"]
+  PLAN --> SVC["IepService 支持服务"]
+  PLAN --> MEET["TeamMeeting 团队会议"]
+  PLAN --> REV["StageReview 阶段评量"]
+  REV --> REVITEM["StageReviewItem 评量明细"]
+  GOAL --> TP["TrainingPlanItem 训练计划项"]
+  TP --> SESSION["TrainingSession 训练场次"]
+  CHILD --> OBS["ObservationRecord 观察记录"]
+  PLAN --> REPORT["Report 阶段报告 快照"]
+  ASSESS --> REPORT
+  SESSION --> REPORT
+  REV --> REPORT
+  CHILD --> RESCUE["RescueRecord 救助 P1"]
+  CONFIG["Config 维度 任务 阈值 关卡 目标库 模板"] --> ASSESS
+  CONFIG --> PLAN
+  CONFIG --> TP
+</whiteboard>
+
+<h1 seq="auto">聚合详细设计</h1>
+
+<h2 seq="auto">Child 聚合（儿童档案）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>Child（focus_child）</p></td></tr>
+<tr><td><p>聚合内对象</p></td><td><p>GuardianInfo 值对象（姓名、关系、手机号密文、同意签署人）；ChildMember（userId、member_role、is_primary）</p></td></tr>
+<tr><td><p>关键字段</p></td><td><p>child_no（C-000001 起）、name、gender、birth_date、dept_id、class_name、primary_user_id、status（1 在训 / 2 暂停 / 3 结案 / 4 归档 / 0 作废）、consent_status（0 无 / 1 有效 / 2 已过期 / 3 已撤回）、disability_tags、cert_no_enc、guardian_name_enc、guardian_phone_enc、rescue_eligible、intake_date、archive_time</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>create(cmd)：状态=1 在训、consent_status=0、生成 child_no（租户内序列）。<br/>updateProfile(cmd)：仅改基础信息，改主责 / 成员须走 changeMembers。<br/>changeMembers(list)：必须保留至少 1 名主责，否则抛 40011。<br/>markConsentValid() / markConsentInvalid(status)：由同意事件驱动更新 consent_status。<br/>pause(reason)（→2）、resume()（2→1）、close(reason)（→3，停用评估 / 训练入口）、archive()（3→4，只读，写 archive_time）、invalidate(reason)（→0）。<br/>guardCanCollect()：consent_status≠1 抛 40301（供 ConsentGuard 调用）。</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>① child_no 租户内唯一；② 姓名 + 出生日期 + 证件后四位租户内查重（重复提示，不硬拦）；③ 归档后任何字段不可改；④ 仅 grant 只读授权的租户可见摘要，不可改。</p></td></tr>
+<tr><td><p>领域事件</p></td><td><p>ChildCreated、ChildClosed、ChildArchived</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F2.1、F2.5、F1.4</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">ConsentRecord 聚合（知情同意）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>ConsentRecord（focus_consent_record）</p></td></tr>
+<tr><td><p>关键字段</p></td><td><p>consent_no、child_id、consent_type（1 初始 / 2 续签 / 3 范围变更）、scope（bit：1 评估训练 / 2 影像眼动 / 4 对外共享）、version_no（同意书模板版本）、signer_name、signer_relation、sign_type（1 电子 / 2 纸质扫描）、sign_time、expire_date、status（1 有效 / 2 已撤回 / 3 已过期）、attachment_id、withdraw_reason、withdraw_time</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>sign(cmd)：scope 必选且逐项来自监护人勾选（未勾项=0）；生成 consent_no；有效期 ≤ 12 个月；status=1。完成后发布 ConsentSigned，由 Child 更新 consent_status。<br/>withdraw(reason, operator)：只有 status=1 可撤回 → status=2；发布 ConsentWithdrawn。<br/>expire()：定时任务；status=1 且 expire_date 早于今日 → status=3；发布 ConsentExpired。</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>① 同一儿童同一时刻最多 1 条有效同意；新签成功时旧的同 scope 同意自动置为「已变更」（status=4）或失效（需在用例中先撤回旧条）；② 撤回与过期立即影响所有依赖判断；③ 影像空位不可通过文字默认勾选。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F2.2、R01、R02</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">Referral 聚合（转介与安置）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>Referral（focus_referral）</p></td></tr>
+<tr><td><p>字段</p></td><td><p>referral_no、child_id、direction（1 转入 / 2 转出）、from_org、to_org、placement_type（1 随班就读 / 2 特教学校 / 3 送教上门 / 4 康复机构 / 5 其他）、reason、materials_json、referral_time、status（1 已登记 / 2 已完成 / 3 已取消）、grant_id（可选，对应 DataGrant）</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>register(cmd)、complete(grantId?)（转出完成可触发 DataGrant 创建）、cancel(reason)</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F2.4</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">DataGrant 聚合（跨机构只读授权）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>DataGrant（focus_data_grant，登记在 tenant.excludes，租户条件显式校验）</p></td></tr>
+<tr><td><p>字段</p></td><td><p>grant_no、child_id、from_tenant_id（授权方，数据源租户）、to_tenant_id（接收方）、scopes（bit：1 档案摘要 / 2 评估 / 4 计划 / 8 报告）、start_time、expire_time（≤30 天）、status（1 有效 / 2 已撤销 / 3 已过期）、reason、created_by</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>grant(cmd)：校验收件租户存在且 ≠ 本租户；expire_time−start_time ∈ [1,30] 天；scopes 非空。<br/>revoke(operator, reason)：1→2。<br/>expire()：定时任务 1→3。<br/>isActive(now)：status=1 且 now ∈ [start_time, expire_time]。<br/>covers(scopeBit)：scopes 含该位。</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>① 只读；② 只能由授权方机构管理员为操作人；③ 同一儿童可多条但同接收方同时只保留 1 条有效；④ 读取时必须同时校验 isActive、covers 与当前登录租户 = to_tenant_id。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F0.4、R11</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">Assessment 聚合（评估）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>Assessment（focus_assessment）；实体 AssessmentItem（focus_assessment_item）</p></td></tr>
+<tr><td><p>关键字段</p></td><td><p>assessment_no（AS-YYMM-0001）、child_id、assess_type（1 基线 / 2 阶段 / 3 复评）、assess_date、assessor_id、status（0 待开始 / 1 进行中 / 2 待复核 / 3 已完成 / 4 已作废）、threshold_version_id、framework_version、total_score、dim_scores_json、strengths、concerns、observation_note、reviewer_id、review_comment、review_time、data_source、report_json（可选缓存）</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>start()：0→1；须 ConsentGuard 通过，且同童同 assess_type 无 1/2 状态记录，否则 40901。<br/>recordItem(item)：仅 1 可写；同 item_key 覆盖；0→1。<br/>removeItem(itemId)：仅 1。<br/>submit()：1→2；校验 9 维度每维至少 1 条 AssessmentItem 或显式标注「未完成」（item_result=未能完成）；调用 AssessmentScoringService 计算 dim_scores_json 与 total_score；发布 AssessmentSubmitted。<br/>reviewPass(reviewerId, comment)：2→3；写 reviewer_id、review_time；发布 AssessmentReviewed（通过）。<br/>reviewReject(reason)：2→1；写 review_comment；发布 AssessmentReviewRejected。<br/>invalidate(reason)：非 3 且未被计划引用 → 4。<br/>isReferencable()：status=3。</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>① 待复核（2）与已作废（4）不可被 IEP 引用（R03）；② 已完成（3）不可再改明细；③ 被任何 IepPlan.source_assessment_id 或 Report 引用后不可作废；④ 同童同类型同时只允许 1 个进行中；⑤ data_source 必填且生产只受 1 / 2。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F3.1–F3.8、R03、R08</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">IepPlan 聚合（个别化计划）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>IepPlan（focus_iep_plan）；实体 IepGoal（focus_iep_goal）、IepService（focus_iep_service）</p></td></tr>
+<tr><td><p>关键字段</p></td><td><p>plan_no（IEP-YYMM-0001，IRP-…，SJ-…）、child_id、plan_type（1 IEP / 2 IRP / 3 送教上门教育康复方案）、version_no、parent_plan_id、is_current、cycle_start、cycle_end、status（0 草稿 / 1 待审议 / 2 待签字 / 3 已生效 / 4 执行中 / 5 待复评 / 6 已结案 / 7 已修订）、source_assessment_id、draft_summary、effective_at、next_review_date、close_summary、sign_record_json</p></td></tr>
+<tr><td><p>目标字段</p></td><td><p>goal_no、goal_type（1 长期 / 2 短期）、dimension_code、description、baseline_value、target_value、measure_method（1 观察量表 / 2 次数记录 / 3 测试 / 4 其他）、measure_freq、start_date、end_date、owner_user_id、status（1 未开始 / 2 进行中 / 3 已达成 / 4 未达成 / 5 已调整 / 6 已取消）、sort_order</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>createDraft(cmd)：校验 source_assessment 为已完成（R03，否则 40902）；校验同童同 plan_type 无「已生效 / 执行中 / 待复评」记录（R04，否则 40903）；version_no=1；status=0。<br/>updateDraft(cmd)：仅 0 可改。<br/>addGoal / updateGoal / removeGoal：仅 0 可改；短期目标须过 GoalQuantifyValidator（R07，否则 40021）；禁用词校验（40022）。<br/>addService / updateService / removeService：仅 0 可改。<br/>submit()：0→1；校验 ≥1 长期目标、≥1 短期目标、每条短期目标 6 字段齐全、source_assessment 仍为已完成。<br/>reviewPass()：1→2；reviewReject(reason)：1→0。<br/>sign(signCmd)：2→3；必须同时具备监护人签字与机构签发（who 类型 + 姓名 + 时间 + 附件 id）；写 effective_at；发布 PlanEffective。<br/>markExecuting()：3→4（由 TrainingSessionCompleted 事件首次触发）。<br/>openReview()：4→5（由到期任务触发或人工发起）。<br/>revise(reason)：仅 3 / 4 / 5 可发起；复制当前聚合（含目标、服务）为新草稿：version_no+1、parent_plan_id=旧 id、is_current=1、旧记录 is_current=0、status=0；新记录带修订原因 note。发布 PlanRevised。<br/>supersede()：新版本 PlanEffective 时旧版本 4 / 5 → 7。<br/>close(summary)：4 / 5→6。</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>① 同童同 plan_type 仅 1 条 status ∈ {3,4,5} 且 is_current=1（R04）；② 生效后不可直接编辑（R05）；③ 版本号单链递增，parent_plan_id 指向旧版；④ 所有生效版本 source_assessment_id 不可空；⑤ 被 Report 引用的版本不可删。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F4.1–F4.7、F4.11、R03–R07</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">TeamMeeting 聚合（团队会议）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>TeamMeeting（focus_team_meeting）</p></td></tr>
+<tr><td><p>字段</p></td><td><p>meeting_no、plan_id、plan_version、child_id、meeting_time、place、host_user_id、attendees_json（[{name, role, attended}]）、guardian_attended、minutes、decision、attachment_ids</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>hold(cmd)：plan_id 必填且为当前儿童的有效计划版本；参会人至少 2 人；纪要可后补（status 1 待补充 / 2 已归档）。<br/>archive(minutes, decision)</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>绑定 plan_id + plan_version，不可跨计划；归档后不可改。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F4.5、F10.4</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">StageReview 聚合（阶段评量）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>StageReview（focus_stage_review）；实体 StageReviewItem（focus_stage_review_item）</p></td></tr>
+<tr><td><p>关键字段</p></td><td><p>review_no、plan_id、plan_version、child_id、review_date、reviewer_id、status（0 待评 / 1 待复核 / 2 已确认 / 3 已作废）、overall_rate、comment、auditor_id、audit_time</p></td></tr>
+<tr><td><p>评量项字段</p></td><td><p>goal_id、goal_desc（快照）、achieve_level（1 达成 / 2 部分达成 / 3 未达成 / 4 不再适用）、basis（依据）、suggestion（调整建议）、data_snapshot_json（参考：训练次数、时长）</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>create(planId)：为当前执行中版本创建评量草稿并快照短期目标清单；同一 plan_id + version 只允许 1 份非作废评量（否则 40905）。<br/>rate(goalId, level, basis, suggestion)：仅 0 可写。<br/>submit()：0→1；必须全部评量项已填。<br/>auditPass(auditorId)：1→2；计算 overall_rate=（达成数 + 0.5×部分达成数）/ 应评数 ×100（仅参考值）。<br/>auditReject(reason)：1→0。<br/>invalidate()：3。</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>① 评量项只来自快照，不可增删；② 确认后不可改；③ 评量项达成状态只能人工选择，系统不得给默认值（R09）。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F4.8、R09</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">TrainingPlanItem 聚合（训练计划项）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>TrainingPlanItem（focus_training_plan）</p></td></tr>
+<tr><td><p>字段</p></td><td><p>plan_item_no、plan_id、plan_version、goal_id、child_id、level_id、weekly_times、minutes、implementer_id、place、start_date、end_date、status（1 生效 / 2 停用 / 3 已作废）、exec_status（0 未开始 / 1 进行中 / 2 已完成）、change_flag（0 无 / 1 目标变更待确认）</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>create(cmd)：goal 属于当前执行中的计划版本（否则 40906）；level 为上架状态；ConsentGuard 通过；每周次数 1–14；单次时长 ≤ 系统上限。<br/>markGoalChanged()：由 PlanEffective（新版本）事件触发，关联旧目标的项 change_flag=1。<br/>resolveChange(action)：1 保留（改绑新目标）/ 2 替换 / 3 作废。<br/>disable()：1→2。</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>每条计划项必绑 goal（非目标活动由管理员打标 goal_id=0 并填活动说明）；change_flag=1 的项不可被儿童端启动。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F5.1、F5.3</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">TrainingSession 聚合（训练场次）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>TrainingSession（focus_session）</p></td></tr>
+<tr><td><p>字段</p></td><td><p>session_id（客户端生成的 UUID，幂等键）、child_id、plan_id、plan_item_id、goal_id、level_id、start_time、end_time、duration_sec、status（0 进行中 / 1 完成 / 2 中止）、metrics_json（完成度、正确率、回合数、反应时、提示次数）、source（1 设备采集 / 2 治疗师旁记）、operator_id、device_id、offline_flag、abort_reason、data_source</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>start(cmd)：ConsentGuard 通过；plan_item 为生效且 change_flag=0；同 session_id 已存在则返回已有（幂等）；创建 status=0。<br/>finish(endTime, metrics)：0→1；duration=end−start；若超过机构配置上限，按上限记录并置 duration_exceeded=1。<br/>abort(reason)：0→2；记录 abort_reason 与已发生时长。<br/>syncOffline(cmd)：以 session_id 查重，存在则忽略（保留最早时间戳），不存在则按 cmd 重建并保存。<br/>correct(applyCmd)：更正申请留痕，不直接覆盖原值。</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>① (tenant_id, session_id) 唯一；② 完成 / 中止后不可改核心指标（更正走留痕）；③ 结束时间不早于开始时间；④ 时长 ≤ 上限（默认 15 分钟，最高 30）。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F6.2–F6.6、F7.1、R13、R14</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">ObservationRecord 聚合（观察记录）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>ObservationRecord（focus_observation）</p></td></tr>
+<tr><td><p>字段</p></td><td><p>child_id、scene（1 课堂 / 2 训练 / 3 家庭）、tags（字典 focus_obs_tag 多选）、content、obs_time、session_id（可空）、recorder_id、data_source（1 设备 / 2 专业观察）</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>record(cmd)：ConsentGuard 通过；content 非空且 ≤ 2000 字。<br/>update(cmd)：仅本人且 24 小时内可改，超时走更正说明。<br/>remove(reason)：软删。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F7.2</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">Report 聚合（阶段报告）</h2>
+<table>
+<colgroup><col width="130"/><col width="540"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根</p></td><td><p>Report（focus_report）</p></td></tr>
+<tr><td><p>字段</p></td><td><p>report_no（RP-YYMM-0001）、child_id、report_type（1 阶段 / 2 结案 / 3 评估 / 4 家长版）、plan_id、plan_version、assessment_ids、review_id、period_start、period_end、status（0 草稿 / 1 待审核 / 2 已签发 / 3 已作废）、snapshot_json、ai_flag、signed_by、signed_at、exporter_id、export_time、invalid_reason、origin_report_id</p></td></tr>
+<tr><td><p>领域方法</p></td><td><p>generate(cmd)：校验必填数据齐备（基线已完成评估、评量已确认、周期内至少 1 场训练，缺一抛 40907）；调用 ReportSnapshotService 生成 snapshot_json（含雷达数据、目标达成、训练统计、趋势、建议、合规声明）；status=0。<br/>updateDraft(cmd)：仅 0 可改（建议字段）。<br/>submit()：0→1。<br/>sign(signedBy)：1→2；写 signed_at；快照封存；发布 ReportSigned。<br/>invalidate(reason)：2→3；更正需生成新报告（origin_report_id 指向旧报告，编号加 -C1）。</p></td></tr>
+<tr><td><p>不变量</p></td><td><p>① 签发后 snapshot_json 不可变（R06）；② report_no 单链连续且带 -C 后缀表示更正版；③ 合规声明与来源标识必须在快照中且不可删（F8.3）；④ 家长版仅为展示变换，不单独存储新数据源。</p></td></tr>
+<tr><td><p>对应需求</p></td><td><p>F8.1–F8.5、R06</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">RescueRecord 聚合（P1 概要）</h2>
+<p>聚合根 RescueRecord（focus_rescue_record），实体 ServiceLog（focus_service_log）与月度 Settlement（focus_settlement）。领域方法：register(cmd)、submitAudit()、approve() / reject()、startService()、addServiceLog(cmd)（须监护人确认签字才可计入结算）、generateSettlement(month)（以已确认 ServiceLog 汇总为准）、confirmSettlement()。不变量：同一儿童同一时间仅 1 条「服务中」救助记录；结算金额只读自标准表与已确认服务记录；周期到期前 90 天由 ExpiryReminderJob 提醒。对应 F9.1–F9.5。</p>
+
+<h2 seq="auto">配置聚合（多根，版本化参考数据）</h2>
+<table>
+<colgroup><col width="140"/><col width="150"/><col width="290"/><col width="90"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>聚合根</p></th><th background-color="light-gray"><p>表</p></th><th background-color="light-gray"><p>关键约束</p></th><th background-color="light-gray"><p>对应需求</p></th></tr></thead>
+<tbody>
+<tr><td><p>Dimension / AssessTask</p></td><td><p>focus_dimension、focus_assess_task</p></td><td><p>9 维度种子；任务按维度归属；version 字段；被 AssessmentItem 引用后只可新增版本</p></td><td><p>F3.1、F3.9</p></td></tr>
+<tr><td><p>ThresholdVersion</p></td><td><p>focus_threshold_version</p></td><td><p>calibrated 默认 0；未校准时计分服务只出分布不出分级</p></td><td><p>F3.5、F12.2</p></td></tr>
+<tr><td><p>Level（关卡）</p></td><td><p>focus_level</p></td><td><p>level_code 唯一；status 1 上架 / 0 下架；下架不影响历史场次</p></td><td><p>F6.1</p></td></tr>
+<tr><td><p>GoalLibrary</p></td><td><p>focus_goal_library</p></td><td><p>按维度、年龄段、难度检索；只读引用</p></td><td><p>F4.4</p></td></tr>
+<tr><td><p>模板</p></td><td><p>focus_iep_template、focus_template</p></td><td><p>按 tpl_type 区分 IEP / 报告 / 评估表 / 同意书 / 家长版；强制字段标记 locked</p></td><td><p>F4.12、F12.3</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">AuditLog 与 AiGenerationLog（只写）</h2>
+<ul>
+<li><b>AuditLog（focus_audit_log）：</b>append(action, module, obj_type, obj_id, before_json, after_json, ip, result)。不提供 update / delete 方法；查询也写一条 action＝audit_query。</li>
+<li><b>AiGenerationLog（focus_ai_generation_log，P1）：</b>append(userId, scene, input_digest, output_json, model_version, adopted)。只写；采纳状态由后续人工保存动作回填 adopted＝1。</li>
+</ul>
+
+<h1 seq="auto">领域服务</h1>
+<table>
+<colgroup><col width="46"/><col width="130"/><col width="270"/><col width="110"/><col width="90"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>服务</p></th><th background-color="light-gray"><p>职责与关键方法</p></th><th background-color="light-gray"><p>依赖</p></th><th background-color="light-gray"><p>规则</p></th></tr></thead>
+<tbody>
+<tr><td><p>DS01</p></td><td><p>ConsentGuard</p></td><td><p>check(childId, scopeBit)：查该童有效同意且覆盖 scopeBit，否则抛 40301 / 40302。被评估、训练、观察、附件上传调用。</p></td><td><p>ConsentRecordRepository</p></td><td><p>R01 R02</p></td></tr>
+<tr><td><p>DS02</p></td><td><p>ChildScopeService</p></td><td><p>canAccess(user, childId)：机构管理员=true；其他人查 ChildMember；跨租户查 DataGrant。assertAccess 抛 40303。listVisibleChildIds(user) 供列表过滤。</p></td><td><p>ChildMemberRepository、DataGrantRepository</p></td><td><p>R11</p></td></tr>
+<tr><td><p>DS03</p></td><td><p>AssessmentScoringService</p></td><td><p>score(assessment)：按 threshold_version 的权重汇总维度分；calibrated=0 时仅输出分布不分级。</p></td><td><p>ThresholdVersionRepository、AssessTaskRepository</p></td><td><p>F3.5</p></td></tr>
+<tr><td><p>DS04</p></td><td><p>PlanEligibilityService</p></td><td><p>assertCanReferenceAssessment(assessmentId)（须已完成）；assertNoActiveSameType(childId, planType, excludeId)（R04）；assertSourceAssessmentUnchanged(plan)。</p></td><td><p>AssessmentRepository、IepPlanRepository</p></td><td><p>R03 R04</p></td></tr>
+<tr><td><p>DS05</p></td><td><p>GoalQuantifyValidator</p></td><td><p>validate(goal)：短期目标 6 字段齐全；数值 / 日期合法；禁用词（治愈、根治、疗效、包治等）。</p></td><td><p>—</p></td><td><p>R07</p></td></tr>
+<tr><td><p>DS06</p></td><td><p>PlanVersionService</p></td><td><p>copyForRevision(plan, reason)：深拷贝计划 + 目标 + 服务 ⇒ 新草稿 v+1；assertEditable(plan)；supersedeOld(newPlan) 更新旧版状态。</p></td><td><p>IepPlanRepository、GoalRepository、ServiceRepository</p></td><td><p>R05 R06</p></td></tr>
+<tr><td><p>DS07</p></td><td><p>StageReviewService</p></td><td><p>createForDuePlan(planId)；computeOverallRate(items)（参考值）；assertNoDuplicate(planId, version)。</p></td><td><p>StageReviewRepository、IepGoalRepository</p></td><td><p>F4.8 R09</p></td></tr>
+<tr><td><p>DS08</p></td><td><p>TrainingDataAggregator</p></td><td><p>aggregate(childId, from, to)：训练次数、时长、出勤率、维度时长占比、目标进度；供报告快照、执行看板、周月报使用。</p></td><td><p>TrainingSessionRepository、ScheduleRepository</p></td><td><p>F7.3</p></td></tr>
+<tr><td><p>DS09</p></td><td><p>ReportSnapshotService</p></td><td><p>build(planId, reviewId, assessmentIds, period)：组装雷达、目标达成、训练统计、趋势、建议、合规声明 JSON；缺数据抛 40907。</p></td><td><p>DS03、DS08、ReportRepository</p></td><td><p>R06</p></td></tr>
+<tr><td><p>DS10</p></td><td><p>BizNoGenerator</p></td><td><p>next(prefix, tenantId)：C / AS / IEP / IRP / SJ / RP / SM / CT / GR / RS 前缀；基于租户内序列表或 Redis 原子自增，保证幂等。</p></td><td><p>序列存储（Redis / 表）</p></td><td><p>—</p></td></tr>
+<tr><td><p>DS11</p></td><td><p>DataGrantService</p></td><td><p>resolveRead(tenantId, childId, scopeBit)：跨租户读取唯一入口；校验 isActive、covers、to_tenant_id 等于当前租户；写读取审计。</p></td><td><p>DataGrantRepository</p></td><td><p>R11 R17</p></td></tr>
+<tr><td><p>DS12</p></td><td><p>TenantProvisioningService</p></td><td><p>provision(tenantId, packageId)：见用例 UC-01；幂等键 (tenantId)；失败整体回滚并记录。</p></td><td><p>sys_* 内置服务、配置、字典、部门、角色</p></td><td><p>F0.3</p></td></tr>
+<tr><td><p>DS13</p></td><td><p>AuditRecorder</p></td><td><p>record(AuditCmd)：写库失败不影响主流程（try/catch 记日志）；由 @FocusAudit 注解经 AOP 调用。</p></td><td><p>AuditLogRepository</p></td><td><p>R12</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">领域事件</h1>
+
+<h2 seq="auto">事件清单</h2>
+<table>
+<colgroup><col width="40"/><col width="150"/><col width="110"/><col width="150"/><col width="130"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>事件</p></th><th background-color="light-gray"><p>触发聚合 / 时机</p></th><th background-color="light-gray"><p>载荷</p></th><th background-color="light-gray"><p>订阅方与动作</p></th></tr></thead>
+<tbody>
+<tr><td><p>E01</p></td><td><p>ChildCreated</p></td><td><p>Child.create</p></td><td><p>childId, childNo, deptId</p></td><td><p>Audit；工作台计数</p></td></tr>
+<tr><td><p>E02</p></td><td><p>ConsentSigned</p></td><td><p>ConsentRecord.sign</p></td><td><p>childId, consentId, scope, expireDate</p></td><td><p>Child.markConsentValid</p></td></tr>
+<tr><td><p>E03</p></td><td><p>ConsentWithdrawn</p></td><td><p>ConsentRecord.withdraw</p></td><td><p>childId, consentId, reason</p></td><td><p>Child.markConsentInvalid(3)</p></td></tr>
+<tr><td><p>E04</p></td><td><p>ConsentExpired</p></td><td><p>ConsentRecord.expire（任务）</p></td><td><p>childId, consentId</p></td><td><p>Child.markConsentInvalid(2)</p></td></tr>
+<tr><td><p>E05</p></td><td><p>AssessmentSubmitted</p></td><td><p>Assessment.submit</p></td><td><p>assessmentId, childId</p></td><td><p>生成工作台待复核</p></td></tr>
+<tr><td><p>E06</p></td><td><p>AssessmentReviewed</p></td><td><p>Assessment.reviewPass / Reject</p></td><td><p>assessmentId, result</p></td><td><p>Audit；如为基线通过且儿童无计划则工作台提示建计划</p></td></tr>
+<tr><td><p>E07</p></td><td><p>PlanEffective</p></td><td><p>IepPlan.sign</p></td><td><p>planId, planType, versionNo, parentPlanId</p></td><td><p>旧版 supersede（若 parent 存在）；TrainingPlanItem.markGoalChanged；Audit</p></td></tr>
+<tr><td><p>E08</p></td><td><p>PlanRevised</p></td><td><p>IepPlan.revise</p></td><td><p>planId, newVersion, parentPlanId</p></td><td><p>Audit</p></td></tr>
+<tr><td><p>E09</p></td><td><p>PlanDueSoon</p></td><td><p>到期任务</p></td><td><p>planId, cycleEnd</p></td><td><p>工作台待办；P1 消息</p></td></tr>
+<tr><td><p>E10</p></td><td><p>StageReviewConfirmed</p></td><td><p>StageReview.auditPass</p></td><td><p>reviewId, planId, overallRate</p></td><td><p>计划 openReview 或允许生成报告</p></td></tr>
+<tr><td><p>E11</p></td><td><p>TrainingSessionCompleted</p></td><td><p>TrainingSession.finish / syncOffline</p></td><td><p>sessionId, childId, planId, planItemId, duration</p></td><td><p>若计划 3「已生效」→ markExecuting；更新执行看板（查询时算）</p></td></tr>
+<tr><td><p>E12</p></td><td><p>TrainingSessionAborted</p></td><td><p>TrainingSession.abort</p></td><td><p>sessionId, reason</p></td><td><p>Audit</p></td></tr>
+<tr><td><p>E13</p></td><td><p>ReportSubmitted</p></td><td><p>Report.submit</p></td><td><p>reportId</p></td><td><p>工作台待审核</p></td></tr>
+<tr><td><p>E14</p></td><td><p>ReportSigned</p></td><td><p>Report.sign</p></td><td><p>reportId, childId, reportNo</p></td><td><p>Audit；只读查询缓存失效</p></td></tr>
+<tr><td><p>E15</p></td><td><p>ChildClosed / ChildArchived</p></td><td><p>Child.close / archive</p></td><td><p>childId</p></td><td><p>停用该童训练计划项；Audit</p></td></tr>
+<tr><td><p>E16</p></td><td><p>DataGrantExpired</p></td><td><p>DataGrant.expire（任务）</p></td><td><p>grantId, childId</p></td><td><p>Audit</p></td></tr>
+<tr><td><p>E17</p></td><td><p>TenantInitialized</p></td><td><p>TenantProvisioningService.provision</p></td><td><p>tenantId, packageId</p></td><td><p>Audit</p></td></tr>
+<tr><td><p>E18</p></td><td><p>RescueDueSoon（P1）</p></td><td><p>到期任务</p></td><td><p>rescueId, endDate</p></td><td><p>工作台待办</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">事件发布与订阅约定</h2>
+<ul>
+<li><b>机制：</b>使用 Spring ApplicationEventPublisher 在应用服务事务内发布；订阅者使用 @EventListener（同步、同事务）；单个订阅者失败时抛异常使整个用例回滚，保证一致性（如 PlanEffective 与旧版 supersede 同事务）。</li>
+<li><b>审计类：</b>AuditRecorder 内部 try/catch，不因审计失败回滚业务（但写日志告警）。</li>
+<li><b>定时任务：</b>到期类事件（ConsentExpired、PlanDueSoon、DataGrantExpired、RescueDueSoon）由 SnailJob 执行器触发，每日 06:00 执行。</li>
+<li><b>命名：</b>事件类置于 org.dromara.focus.domain.event；载荷只放 ID 与必要值，不传可变实体。</li>
+</ul>
+
+<h1 seq="auto">状态机</h1>
+
+<h2 seq="auto">Child 状态迁移</h2>
+<table>
+<colgroup><col width="110"/><col width="90"/><col width="120"/><col width="150"/><col width="190"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>当前</p></th><th background-color="light-gray"><p>事件</p></th><th background-color="light-gray"><p>条件</p></th><th background-color="light-gray"><p>下一状态</p></th><th background-color="light-gray"><p>副作用</p></th></tr></thead>
+<tbody>
+<tr><td><p>—</p></td><td><p>create</p></td><td><p>租户内编号生成成功</p></td><td><p>1 在训</p></td><td><p>guardian 加密存储</p></td></tr>
+<tr><td><p>1 在训</p></td><td><p>pause</p></td><td><p>原因非空</p></td><td><p>2 暂停</p></td><td><p>停用进行中训练计划项提示</p></td></tr>
+<tr><td><p>2 暂停</p></td><td><p>resume</p></td><td><p>同意仍有效</p></td><td><p>1 在训</p></td><td><p>—</p></td></tr>
+<tr><td><p>1 / 2</p></td><td><p>close</p></td><td><p>原因非空</p></td><td><p>3 结案</p></td><td><p>提示归档</p></td></tr>
+<tr><td><p>3 结案</p></td><td><p>archive</p></td><td><p>档案完整性检查通过或确认忽略</p></td><td><p>4 归档</p></td><td><p>全档只读</p></td></tr>
+<tr><td><p>任意（除 4）</p></td><td><p>invalidate</p></td><td><p>无在执行计划</p></td><td><p>0 作废</p></td><td><p>软删</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">Assessment 状态迁移</h2>
+<table>
+<colgroup><col width="110"/><col width="90"/><col width="120"/><col width="150"/><col width="190"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>当前</p></th><th background-color="light-gray"><p>事件</p></th><th background-color="light-gray"><p>条件</p></th><th background-color="light-gray"><p>下一状态</p></th><th background-color="light-gray"><p>副作用</p></th></tr></thead>
+<tbody>
+<tr><td><p>—</p></td><td><p>start</p></td><td><p>同意有效；同童同类型无进行中 / 待复核</p></td><td><p>0 待开始 / 1 进行中</p></td><td><p>写开始时间</p></td></tr>
+<tr><td><p>0 / 1</p></td><td><p>recordItem</p></td><td><p>明细合法</p></td><td><p>1 进行中</p></td><td><p>—</p></td></tr>
+<tr><td><p>1 进行中</p></td><td><p>submit</p></td><td><p>9 维度均有记录或标注未能完成</p></td><td><p>2 待复核</p></td><td><p>计分、生成待复核待办</p></td></tr>
+<tr><td><p>2 待复核</p></td><td><p>reviewPass</p></td><td><p>复核人 ≠ 评估人（单人机构自审需开关）</p></td><td><p>3 已完成</p></td><td><p>锁定；可被引用</p></td></tr>
+<tr><td><p>2 待复核</p></td><td><p>reviewReject</p></td><td><p>原因非空</p></td><td><p>1 进行中</p></td><td><p>—</p></td></tr>
+<tr><td><p>0 / 1 / 2</p></td><td><p>invalidate</p></td><td><p>未被引用</p></td><td><p>4 已作废</p></td><td><p>软删</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">IepPlan 状态迁移</h2>
+<table>
+<colgroup><col width="110"/><col width="90"/><col width="140"/><col width="140"/><col width="160"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>当前</p></th><th background-color="light-gray"><p>事件</p></th><th background-color="light-gray"><p>条件</p></th><th background-color="light-gray"><p>下一状态</p></th><th background-color="light-gray"><p>副作用</p></th></tr></thead>
+<tbody>
+<tr><td><p>—</p></td><td><p>createDraft</p></td><td><p>评估已完成；R04 通过</p></td><td><p>0 草稿</p></td><td><p>v1、is_current=1</p></td></tr>
+<tr><td><p>0 草稿</p></td><td><p>submit</p></td><td><p>≥1 长期 + ≥1 短期且量化齐全</p></td><td><p>1 待审议</p></td><td><p>—</p></td></tr>
+<tr><td><p>1 待审议</p></td><td><p>reviewPass / reject</p></td><td><p>—</p></td><td><p>2 待签字 / 0 草稿</p></td><td><p>reject 需原因</p></td></tr>
+<tr><td><p>2 待签字</p></td><td><p>sign</p></td><td><p>监护人签字 + 机构签发齐全</p></td><td><p>3 已生效</p></td><td><p>PlanEffective；旧版 supersede</p></td></tr>
+<tr><td><p>3 已生效</p></td><td><p>首场次完成</p></td><td><p>—</p></td><td><p>4 执行中</p></td><td><p>—</p></td></tr>
+<tr><td><p>4 执行中</p></td><td><p>openReview</p></td><td><p>周期到期或人工发起</p></td><td><p>5 待复评</p></td><td><p>生成评量草稿</p></td></tr>
+<tr><td><p>3 / 4 / 5</p></td><td><p>revise</p></td><td><p>原因非空</p></td><td><p>旧保持 / 新 0 草稿</p></td><td><p>版本 +1</p></td></tr>
+<tr><td><p>4 / 5</p></td><td><p>close</p></td><td><p>周期结束</p></td><td><p>6 已结案</p></td><td><p>—</p></td></tr>
+<tr><td><p>3 / 4 / 5</p></td><td><p>supersede</p></td><td><p>新版本已生效</p></td><td><p>7 已修订</p></td><td><p>训练计划项标记待确认</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">Report / DataGrant / StageReview 状态迁移</h2>
+<table>
+<colgroup><col width="110"/><col width="330"/><col width="200"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>对象</p></th><th background-color="light-gray"><p>迁移</p></th><th background-color="light-gray"><p>守卫</p></th></tr></thead>
+<tbody>
+<tr><td><p>Report</p></td><td><p>0 草稿 →（submit）1 待审核 →（sign）2 已签发；2 →（invalidate）3 已作废</p></td><td><p>签发人权限；签发后快照不可变</p></td></tr>
+<tr><td><p>DataGrant</p></td><td><p>— →（grant）1 有效 →（revoke）2 已撤销；1 →（expire 任务）3 已过期</p></td><td><p>授权方管理员；读取时 isActive 二次校验</p></td></tr>
+<tr><td><p>StageReview</p></td><td><p>0 待评 →（submit）1 待复核 →（auditPass）2 已确认；1 →（auditReject）0 待评；0/1 → 3 已作废</p></td><td><p>评量项全部填写；同一 plan+version 仅 1 份有效</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">业务规则 → 模型落点</h1>
+<table>
+<colgroup><col width="46"/><col width="110"/><col width="160"/><col width="380"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>规则</p></th><th background-color="light-gray"><p>摘要</p></th><th background-color="light-gray"><p>落点</p></th><th background-color="light-gray"><p>实现要点</p></th></tr></thead>
+<tbody>
+<tr><td><p>R01</p></td><td><p>同意拦截</p></td><td><p>DS01 ConsentGuard</p></td><td><p>评估 start、训练 start、观察 record、附件上传统一调用 check(childId, 1)。</p></td></tr>
+<tr><td><p>R02</p></td><td><p>同意分项</p></td><td><p>DS01、ConsentRecord.scope</p></td><td><p>眼动 / 共享分别校验 bit 2 / bit 4；未授权抛 40302。</p></td></tr>
+<tr><td><p>R03</p></td><td><p>复核前置</p></td><td><p>DS04、Assessment.isReferencable</p></td><td><p>createDraft / 详情接口可引用评估列表过滤 status=3。</p></td></tr>
+<tr><td><p>R04</p></td><td><p>计划唯一</p></td><td><p>DS04、IepPlan.createDraft</p></td><td><p>查询 child+type+status in (3,4,5) 计 0。</p></td></tr>
+<tr><td><p>R05</p></td><td><p>生效锁定</p></td><td><p>IepPlan.assertDraft、Report.updateDraft</p></td><td><p>非 0 状态调用编辑方法抛 40904。</p></td></tr>
+<tr><td><p>R06</p></td><td><p>版本与快照</p></td><td><p>DS06、DS09、Report.sign</p></td><td><p>修订复制聚合；快照 JSON 签发后再不更新。</p></td></tr>
+<tr><td><p>R07</p></td><td><p>目标量化</p></td><td><p>DS05</p></td><td><p>GoalQuantifyValidator 返回缺失字段列表，错误信息列出字段名。</p></td></tr>
+<tr><td><p>R08</p></td><td><p>来源标识</p></td><td><p>各聚合 data_source 字段</p></td><td><p>生产开关 focus.demo.enabled=false 时写入 3 抛 40030。</p></td></tr>
+<tr><td><p>R09</p></td><td><p>目标达成</p></td><td><p>StageReview.rate</p></td><td><p>achieve_level 无默认值，VO 校验 @NotNull。</p></td></tr>
+<tr><td><p>R10</p></td><td><p>删除保护</p></td><td><p>全部聚合</p></td><td><p>只提供 invalidate / remove（软删）；不做物理 delete 接口。</p></td></tr>
+<tr><td><p>R11</p></td><td><p>最小权限</p></td><td><p>DS02、DS11</p></td><td><p>列表 SQL 追加负责关系过滤；跨租户只走 DataGrantService。</p></td></tr>
+<tr><td><p>R12</p></td><td><p>审计留痕</p></td><td><p>DS13、@FocusAudit</p></td><td><p>切面取当前用户、方法名、对象 ID、结果；查询审计日志本身也记。</p></td></tr>
+<tr><td><p>R13</p></td><td><p>时长守护</p></td><td><p>TrainingSession.finish、前端</p></td><td><p>后端校验 duration ≤ 上限：超过按上限记录并标记；前端到时提示结束。</p></td></tr>
+<tr><td><p>R14</p></td><td><p>离线幂等</p></td><td><p>TrainingSession.syncOffline</p></td><td><p>唯一索引 (tenant_id, session_id)，存在即返回成功。</p></td></tr>
+<tr><td><p>R15</p></td><td><p>AI 人工确认</p></td><td><p>AiGenerationLog、计划草稿</p></td><td><p>AI 结果只落草稿字段并带 ai_flag=1；正式目标须人工保存动作。</p></td></tr>
+<tr><td><p>R16</p></td><td><p>期限提醒</p></td><td><p>SnailJob 任务、工作台查询</p></td><td><p>每日 06:00 扫描；工作台实时计算待办。</p></td></tr>
+<tr><td><p>R17</p></td><td><p>租户隔离</p></td><td><p>TenantEntity + tenant.excludes 白名单</p></td><td><p>仅 focus_data_grant 进 excludes 并显式校验 from/to 租户。</p></td></tr>
+<tr><td><p>R18</p></td><td><p>儿童端会话</p></td><td><p>训练 / 评估应用服务</p></td><td><p>儿童端接口只返回当前租户下当前操作人「已安排」的待办与任务；不可调列表查询带 childId 任意浏览。</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">仓储接口（领域层）</h1>
+<table>
+<colgroup><col width="170"/><col width="360"/><col width="120"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>仓储</p></th><th background-color="light-gray"><p>关键方法</p></th><th background-color="light-gray"><p>实现类型</p></th></tr></thead>
+<tbody>
+<tr><td><p>ChildRepository</p></td><td><p>getById、getByNo、existsDuplicate(name,birthDate,certTail)、listVisible(user, filter)、save、updateStatus</p></td><td><p>Mapper 实现</p></td></tr>
+<tr><td><p>ChildMemberRepository</p></td><td><p>listByChild、isMember(childId,userId)、isPrimary(childId,userId)、replaceAll(childId, list)</p></td><td><p>Mapper</p></td></tr>
+<tr><td><p>ConsentRecordRepository</p></td><td><p>findValid(childId, scopeBit, at)、listByChild、save、updateStatus</p></td><td><p>Mapper</p></td></tr>
+<tr><td><p>DataGrantRepository</p></td><td><p>listActiveByChild(childId)、listByToTenant(tenantId, childId)、save、expireDue(now)</p></td><td><p>Mapper（忽略租户）</p></td></tr>
+<tr><td><p>AssessmentRepository</p></td><td><p>getByIdWithItems、existsActive(childId,type)、listCompleted(childId)、save、saveItems</p></td><td><p>Mapper</p></td></tr>
+<tr><td><p>IepPlanRepository</p></td><td><p>getById、findActiveSameType(childId,type)、findCurrent(childId,type)、findByParent(id)、saveWithGoalsAndServices、nextVersion(parentId)</p></td><td><p>Mapper</p></td></tr>
+<tr><td><p>StageReviewRepository</p></td><td><p>getByIdWithItems、existsActive(planId,version)、saveItems、confirm</p></td><td><p>Mapper</p></td></tr>
+<tr><td><p>TrainingPlanItemRepository</p></td><td><p>listByPlanVersion(planId,version)、listByGoal(goalId)、save、markChangedByPlan(planId,version)</p></td><td><p>Mapper</p></td></tr>
+<tr><td><p>TrainingSessionRepository</p></td><td><p>findBySessionId(sessionId)、existsBySessionId、sumByChild(childId, from, to)、listByPlanItem(planItemId)、save</p></td><td><p>Mapper</p></td></tr>
+<tr><td><p>ReportRepository</p></td><td><p>getById、findByPlan(planId)、save、lockSnapshot(id)</p></td><td><p>Mapper</p></td></tr>
+<tr><td><p>ConfigRepositories</p></td><td><p>各配置 getCurrent(tenantId, code)、version 查询</p></td><td><p>Mapper</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">应用服务与用例</h1>
+<table>
+<colgroup><col width="46"/><col width="130"/><col width="100"/><col width="300"/><col width="110"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>用例</p></th><th background-color="light-gray"><p>角色</p></th><th background-color="light-gray"><p>主流程与校验要点</p></th><th background-color="light-gray"><p>需求 / 验收</p></th></tr></thead>
+<tbody>
+<tr><td><p>UC-01</p></td><td><p>开通租户并初始化</p></td><td><p>平台超管</p></td><td><p>校验租户号 / 套餐 → 保存 sys_tenant → TenantProvisioningService.provision（幂等）→ 返回管理员账号 → 写审计</p></td><td><p>F0.1 F0.3 / AC-23</p></td></tr>
+<tr><td><p>UC-02</p></td><td><p>维护机构资料</p></td><td><p>机构管理员</p></td><td><p>保存 OrgProfile；协议到期 30 天内工作台显示</p></td><td><p>F1.1 / AC-25</p></td></tr>
+<tr><td><p>UC-03</p></td><td><p>维护部门与用户角色</p></td><td><p>机构管理员</p></td><td><p>用系统内置部门 / 用户 / 角色接口；新增 focus 业务角色（如「康复治疗师」）需先在角色管理建好并绑定菜单；停用用户即回收</p></td><td><p>F1.2 F1.3</p></td></tr>
+<tr><td><p>UC-04</p></td><td><p>新建儿童档案</p></td><td><p>教师 / 治疗师 / 管理员</p></td><td><p>查重 → 建 Child（状态 1）→ 设主责与成员 → 手机号加密 → 写审计</p></td><td><p>F2.1</p></td></tr>
+<tr><td><p>UC-05</p></td><td><p>签署知情同意</p></td><td><p>教师 / 管理员（监护人主持）</p></td><td><p>生成同意书 → 监护人逐项勾选 → sign → ConsentSigned 事件 → 儿童 consent_status=1 → 可采集</p></td><td><p>F2.2 / AC-01</p></td></tr>
+<tr><td><p>UC-06</p></td><td><p>撤回知情同意</p></td><td><p>管理员</p></td><td><p>填原因确认 → withdraw → consent_status=3 → 后续 start / record 被 ConsentGuard 拒绝</p></td><td><p>F2.2 / AC-02</p></td></tr>
+<tr><td><p>UC-07</p></td><td><p>登记转介与安置</p></td><td><p>教师 / 管理员</p></td><td><p>register → 选择安置方式 → 转出时可选「同时创建授权」→ 调 UC-08</p></td><td><p>F2.4</p></td></tr>
+<tr><td><p>UC-08</p></td><td><p>创建跨机构只读授权</p></td><td><p>授权方管理员</p></td><td><p>选接收机构（按租户号）、儿童、scope、天数 1–30 → grant → 写审计；接收方经 DataGrantService.resolveRead 读取</p></td><td><p>F0.4 / AC-13</p></td></tr>
+<tr><td><p>UC-09</p></td><td><p>发起评估</p></td><td><p>治疗师 / 教师</p></td><td><p>ConsentGuard → 同类型唯一校验 → start → 返回评估 ID；儿童端可见任务</p></td><td><p>F3.2 / AC-01</p></td></tr>
+<tr><td><p>UC-10</p></td><td><p>记录评估任务表现</p></td><td><p>治疗师 / 教师 / 儿童端</p></td><td><p>recordItem → 0/1 可写 → 自动累计；儿童端逐项提交</p></td><td><p>F3.3 F3.11</p></td></tr>
+<tr><td><p>UC-11</p></td><td><p>提交并复核评估</p></td><td><p>评估人 → 复核人</p></td><td><p>submit（计分）→ reviewPass 锁定 / reviewReject 退回 → 更新待办</p></td><td><p>F3.6 / AC-04</p></td></tr>
+<tr><td><p>UC-12</p></td><td><p>评估报告 / 复评对比</p></td><td><p>治疗师 / 教师</p></td><td><p>读 dim_scores + 明细 + observation；对比取两次已完成评估交集维度</p></td><td><p>F3.7 F3.8</p></td></tr>
+<tr><td><p>UC-13</p></td><td><p>新建计划草稿</p></td><td><p>教师 / 治疗师</p></td><td><p>选 plan_type、周期 → 选已完成评估 → createDraft（R03 / R04）→ 带入评估摘要 → 目标 / 服务编辑</p></td><td><p>F4.1–F4.4</p></td></tr>
+<tr><td><p>UC-14</p></td><td><p>提交、审核、签字生效</p></td><td><p>起草人 → 审核人 → 管理员 / 监护人</p></td><td><p>submit → reviewPass → sign（双签）→ PlanEffective → 旧版 supersede、训练项标记</p></td><td><p>F4.6 / AC-06</p></td></tr>
+<tr><td><p>UC-15</p></td><td><p>修订计划</p></td><td><p>教师 / 治疗师</p></td><td><p>revise（原因）→ PlanVersionService.copyForRevision → 编辑 → 走 UC-14 → 新版生效</p></td><td><p>F4.7 / AC-07</p></td></tr>
+<tr><td><p>UC-16</p></td><td><p>登记团队会议</p></td><td><p>教师 / 治疗师 / 管理员</p></td><td><p>hold → 绑定 plan_id + version → archive 纪要</p></td><td><p>F4.5</p></td></tr>
+<tr><td><p>UC-17</p></td><td><p>阶段评量与复核</p></td><td><p>教师 / 治疗师 → 复核人</p></td><td><p>create（快照目标）→ rate 逐条 → submit → auditPass → StageReviewConfirmed</p></td><td><p>F4.8 / AC-09</p></td></tr>
+<tr><td><p>UC-18</p></td><td><p>创建训练计划项</p></td><td><p>教师 / 治疗师</p></td><td><p>选短期目标（执行中计划）→ 选上架关卡 → create → 周计划可见</p></td><td><p>F5.1</p></td></tr>
+<tr><td><p>UC-19</p></td><td><p>开始 / 完成 / 中止训练</p></td><td><p>教师 / 治疗师（儿童端执行）</p></td><td><p>start（幂等、ConsentGuard、计划项生效、change_flag=0）→ finish / abort → 首个完成触发计划 markExecuting</p></td><td><p>F6.2–F6.5 / AC-20</p></td></tr>
+<tr><td><p>UC-20</p></td><td><p>离线场次补传</p></td><td><p>儿童端</p></td><td><p>syncOffline：按 session_id 查重；新则重建；返回已存在视为成功</p></td><td><p>F6.6 / AC-14</p></td></tr>
+<tr><td><p>UC-21</p></td><td><p>登记观察记录</p></td><td><p>教师 / 治疗师</p></td><td><p>record（ConsentGuard）→ 可选关联场次 → update（24h）</p></td><td><p>F7.2</p></td></tr>
+<tr><td><p>UC-22</p></td><td><p>报告生成、审核与签发</p></td><td><p>治疗师 / 教师 → 复核人</p></td><td><p>generate（DS09 快照）→ submit → sign（锁定）→ 导出</p></td><td><p>F8.1–F8.3 / AC-10</p></td></tr>
+<tr><td><p>UC-23</p></td><td><p>结案、归档与档案包导出</p></td><td><p>管理员</p></td><td><p>完整性检查 → close → archive → 导出档案包（水印 + 审计）</p></td><td><p>F2.5 F2.6 / AC-18</p></td></tr>
+<tr><td><p>UC-24</p></td><td><p>救助登记与服务记录（P1）</p></td><td><p>机构管理员 / 治疗师</p></td><td><p>register → 审核 → addServiceLog（监护人签字）→ 月度 settlement</p></td><td><p>F9.1–F9.5</p></td></tr>
+<tr><td><p>UC-25</p></td><td><p>AI 生成计划建议（P1）</p></td><td><p>教师 / 治疗师</p></td><td><p>组装脱敏输入 → 调用模型 → 写 AiGenerationLog → 返回草稿并带 ai_flag=1 → 人工保存后回填 adopted</p></td><td><p>F13.1 / AC-16</p></td></tr>
+<tr><td><p>UC-26</p></td><td><p>到期扫描（定时）</p></td><td><p>系统</p></td><td><p>SnailJob 每日 06:00：同意过期、计划到期提醒、评量超期、授权过期、协议到期、救助到期</p></td><td><p>F4.10、F0.4 / AC-15</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">DDD 到代码结构的映射</h1>
+<table>
+<colgroup><col width="150"/><col width="220"/><col width="260"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>领域概念</p></th><th background-color="light-gray"><p>包 / 类位置（org.dromara.focus）</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>聚合根 / 实体</p></td><td><p>domain/FocusXxx.java（extends TenantEntity）</p></td><td><p>与表一一对应；状态迁移方法写在实体或 DomainService 中（二选一，不重复）</p></td></tr>
+<tr><td><p>BO（输入）</p></td><td><p>domain/bo/FocusXxxBo.java</p></td><td><p>只放命令字段；@AutoMapper(target = FocusXxx.class)</p></td></tr>
+<tr><td><p>VO（输出）</p></td><td><p>domain/vo/FocusXxxVo.java</p></td><td><p>含字典翻译 @Translation；列表 VO 不返回加密字段原文</p></td></tr>
+<tr><td><p>领域服务</p></td><td><p>domain/service/ConsentGuard 等 DS01–DS13</p></td><td><p>Spring Bean；无状态；只依赖仓储与配置</p></td></tr>
+<tr><td><p>应用服务</p></td><td><p>service/IFocusXxxService.java + service/impl/FocusXxxServiceImpl.java</p></td><td><p>用例编排、事务边界（@Transactional）、发布事件</p></td></tr>
+<tr><td><p>仓储</p></td><td><p>mapper/FocusXxxMapper.java + resources/mapper/focus/FocusXxxMapper.xml</p></td><td><p>extends BaseMapperPlus；复杂查询写 XML</p></td></tr>
+<tr><td><p>事件</p></td><td><p>domain/event/*Event.java + listener/*Listener.java</p></td><td><p>@EventListener；同事务</p></td></tr>
+<tr><td><p>枚举 / 常量</p></td><td><p>constant/FocusStatus.java、FocusConstants.java</p></td><td><p>状态码与位标志常量；展示文本走字典</p></td></tr>
+<tr><td><p>控制器</p></td><td><p>controller/FocusXxxController.java、controller/ChildAppController.java</p></td><td><p>@SaCheckPermission + @Log + @FocusAudit；只做参数校验与调用应用服务</p></td></tr>
+<tr><td><p>定时任务</p></td><td><p>job/ExpiryReminderJob.java（extends AbstractJobExecutor）</p></td><td><p>SnailJob 执行器</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">领域建模决策记录</h1>
+<table>
+<colgroup><col width="40"/><col width="150"/><col width="480"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>决策</p></th><th background-color="light-gray"><p>理由与代价</p></th></tr></thead>
+<tbody>
+<tr><td><p>D1</p></td><td><p>ConsentRecord 独立聚合，Child 只存 consent_status 冗余</p></td><td><p>同意记录只追加、可撤回，量小；冗余字段让列表与拦截查询不必 join；一致性靠事件在同一事务内完成</p></td></tr>
+<tr><td><p>D2</p></td><td><p>计划版本用 parent_plan_id + version_no 单链，不建独立版本表</p></td><td><p>修订是「复制 + 编辑」而非字段级 diff；单链可完整回溯；旧版 is_current=0 仍可读</p></td></tr>
+<tr><td><p>D3</p></td><td><p>阶段评量独立聚合，评量项为目标快照</p></td><td><p>评量须在目标被修订后仍保留当时文本；避免评量回写计划</p></td></tr>
+<tr><td><p>D4</p></td><td><p>报告快照存 JSON（snapshot_json）而非实时拼装</p></td><td><p>满足 R06；导出与查看都读快照；代价是报告结构变更不回溯旧报告</p></td></tr>
+<tr><td><p>D5</p></td><td><p>focus_data_grant 列入 tenant.excludes，由 DataGrantService 显式校验租户</p></td><td><p>跨租户授权天然跨租户行；显式校验可审计、可测试；需在代码评审中重点检查</p></td></tr>
+<tr><td><p>D6</p></td><td><p>v1.0 不引入 Flowable 审批流</p></td><td><p>审核签字均为单步；状态机 + 权限足够；需要多级审批时再接入图灵「采购审批」范式</p></td></tr>
+<tr><td><p>D7</p></td><td><p>审计日志独立表 + 注解切面，不使用框架 operlog 替代</p></td><td><p>需要对象级前后值与业务语义；框架 operlog 继续保留用于接口级日志</p></td></tr>
+<tr><td><p>D8</p></td><td><p>配置与字典按租户复制（000000 为母版），运行时只读本租户</p></td><td><p>避免跨租户读导致拦截器失效；机构可自行调整阈值与模板；同步通过内置同步入口</p></td></tr>
+<tr><td><p>D9</p></td><td><p>训练场次由儿童端生成 session_id（UUID）作幂等键</p></td><td><p>离线补传必须端侧生成主键；服务端唯一索引 (tenant_id, session_id) 兜底</p></td></tr>
+<tr><td><p>D10</p></td><td><p>「负责关系」用 focus_child_member + focus_child.primary_user_id 双写</p></td><td><p>primary_user_id 用于列表展示与默认主责；member 表用于范围校验与团队视图；两者在同事务更新</p></td></tr>
+</tbody>
+</table>

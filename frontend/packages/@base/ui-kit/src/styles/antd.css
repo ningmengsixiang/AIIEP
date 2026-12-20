@@ -1,0 +1,116 @@
+/**
+ * ant-design-vue 组件品牌主题覆写(对应 docs/UI规范.md)
+ *
+ * 只消费 --base-* 变量,禁裸色。主色由 ConfigProvider 动态 token 供给,
+ * 这里只覆写形态(圆角/阴影/边框)与 hover 态。
+ * antd v5 cssinjs 的选择器包在 :where() 中(零优先级),以下选择器天然胜出,
+ * 一般不需要 !important;确需对框架普通选择器提权时用 html:not(.dark) 包裹。
+ */
+
+/* ===== Button(05 章):主按钮渐变(科技感)+ 圆角 md + 阴影 + hover ===== */
+.ant-btn {
+  border-radius: var(--base-radius-md);
+}
+
+html:not(.dark) .ant-btn-primary:not(:disabled, .ant-btn-disabled) {
+  background: linear-gradient(
+    135deg,
+    var(--base-primary-500) 0%,
+    var(--base-primary-700) 100%
+  );
+  border-color: transparent;
+  box-shadow: var(--base-shadow-sm);
+}
+
+html:not(.dark) .ant-btn-primary:not(:disabled, .ant-btn-disabled):hover {
+  background: linear-gradient(
+    135deg,
+    var(--base-primary-400) 0%,
+    var(--base-primary-600) 100%
+  );
+  box-shadow: var(--base-shadow-md);
+}
+
+html:not(.dark) .ant-btn-primary:not(:disabled, .ant-btn-disabled):active {
+  background: linear-gradient(
+    135deg,
+    var(--base-primary-600) 0%,
+    var(--base-primary-800) 100%
+  );
+}
+
+/* ===== Card(03/04 章):圆角 xl + 浅边框 + 卡片阴影 ===== */
+.ant-card {
+  border-color: var(--base-line);
+  border-radius: var(--base-radius-xl);
+  box-shadow: var(--base-shadow-card);
+}
+
+.ant-card-hoverable:hover {
+  box-shadow: var(--base-shadow-card-hover);
+}
+
+/* ===== Form 查询区(06 章):标签右对齐次文字色 ===== */
+.ant-form-item .ant-form-item-label > label {
+  color: var(--base-ink-2);
+}
+
+/* ===== Modal / Drawer(07 章):圆角 lg + 头部分隔线 + 阴影 lg ===== */
+.ant-modal .ant-modal-content {
+  border-radius: var(--base-radius-lg);
+  box-shadow: var(--base-shadow-lg);
+}
+
+.ant-modal .ant-modal-header {
+  padding-bottom: var(--base-space-3);
+  margin-bottom: var(--base-space-4);
+  border-bottom: 1px solid var(--base-line);
+}
+
+.ant-modal .ant-modal-title {
+  font-size: var(--base-font-size-md);
+  font-weight: 600;
+  color: var(--base-ink);
+}
+
+.ant-drawer .ant-drawer-header {
+  border-bottom: 1px solid var(--base-line);
+}
+
+.ant-drawer .ant-drawer-title {
+  font-size: var(--base-font-size-md);
+  font-weight: 600;
+  color: var(--base-ink);
+}
+
+/* ===== Pagination(08 章):分页项圆角 sm + 激活态主色 ===== */
+.ant-pagination .ant-pagination-item,
+.ant-pagination .ant-pagination-prev .ant-pagination-item-link,
+.ant-pagination .ant-pagination-next .ant-pagination-item-link {
+  border-color: var(--base-line);
+  border-radius: var(--base-radius-sm);
+}
+
+html:not(.dark) .ant-pagination .ant-pagination-item-active {
+  border-color: var(--base-primary);
+}
+
+html:not(.dark) .ant-pagination .ant-pagination-item-active a {
+  color: var(--base-primary);
+}
+
+/* ===== Tag:圆角 sm ===== */
+.ant-tag {
+  border-radius: var(--base-radius-sm);
+}
+
+/* ===== Message / Notification:圆角与浮层阴影 ===== */
+.ant-message .ant-message-notice .ant-message-notice-content {
+  border-radius: var(--base-radius-md);
+  box-shadow: var(--base-shadow-md);
+}
+
+.ant-notification .ant-notification-notice {
+  border-radius: var(--base-radius-lg);
+  box-shadow: var(--base-shadow-lg);
+}

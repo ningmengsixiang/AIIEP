@@ -1,0 +1,800 @@
+<title>儿童智能评估与游戏化康复系统 PRD v1.0（标准合规版）</title>
+
+<callout emoji="📌" background-color="light-blue" border-color="blue">
+<p><b>本版一句话：</b>在 Demo v0.1「评估 → 训练 → 报告」主线之上，按《山东省特殊教育条例》（2026-01-01 施行）「个别化教育计划为核心、建立动态评估体系」和残联康复档案 / 救助管理要求，补齐「知情同意、组织权限、IEP / 个别化康复计划、阶段评量、档案归档、救助台账（P1）、AI 辅助（P1）」，形成可在特教学校、残疾儿童定点康复机构与康复医院试点的标准合规版 PRD。</p>
+</callout>
+
+<table>
+<colgroup><col width="100"/><col width="660"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项目</p></th><th background-color="light-gray"><p>内容</p></th></tr></thead>
+<tbody>
+<tr><td><p>文档名称</p></td><td><p>儿童智能评估与游戏化康复系统 PRD v1.0（标准合规版）</p></td></tr>
+<tr><td><p>版本 / 日期</p></td><td><p>v1.0｜2026-12-19</p></td></tr>
+<tr><td><p>文档状态</p></td><td><p>评审稿（研发级 PRD，待业务、专业、合规三方评审）</p></td></tr>
+<tr><td><p>适用对象</p></td><td><p>产品、设计、研发、测试、试点机构（特教学校 / 定点康复机构 / 康复医院）、合规与法务</p></td></tr>
+<tr><td><p>依据文档</p></td><td><p>《儿童智能评估与游戏化康复系统 国家与残联标准依据调研报告 v1.0》（下称《调研报告》，引用其 S 编号）；《儿童智能评估与游戏化康复系统-Demo PRD v0.1》；高保真原型 v0.2；AI-IEP 品牌设计系统规范</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">文档信息</h1>
+
+<h2 seq="auto">版本记录</h2>
+
+<table>
+<colgroup><col width="110"/><col width="90"/><col width="80"/><col width="500"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>版本</p></th><th background-color="light-gray"><p>日期</p></th><th background-color="light-gray"><p>作者</p></th><th background-color="light-gray"><p>变更说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>v0.1 Demo</p></td><td><p>2026-12-19</p></td><td><p>产品</p></td><td><p>Demo PRD：9 维度评估框架、评估 → 训练 → 报告主线、模拟数据兜底、4 类演示角色（演示儿童 / 教师或康复治疗师 / 观摩访客 / 系统管理员），用于现场观摩。</p></td></tr>
+<tr><td><p>v1.0 标准合规版</p></td><td><p>2026-12-19</p></td><td><p>产品</p></td><td><p>结合国家与残联标准依据调研：新增组织权限（M1）、知情同意（F2.2）、IEP / 个别化康复计划（M4）、训练计划与排课（M5）、阶段报告签发（M8）、救助台账（M9，P1）、家校协同（M10，P1）、AI 辅助（M13，P1）；角色 4 → 8；补充状态机、异常恢复、数据模型、验收标准。</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">文档定位与阅读对象</h2>
+<ul>
+<li>本文档是试点版研发级 PRD：每项 P0 需求包含适用对象、前置条件、系统行为、用户可见结果、异常恢复与验收标准。</li>
+<li>政策依据统一引用《调研报告》的 S 编号（如 S26 第二十四条），不重复引用网址。</li>
+<li>数字（阈值、期限、金额）凡是产品初始参数，均标注「初始参数」及调整条件；凡来自政策文件的，标注 S 编号。</li>
+</ul>
+
+<h1 seq="auto">背景、定位与目标</h1>
+
+<h2 seq="auto">项目背景</h2>
+<ul>
+<li><b>已有基础：</b>专注力训练游戏「云端飞行」（Web、眼动版、安卓平板版）；高保真原型 v0.2 覆盖 12 个页面；Demo PRD v0.1 定义了 9 维度评估框架、评估 → 训练 → 报告主线与模拟数据兜底方案。</li>
+<li><b>场景变化：</b>试点客户从「家长与机构体验」转为「特教学校（含资源教室、随班就读）+ 残疾儿童定点康复机构 / 康复医院 + 残联主管」。机构采购与检查看的是 IEP、康复档案、评估记录、效果评估与留痕，而不是演示效果。</li>
+<li><b>核心缺口：</b>Demo 没有个别化计划、没有组织与权限、没有真正意义上的知情同意、没有档案归档与审计，也不支持「一人一案」的周期管理。这些必须在 v1.0 补齐，否则进不了机构门。</li>
+</ul>
+
+<h2 seq="auto">产品定位</h2>
+<p><b>一句话定位：</b>面向特殊教育学校、残疾儿童定点康复机构及康复医院、残联主管部门的「多维评估 → 个别化计划（IEP / 个别化康复计划）→ 游戏化训练 → 阶段评量 → 阶段报告 → 档案」一体化辅助工作平台；输出为能力表现参考与教学、康复训练建议，<b>不构成医学诊断</b>。</p>
+
+<table>
+<colgroup><col width="140"/><col width="150"/><col width="200"/><col width="270"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>客户类型</p></th><th background-color="light-gray"><p>核心场景</p></th><th background-color="light-gray"><p>核心诉求</p></th><th background-color="light-gray"><p>v1.0 交付</p></th></tr></thead>
+<tbody>
+<tr><td><p>特殊教育学校（含资源教室、随班就读）</p></td><td><p>IEP 管理、资源教室训练</p></td><td><p>以 IEP 为核心、动态评估、一人一案（S26、S08）</p></td><td><p>建档、评估、IEP、训练计划、阶段报告、档案包</p></td></tr>
+<tr><td><p>残疾儿童定点康复机构 / 康复医院</p></td><td><p>个别化康复计划、训练、康复档案</p></td><td><p>档案完整、频次留痕、效果评估、救助结算（S27）</p></td><td><p>建档、评估、IRP、训练、阶段报告、救助台账（P1）</p></td></tr>
+<tr><td><p>残联 / 教育局主管</p></td><td><p>过程监管、统计上报</p></td><td><p>数据真实、可汇总、可追溯</p></td><td><p>机构看板（P1）、区域看板与数据导出（P2）</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">政策依据与产品应答</h2>
+
+<table>
+<colgroup><col width="130"/><col width="230"/><col width="270"/><col width="130"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>依据</p></th><th background-color="light-gray"><p>核心要求</p></th><th background-color="light-gray"><p>产品应答</p></th><th background-color="light-gray"><p>对应模块</p></th></tr></thead>
+<tbody>
+<tr><td><p>S01 第二十一条</p></td><td><p>评估 → 个性化康复方案 → 根据实施情况调整优化；听取家属意见；保护隐私</p></td><td><p>评估 → IRP → 阶段评量 → 修订；家长意见与签字；权限与审计</p></td><td><p>M3、M4、M8</p></td></tr>
+<tr><td><p>S26 第二十四条</p></td><td><p>IEP 为核心；建立动态评估体系；技能训练、康复干预、心理健康教育融入教学过程</p></td><td><p>IEP 为系统主对象；基础 / 阶段 / 复评 + 版本；服务项类型覆盖四类</p></td><td><p>M3、M4、M8</p></td></tr>
+<tr><td><p>S26 第十四、五十二条</p></td><td><p>筛查—诊断—教育—康复衔接与信息共享；AI、大数据应用；隐私保密</p></td><td><p>转介与安置、跨机构限时授权、AI 辅助（P1）、RBAC + 审计</p></td><td><p>M2、M10、M13</p></td></tr>
+<tr><td><p>S27 第十一、十二、十八条</p></td><td><p>康复档案、定期效果评估、定点协议管理、按等级预拨结算</p></td><td><p>档案完整性检查、阶段报告、机构协议台账、M9 救助台账（P1）</p></td><td><p>M8、M9</p></td></tr>
+<tr><td><p>S08「十五五」特教行动计划</p></td><td><p>一人一案、县域数据共享、特殊教育智能体、AI + 特殊教育</p></td><td><p>一人一档、结构化导出；AI 辅助（P1）</p></td><td><p>M2、M13</p></td></tr>
+<tr><td><p>S10 办学质量评价指南</p></td><td><p>课程教学、多元评价、康复辅助支持、信息无障碍</p></td><td><p>阶段报告与过程数据留痕</p></td><td><p>M8</p></td></tr>
+<tr><td><p>S28、S30</p></td><td><p>不满 14 周岁个人信息属敏感个人信息；监护人单独同意；专门处理规则</p></td><td><p>同意管理（分项、单独同意、撤回、留痕）、字段分级与脱敏</p></td><td><p>M2、第 9 章</p></td></tr>
+<tr><td><p>S33</p></td><td><p>AI 生成内容标识</p></td><td><p>AI 输出带标识与人工确认</p></td><td><p>M13</p></td></tr>
+<tr><td><p>S34、S35</p></td><td><p>不做诊断、不越界宣称</p></td><td><p>全局合规声明、禁用词表</p></td><td><p>全局</p></td></tr>
+<tr><td><p>S37、S38</p></td><td><p>健康医疗数据安全、等级保护 2.0</p></td><td><p>安全基线（等保二级试点）</p></td><td><p>第 9 章</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">目标与非目标</h2>
+<p><b>产品目标（v1.0 试点）：</b></p>
+<ol>
+<li>在试点机构跑通至少 1 个完整周期：「知情同意 → 基线评估 → IEP / IRP → 训练 → 阶段评量 → 阶段报告 → 修订 / 结案」全流程在系统内完成。</li>
+<li>每份 IEP / IRP 可追溯到评估依据；每份报告为快照；每次修订有版本差异；家长签字可查。</li>
+<li>每名在训儿童形成完整电子档案（档案完整率 ≥95%，初始目标）。</li>
+<li>合规零事件：无同意不采集；无诊断性表述；模拟数据不进入正式档案与报告。</li>
+</ol>
+<p><b>非目标（v1.0 不做）：</b></p>
+<ul>
+<li>不做医学诊断、疾病结论或临床分级；不使用「治疗 / 治愈 / 根治 / 疗效」等表述。</li>
+<li>不做医保 / 长期护理保险结算支付，不做财务系统。</li>
+<li>不替代学籍系统、电子病历（HIS / EMR）系统。</li>
+<li>不做区域监管大屏、残联 / 教育局平台直连（P2）；不做硬件研发。</li>
+</ul>
+
+<h2 seq="auto">与 Demo v0.1 的关系</h2>
+
+<table>
+<colgroup><col width="70"/><col width="430"/><col width="270"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>处理</p></th><th background-color="light-gray"><p>内容</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>保留</p></td><td><p>9 维度评估框架（S-SC、S-CO、S-PR、S-TC、S-SP、P-EY、P-TN、P-EM、P-SI）、关卡体系、评估 → 训练 → 报告主线、雷达图、前后测对比、数据来源标识（真实 / 观察 / 模拟）、合规声明</p></td><td><p>Demo PRD v0.1 与原型 v0.2 已定义，v1.0 不改框架</p></td></tr>
+<tr><td><p>新增</p></td><td><p>M1 组织权限；F2.2 知情同意管理；M4 IEP / 个别化康复计划；M5 训练计划与排课；F2.5 结案归档；M9 救助台账（P1）；M10 团队协作与家校沟通（P1）；M13 AI 辅助（P1）</p></td><td><p>v1.0 的核心增量，来源为《调研报告》第 7 章 Gap 矩阵</p></td></tr>
+<tr><td><p>修改</p></td><td><p>角色从 Demo 的 4 类演示角色扩展为 8 类业务角色（新增监护人、康复医师、区域主管等）；评估增加复核；报告增加审核 / 签发 / 快照；同意从状态位升级为同意书版本管理；合规声明由提示语升级为不可删除的固定字段</p></td><td><p>状态、权限与验收同步调整</p></td></tr>
+<tr><td><p>关闭 / 不做</p></td><td><p>Demo 辅助操作（重置、跳过、直接出报告）在正式环境关闭，仅演示环境保留；演示环境使用独立的模拟数据集，与生产数据物理隔离</p></td><td><p>防止模拟数据混入正式档案</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">合规红线（不可突破）</h2>
+<callout emoji="⚠️" background-color="light-orange" border-color="orange">
+<ol>
+<li>不做诊断：不出具医学诊断结论、不做临床分级，不使用「治疗 / 治愈 / 根治 / 疗效」等词。</li>
+<li>未取得监护人有效单独同意前，不采集任何儿童数据；同意按目的分项，可撤回。</li>
+<li>只采集评估与训练必需的数据；眼动、摄像头等生物特征默认不处理、不落盘。</li>
+<li>真实数据与模拟数据严格隔离；模拟数据不得进入正式档案、报告与导出件。</li>
+<li>AI 仅作辅助，人工确认后方可进入正式流程，并标识「AI 生成」。</li>
+<li>对外文案、报告模板、销售材料不得超出产品能力与注册（备案）范围。</li>
+</ol>
+</callout>
+
+<h1 seq="auto">用户角色与权限</h1>
+
+<h2 seq="auto">角色定义</h2>
+
+<table>
+<colgroup><col width="110"/><col width="80"/><col width="280"/><col width="230"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>角色</p></th><th background-color="light-gray"><p>归属</p></th><th background-color="light-gray"><p>核心职责</p></th><th background-color="light-gray"><p>数据范围</p></th></tr></thead>
+<tbody>
+<tr><td><p>儿童 / 学生</p></td><td><p>服务对象</p></td><td><p>参与评估与训练，不直接拥有账号</p></td><td><p>本人</p></td></tr>
+<tr><td><p>监护人</p></td><td><p>家庭</p></td><td><p>知情同意、查看报告、签字确认、家庭训练反馈（P1）</p></td><td><p>本人子女</p></td></tr>
+<tr><td><p>特教教师 / 资源教师 / 巡回指导教师</p></td><td><p>学校</p></td><td><p>建档、评估、IEP 起草、训练实施、观察记录、报告草稿</p></td><td><p>所负责儿童（班级 / 个案）</p></td></tr>
+<tr><td><p>康复治疗师</p></td><td><p>机构 / 医院</p></td><td><p>评估、IRP 起草、训练实施、阶段报告</p></td><td><p>所负责儿童</p></td></tr>
+<tr><td><p>康复医师 / 主管医师</p></td><td><p>医院 / 机构</p></td><td><p>评估复核、计划审核、医学意见、转介</p></td><td><p>本科室 / 所负责儿童</p></td></tr>
+<tr><td><p>机构管理员</p></td><td><p>学校 / 机构</p></td><td><p>用户与权限、机构信息、模板配置、审核签发、统计、档案归档</p></td><td><p>本机构</p></td></tr>
+<tr><td><p>区域主管（残联 / 教育局）</p></td><td><p>主管部门</p></td><td><p>汇总查看、救助审核登记（P1）、数据导出（P2）</p></td><td><p>辖区（授权范围，汇总为主）</p></td></tr>
+<tr><td><p>系统管理员</p></td><td><p>平台运营</p></td><td><p>系统配置、账号、审计日志；不参与业务审核</p></td><td><p>全量（按最小必要）</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">权限矩阵</h2>
+<p>图例：查＝查看；编＝新建 / 编辑；审＝审核 / 签发；签＝签字确认；—＝无权限。「负责」指主责或个案团队成员关系。</p>
+
+<table>
+<colgroup><col width="110"/><col width="90"/><col width="90"/><col width="70"/><col width="80"/><col width="90"/><col width="100"/><col width="90"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>模块</p></th><th background-color="light-gray"><p>教师</p></th><th background-color="light-gray"><p>治疗师</p></th><th background-color="light-gray"><p>医师</p></th><th background-color="light-gray"><p>监护人</p></th><th background-color="light-gray"><p>机构管理员</p></th><th background-color="light-gray"><p>区域主管</p></th><th background-color="light-gray"><p>系统管理员</p></th></tr></thead>
+<tbody>
+<tr><td><p>儿童档案</p></td><td><p>查 / 编（负责）</p></td><td><p>查 / 编（负责）</p></td><td><p>查（负责）</p></td><td><p>查（子女）</p></td><td><p>查 / 编</p></td><td><p>查（汇总、脱敏）</p></td><td><p>查</p></td></tr>
+<tr><td><p>知情同意</p></td><td><p>查（负责）</p></td><td><p>查（负责）</p></td><td><p>查（负责）</p></td><td><p>签</p></td><td><p>查 / 编</p></td><td><p>—</p></td><td><p>查</p></td></tr>
+<tr><td><p>评估</p></td><td><p>查 / 编（负责）</p></td><td><p>查 / 编（负责）</p></td><td><p>审（负责）</p></td><td><p>查（报告）</p></td><td><p>查（本机构）</p></td><td><p>查（汇总）</p></td><td><p>查</p></td></tr>
+<tr><td><p>IEP / IRP</p></td><td><p>查 / 编（负责）</p></td><td><p>查 / 编（负责）</p></td><td><p>审（负责）</p></td><td><p>查 / 签</p></td><td><p>审</p></td><td><p>查（汇总）</p></td><td><p>查</p></td></tr>
+<tr><td><p>训练计划与排课</p></td><td><p>查 / 编（负责）</p></td><td><p>查 / 编（负责）</p></td><td><p>查</p></td><td><p>查（子女）</p></td><td><p>查</p></td><td><p>—</p></td><td><p>查</p></td></tr>
+<tr><td><p>训练执行与记录</p></td><td><p>编（负责）</p></td><td><p>编（负责）</p></td><td><p>查</p></td><td><p>查（子女）</p></td><td><p>查</p></td><td><p>—</p></td><td><p>查</p></td></tr>
+<tr><td><p>阶段报告</p></td><td><p>查 / 编（负责）</p></td><td><p>查 / 编（负责）</p></td><td><p>审（负责）</p></td><td><p>查（子女）</p></td><td><p>审 / 签</p></td><td><p>查（汇总）</p></td><td><p>查</p></td></tr>
+<tr><td><p>救助台账（P1）</p></td><td><p>—</p></td><td><p>—</p></td><td><p>—</p></td><td><p>查 / 签（子女）</p></td><td><p>编</p></td><td><p>审</p></td><td><p>查</p></td></tr>
+<tr><td><p>用户与权限</p></td><td><p>—</p></td><td><p>—</p></td><td><p>—</p></td><td><p>—</p></td><td><p>编</p></td><td><p>—</p></td><td><p>编</p></td></tr>
+<tr><td><p>审计日志</p></td><td><p>—</p></td><td><p>—</p></td><td><p>—</p></td><td><p>—</p></td><td><p>查（本机构）</p></td><td><p>查（辖区）</p></td><td><p>查</p></td></tr>
+<tr><td><p>系统配置</p></td><td><p>—</p></td><td><p>—</p></td><td><p>—</p></td><td><p>—</p></td><td><p>编（模板 / 字典）</p></td><td><p>—</p></td><td><p>编</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">权限规则</h2>
+<ul>
+<li><b>默认拒绝：</b>无角色或无负责关系即不可见；角色可叠加，取并集，显式限制优先。</li>
+<li><b>三级数据范围：</b>机构 → 部门 / 科室 / 班级 → 个案。负责关系来自主责教师、主责治疗师、个案团队成员。</li>
+<li><b>跨机构访问：</b>转介或协作场景开放「限时只读」授权，可设 1–30 天，到期自动回收，读取留痕。</li>
+<li><b>监护人账号：</b>与子女绑定须经实名或手机号验证；仅可查看本人子女；导出件带水印。</li>
+<li><b>关键操作审计：</b>审核、签发、修订生效、导出、删除、授权变更、敏感字段查看，均写审计日志。</li>
+<li><b>生命周期：</b>账号停用即时生效；调岗自动回收原权限；结案后原负责人权限转为只读。</li>
+<li><b>演示 / 培训账号：</b>只能访问演示数据集，与生产数据物理隔离。</li>
+</ul>
+
+<h1 seq="auto">业务对象与总体流程</h1>
+
+<h2 seq="auto">核心业务对象</h2>
+
+<table>
+<colgroup><col width="150"/><col width="300"/><col width="260"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>对象</p></th><th background-color="light-gray"><p>说明</p></th><th background-color="light-gray"><p>关键关系</p></th></tr></thead>
+<tbody>
+<tr><td><p>儿童档案 Child</p></td><td><p>一童一档，机构内唯一</p></td><td><p>归属部门 / 班级；主责教师 / 治疗师</p></td></tr>
+<tr><td><p>知情同意 ConsentRecord</p></td><td><p>同意书版本、范围、期限、签字、撤回</p></td><td><p>属于儿童；控制评估 / 训练 / 影像 / 共享</p></td></tr>
+<tr><td><p>评估 Assessment</p></td><td><p>基线 / 阶段 / 复评；状态与版本锁定</p></td><td><p>属于儿童；被计划引用；生成评估报告</p></td></tr>
+<tr><td><p>个别化计划 IepPlan</p></td><td><p>IEP / IRP / 送教上门教育康复方案；版本化</p></td><td><p>关联评估、目标、服务、团队会议</p></td></tr>
+<tr><td><p>目标 IepGoal</p></td><td><p>长期 / 短期目标；可量化</p></td><td><p>属于计划；关联训练场次</p></td></tr>
+<tr><td><p>训练计划 TrainingPlan</p></td><td><p>周期排课，按周生成计划项</p></td><td><p>来源：短期目标；产生训练场次</p></td></tr>
+<tr><td><p>训练场次 TrainingSession</p></td><td><p>一次训练记录（含离线场次）</p></td><td><p>关联儿童、目标、关卡、操作人</p></td></tr>
+<tr><td><p>阶段报告 Report</p></td><td><p>报告快照（签发后锁定）</p></td><td><p>关联计划版本、评估、训练汇总</p></td></tr>
+<tr><td><p>转介 Referral</p></td><td><p>转入 / 转出记录</p></td><td><p>儿童；跨机构授权来源</p></td></tr>
+<tr><td><p>救助记录 AssistanceRecord（P1）</p></td><td><p>救助周期、协议、服务记录、结算</p></td><td><p>儿童；服务记录；结算单</p></td></tr>
+<tr><td><p>审计日志 AuditLog</p></td><td><p>关键操作留痕，不可修改</p></td><td><p>全对象</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">总体业务流程</h2>
+
+<whiteboard type="mermaid">
+flowchart LR
+  A["1 发现与转介"] --&gt; B["2 建档与知情同意"]
+  B --&gt; C["3 基线评估"]
+  C --&gt; D["4 团队会议与 IEP / IRP 制定"]
+  D --&gt; E["5 训练计划与排课"]
+  E --&gt; F["6 游戏化训练与过程记录"]
+  F --&gt; G["7 阶段评量"]
+  G --&gt; H["8 阶段报告"]
+  H --&gt; I{"目标达成？"}
+  I -- "继续 / 修订" --&gt; D
+  I -- "结案 / 转衔" --&gt; J["9 结案归档"]
+</whiteboard>
+
+<table>
+<colgroup><col width="110"/><col width="95"/><col width="120"/><col width="250"/><col width="150"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>阶段</p></th><th background-color="light-gray"><p>主责角色</p></th><th background-color="light-gray"><p>输入</p></th><th background-color="light-gray"><p>系统行为</p></th><th background-color="light-gray"><p>输出 / 留痕</p></th></tr></thead>
+<tbody>
+<tr><td><p>1 发现与转介</p></td><td><p>教师 / 治疗师 / 监护人</p></td><td><p>转介单、已有诊断或评估材料</p></td><td><p>登记来源与转介方向；选择安置方式</p></td><td><p>转介记录</p></td></tr>
+<tr><td><p>2 建档与知情同意</p></td><td><p>教师 / 机构管理员</p></td><td><p>儿童与监护人信息</p></td><td><p>建档查重；生成同意书；监护人逐项勾选并签署</p></td><td><p>儿童档案、同意记录</p></td></tr>
+<tr><td><p>3 基线评估</p></td><td><p>治疗师 / 教师；医师复核</p></td><td><p>评估任务</p></td><td><p>执行任务、计分、复核锁定</p></td><td><p>评估记录、评估报告</p></td></tr>
+<tr><td><p>4 团队会议与计划</p></td><td><p>团队 + 监护人</p></td><td><p>评估结果</p></td><td><p>评估数据带入 → 起草 → 会议 → 审核 → 签字生效</p></td><td><p>生效计划、会议纪要</p></td></tr>
+<tr><td><p>5 计划与排课</p></td><td><p>教师 / 治疗师</p></td><td><p>短期目标</p></td><td><p>生成周计划、排课、考勤</p></td><td><p>训练计划、考勤记录</p></td></tr>
+<tr><td><p>6 训练与记录</p></td><td><p>教师 / 治疗师</p></td><td><p>计划项</p></td><td><p>执行游戏化训练、采集表现、观察记录</p></td><td><p>训练场次、观察记录</p></td></tr>
+<tr><td><p>7 阶段评量</p></td><td><p>教师 / 治疗师；负责人复核</p></td><td><p>周期到期</p></td><td><p>生成评量表；逐项评分；汇总达成率参考值</p></td><td><p>阶段评量表</p></td></tr>
+<tr><td><p>8 阶段报告</p></td><td><p>治疗师 / 教师 → 审核</p></td><td><p>评估、训练、评量</p></td><td><p>生成快照 → 审核 → 签发 → 导出</p></td><td><p>阶段报告（含水印 PDF）</p></td></tr>
+<tr><td><p>9 结案 / 转衔</p></td><td><p>团队 + 监护人</p></td><td><p>周期结束</p></td><td><p>结案报告、转衔建议、档案归档</p></td><td><p>结案报告、档案包</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">状态机</h2>
+
+<table>
+<colgroup><col width="90"/><col width="220"/><col width="240"/><col width="140"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>对象</p></th><th background-color="light-gray"><p>状态流转</p></th><th background-color="light-gray"><p>触发条件</p></th><th background-color="light-gray"><p>可操作角色</p></th></tr></thead>
+<tbody>
+<tr><td><p>儿童档案</p></td><td><p>草稿 → 待同意 → 在训 / 在读 → 暂停 → 结案 → 归档；任意状态可作废</p></td><td><p>保存建档；签署有效同意；暂停 / 恢复有原因；结案需周期结束 / 转出 / 监护人申请；归档后只读</p></td><td><p>教师、治疗师、机构管理员</p></td></tr>
+<tr><td><p>评估</p></td><td><p>待开始 → 进行中 → 待复核 → 已完成 → 已作废</p></td><td><p>提交进入待复核；复核通过锁定；退回修改回到进行中；被计划引用后禁止作废</p></td><td><p>治疗师、教师；复核人</p></td></tr>
+<tr><td><p>个别化计划</p></td><td><p>草稿 → 待审议 → 待签字 → 已生效 → 执行中 → 待复评 → 已修订 / 已结案</p></td><td><p>提交审核；审核通过；监护人签字 + 机构签发生效；首次训练进入执行中；周期到期进入待复评；修订生效后旧版标记已修订</p></td><td><p>教师、治疗师、机构管理员、监护人</p></td></tr>
+<tr><td><p>阶段报告</p></td><td><p>草稿 → 待审核 → 已签发 → 已导出；已作废</p></td><td><p>提交审核；签发时生成快照并锁定；签发后需更正只能作废并重发新版本</p></td><td><p>治疗师、教师、机构管理员</p></td></tr>
+<tr><td><p>救助记录（P1）</p></td><td><p>待申请 → 审核中 → 已备案 → 服务中 → 待结算 → 已结算</p></td><td><p>机构登记 / 区域主管审核；协议备案；服务开始；月度结算确认</p></td><td><p>机构管理员、区域主管</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">关键业务规则</h2>
+
+<table>
+<colgroup><col width="52"/><col width="200"/><col width="508"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>规则</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>R01</p></td><td><p>同意拦截</p></td><td><p>无有效同意（未签 / 过期 / 撤回）时，不允许新建评估、训练、观察记录与上传附件，仅可查看。</p></td></tr>
+<tr><td><p>R02</p></td><td><p>同意分项校验</p></td><td><p>评估训练数据、影像眼动数据、对外共享分别对应同意项；缺失某项时只禁用对应功能，不影响其他功能。</p></td></tr>
+<tr><td><p>R03</p></td><td><p>复核前置</p></td><td><p>评估「待复核」状态不可被 IEP / IRP 引用为依据；复核通过后才可选。</p></td></tr>
+<tr><td><p>R04</p></td><td><p>计划唯一</p></td><td><p>同一儿童、同一计划类型、同一周期只允许 1 个「已生效 / 执行中」主计划；IEP 与 IRP 可并行。</p></td></tr>
+<tr><td><p>R05</p></td><td><p>生效锁定</p></td><td><p>计划生效后不可直接编辑；修改需发起修订生成新版本；报告签发后不可直接编辑。</p></td></tr>
+<tr><td><p>R06</p></td><td><p>版本与快照</p></td><td><p>IEP 修订生成新版本并保留旧版；报告保存快照，后续数据变化不影响已签发报告。</p></td></tr>
+<tr><td><p>R07</p></td><td><p>目标量化</p></td><td><p>短期目标必填：基线值、目标值、测量方式、评量频次、责任人、起止日期；缺一项不可提交。</p></td></tr>
+<tr><td><p>R08</p></td><td><p>来源标识</p></td><td><p>所有评估、训练、报告数据带来源标识（真实采集 / 专业观察 / 模拟数据）；生产环境拒收模拟数据。</p></td></tr>
+<tr><td><p>R09</p></td><td><p>目标达成</p></td><td><p>阶段评量由人工逐条确认达成状态；系统给出的达成率仅为参考值，不作为自动结论。</p></td></tr>
+<tr><td><p>R10</p></td><td><p>删除保护</p></td><td><p>核心对象仅支持软删除（作废）+ 原因；被引用对象不可删除；不提供物理删除入口。</p></td></tr>
+<tr><td><p>R11</p></td><td><p>最小权限</p></td><td><p>默认不可见；按负责关系授权；跨机构访问限时只读，到期自动回收。</p></td></tr>
+<tr><td><p>R12</p></td><td><p>审计留痕</p></td><td><p>关键操作写审计日志，只写不可改，保留 ≥6 个月；日志查询本身也记日志。</p></td></tr>
+<tr><td><p>R13</p></td><td><p>训练时长守护</p></td><td><p>单次训练默认上限 15 分钟（机构可配置，最高 30 分钟）；到时提示结束；可一键中止。</p></td></tr>
+<tr><td><p>R14</p></td><td><p>离线幂等</p></td><td><p>离线场次以 session_id 幂等补传；重复上传不产生重复记录。</p></td></tr>
+<tr><td><p>R15</p></td><td><p>AI 人工确认</p></td><td><p>AI 输出仅为草稿；须人工编辑 / 确认后才可进入正式流程，并带「AI 生成」标识。</p></td></tr>
+<tr><td><p>R16</p></td><td><p>期限提醒</p></td><td><p>计划到期前 14 天；短期目标到期前 7 天；评量超期每日提醒；救助周期到期前 90 天（P1）。</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">功能需求</h1>
+<p>说明：功能编号 F&lt;模块&gt;.&lt;序号&gt;；优先级 P0＝v1.0 试点上线必须，P1＝v1.1 或试点后期，P2＝推广期。用户故事采用「作为…，我要…，以便…」表述，验收标准见第 12 章。</p>
+
+<h2 seq="auto">M1 组织、账号与权限（P0）</h2>
+<p>v1.0 从演示系统升级为多机构、多角色、可审计的业务系统，M1 是数据隔离与权限的基础。</p>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F1.1</p></td><td><p>机构管理</p></td><td><p>作为机构管理员，我要登记机构信息与定点资质，以便按机构隔离数据并支撑救助管理。</p></td><td><p>字段：名称、机构类型（特教学校 / 定点康复机构 / 康复医院 / 康复医疗中心 / 其他）、统一社会信用代码、地址、负责人、电话、定点等级（一级 / 二级 / 三级 / 非定点）、定点协议编号与有效期。停用后不可新增儿童与训练，历史数据只读；协议到期前 30 天在工作台提醒。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F1.2</p></td><td><p>部门与班级</p></td><td><p>作为机构管理员，我要维护「校区 → 部门 / 科室 → 班级 / 资源教室 / 训练室」树，以便按部门与班级分配儿童与权限。</p></td><td><p>支持新增、重命名、停用、调整上下级；调整归属保留历史；被儿童引用的节点只能停用，不能删除。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F1.3</p></td><td><p>用户与角色</p></td><td><p>作为机构管理员，我要邀请 / 停用账号并分配角色，以便一人多岗也能被准确授权。</p></td><td><p>手机号或账号登录；邀请制；支持一人多角色；停用即时生效；首次登录强制改密；调岗 / 离职一键回收权限。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F1.4</p></td><td><p>权限与数据范围</p></td><td><p>作为机构管理员，我要按「机构—部门—个案」三级授权，以便每个人只看该看的。</p></td><td><p>默认拒绝；负责关系来自主责教师、主责治疗师、团队成员；跨机构转介开放限时只读授权，到期自动回收；越权请求拒绝并记日志。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F1.5</p></td><td><p>审计日志</p></td><td><p>作为机构管理员 / 系统管理员，我要能查关键操作记录，以便出问题时能举证。</p></td><td><p>记录：操作人、角色、机构、动作（查看敏感字段 / 新增 / 修改 / 删除 / 审核 / 签发 / 修订 / 导出 / 授权）、对象类型与 ID、修改前后摘要、IP、时间。只写不可删；按人 / 时间 / 对象筛选；保留 ≥6 个月。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F1.6</p></td><td><p>登录安全</p></td><td><p>作为系统管理员，我要保证账号安全。</p></td><td><p>密码强度校验；连续失败 5 次锁定 15 分钟；验证码；会话超时 30 分钟（可配置）；双因素登录（P1）。</p></td><td><p>P0</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M2 儿童档案与知情同意（P0）</h2>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F2.1</p></td><td><p>儿童主档</p></td><td><p>作为教师 / 治疗师，我要给每名儿童建立一份唯一档案，以便评估、计划、训练都挂在同一档案下。</p></td><td><p>最小必需：系统编号（显示如 C-000123）、姓名、性别、出生日期、班级 / 部门、主责教师 / 治疗师、状态。业务扩展：障碍类别标签（仅录入已有诊断结论）、残疾证号 / 诊断证明编号（加密，授权可见）、监护人信息、救助资格标识。同机构内按「姓名 + 出生日期 + 证件号后四位」查重；不强制采集身份证号。列表默认脱敏显示。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F2.2</p></td><td><p>知情同意管理</p></td><td><p>作为教师 / 机构管理员，我要让监护人按目的分项签署同意书，以便合法处理儿童个人信息。</p></td><td><p>内置同意书 + 告知书模板（带版本号）。同意项：① 评估与训练数据采集；② 影像 / 眼动数据（默认关，P1）；③ 向转介机构共享。逐项单独勾选，默认不勾选；记录签署人、与儿童关系、时间、方式（电子 / 纸质扫描）、有效期、版本。支持撤回（填原因，立即生效）；到期前 30 天提醒续签。保存签署原件或扫描件。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F2.3</p></td><td><p>身份与救助信息</p></td><td><p>作为机构管理员，我要记录救助资格相关字段，以便做救助台账。</p></td><td><p>户籍 / 居住证条件、残疾人证或诊断证明、救助资格状态（待申请 / 审核中 / 已备案 / 已到期）、有效期；敏感字段加密；与 M9 联动。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F2.4</p></td><td><p>转介与安置</p></td><td><p>作为教师 / 治疗师，我要登记转入转出与安置方式，以便衔接教育与康复。</p></td><td><p>安置方式（随班就读 / 特教学校 / 送教上门 / 康复机构 / 其他）；转介方向、去向机构、原因、材料清单、时间；转出可勾选「生成转介档案包」；安置变更留痕。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F2.5</p></td><td><p>结案与归档</p></td><td><p>作为机构管理员，我要把结束服务的儿童结案归档。</p></td><td><p>结案原因（周期结束 / 转出 / 监护人申请 / 其他）；结案时做档案完整性校验并提示缺失项；归档后全档只读；支持档案包导出。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F2.6</p></td><td><p>档案导出</p></td><td><p>作为教师 / 治疗师，我要导出单个儿童的完整档案包。</p></td><td><p>含：档案基本信息、同意书、历次评估、历次计划及版本、训练记录汇总、历次阶段报告、会议纪要、签字记录。PDF + JSON 打包，带「机构 + 导出时间 + 操作人」水印；导出写审计日志。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F2.7</p></td><td><p>监护人权利入口</p></td><td><p>作为监护人，我要能查询、更正、撤回同意、申请删除我孩子的个人信息。</p></td><td><p>查询、更正、撤回同意、申请删除；受理与处理记录留痕；处理结果告知监护人。</p></td><td><p>P1</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M3 智能评估（P0）</h2>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F3.1</p></td><td><p>评估框架</p></td><td><p>作为产品管理员，我要维护 9 维度评估框架。</p></td><td><p>9 维度：S-SC 平衡与姿势控制、S-CO 动作协调、S-PR 本体觉、S-TC 触觉反应、S-SP 空间方位、P-EY 眼神关注、P-TN 轮流与等待、P-EM 情绪识别、P-SI 情景互动。每维度含评估任务与表现项；页面固定显示「本评估为能力表现观察，不作为医学诊断依据」。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F3.2</p></td><td><p>评估发起</p></td><td><p>作为治疗师 / 教师，我要发起基线、阶段或复评。</p></td><td><p>选择评估类型、对象、评估人；校验有效同意（R01 / R02）；同一儿童同一评估类型同一时间只允许 1 个进行中评估；可暂停续做。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F3.3</p></td><td><p>评估任务执行</p></td><td><p>作为治疗师，我要按任务对儿童实施评估并记录表现。</p></td><td><p>任务卡片 + 指导语；记录完成等级（独立完成 / 提示下完成 / 未完成）、提示等级、反应时、回合数；中断可保存进度（24 小时内有效）；正式环境不提供「跳过全部任务直接出报告」。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F3.4</p></td><td><p>专业观察记录</p></td><td><p>作为评估人，我要补充观察描述。</p></td><td><p>文本 + 标签；与自动计分分开展示；可被评估报告引用并标注来源。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F3.5</p></td><td><p>计分与汇总</p></td><td><p>作为产品管理员，我要配置维度权重与阈值。</p></td><td><p>维度得分 = 任务得分加权汇总；权重与阈值带版本号；阈值未校准前只展示「表现分布」，不显示正常 / 异常分级，不给诊断结论。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F3.6</p></td><td><p>评估复核</p></td><td><p>作为康复医师 / 教研组长，我要复核评估结果。</p></td><td><p>待复核 → 通过（锁定）/ 退回修改（填原因）；通过前不可被计划引用（R03）；复核人与评估人默认不得为同一人（单人机构可开启「自审」并留痕）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F3.7</p></td><td><p>评估报告</p></td><td><p>作为治疗师，我要生成评估报告。</p></td><td><p>内容：儿童信息（脱敏）、评估类型、时间、评估人 / 复核人、雷达图、维度得分、优势与关注项（中性措辞）、专业观察、数据来源标识、合规声明；导出带水印。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F3.8</p></td><td><p>复评对比</p></td><td><p>作为教师 / 治疗师，我要对比同一儿童两次评估。</p></td><td><p>任选两次已完成且同版本的评估，叠加雷达 + 差值表；缺失维度显示「未评估」，不补 0；用语限「提高 / 持平 / 下降」等描述，不用「疗效」。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F3.9</p></td><td><p>评估配置</p></td><td><p>作为产品管理员，我要配置任务、表现项、指导语与素材。</p></td><td><p>维度 / 任务 / 表现项 / 素材 CRUD，变更版本化；被引用的任务不可修改，只能新建版本。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F3.10</p></td><td><p>外部量表接入</p></td><td><p>作为机构，希望按需接入授权量表。</p></td><td><p>须取得量表授权；仅具备资质人员可用；遵循量表手册；涉及诊断的先完成医疗器械属性界定。</p></td><td><p>P2</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M4 IEP / 个别化康复计划（P0，本版核心）</h2>
+<p>政策依据：S26 第二十四条（IEP 为核心、动态评估）、S01 第二十一条（个性化康复方案）、S27 第十一条（康复档案与效果评估）、S39（IEP 要素参考）。M4 是 v1.0 相对于 Demo 的最大增量。</p>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F4.1</p></td><td><p>计划类型与周期</p></td><td><p>作为教师 / 治疗师，我要为儿童建立 IEP 或个别化康复计划。</p></td><td><p>plan_type：IEP（教育）/ IRP（康复）/ 送教上门教育康复方案；周期起止日期；同一儿童可同时有 1 个 IEP + 1 个 IRP；同类型同期只允许一个执行中（R04）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.2</p></td><td><p>计划要素与模板</p></td><td><p>作为教师 / 治疗师，我要按标准要素填写计划。</p></td><td><p>10 要素强制：① 基本信息 ② 现状与需求评估（引用评估 ID）③ 长期目标 ④ 短期目标（基线值 / 目标值 / 测量方式 / 评量频次 / 责任人 / 起止日期）⑤ 服务与支持措施 ⑥ 实施安排（频次 / 时长 / 实施人 / 场所）⑦ 评量方式与周期 ⑧ 团队会议与家长意见 ⑨ 修订与版本 ⑩ 结案与转衔。缺必填不可提交。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.3</p></td><td><p>评估数据带入</p></td><td><p>作为教师 / 治疗师，我要从最近一次已完成评估自动带入现状与需求。</p></td><td><p>自动带入维度得分、优势 / 关注项，保留来源评估 ID；无有效评估时禁止新建计划并提示先完成评估（R03）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.4</p></td><td><p>目标库与 SMART 校验</p></td><td><p>作为教师 / 治疗师，我要从目标库选目标并量化。</p></td><td><p>目标库按维度 / 年龄段 / 难度维护；短期目标 6 项量化字段缺一不可（R07）；禁用词校验（治愈 / 根治 / 疗效等）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.5</p></td><td><p>团队会议</p></td><td><p>作为团队成员，我要记录 IEP / IRP 会议。</p></td><td><p>会议时间、地点、参会人（含监护人是否参加）、纪要、决议、附件；绑定当前计划版本；参会人签到（手工勾选）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.6</p></td><td><p>审核、签字与生效</p></td><td><p>作为机构管理员，我要审核并让计划生效。</p></td><td><p>流程：草稿 →（提交）待审议 →（审核通过）待签字 →（监护人签字 + 机构签发）已生效。退回需填原因；生效后锁定（R05），记录签署人、时间与签字件。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.7</p></td><td><p>修订与版本</p></td><td><p>作为教师 / 治疗师，我要在阶段评量后修订计划。</p></td><td><p>修订必填原因（阶段评量 / 目标提前达成 / 状况变化）；复制上一版生成 vN+1 草稿；新版生效后旧版标记「已修订」并保留；提供版本差异对比（新增 / 修改 / 删除）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.8</p></td><td><p>阶段评量</p></td><td><p>作为教师 / 治疗师，我要在周期节点做阶段评量。</p></td><td><p>到期自动生成评量表；逐条短期目标选「达成 / 部分达成 / 未达成」+ 依据 + 调整建议；汇总达成率（参考值）；评量需复核；完成后可一键带入修订。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.9</p></td><td><p>执行看板</p></td><td><p>作为教师 / 治疗师 / 管理员，我要看目标执行进度。</p></td><td><p>目标状态（未开始 / 进行中 / 已达成 / 未达成 / 已调整）、关联训练场次与时长、周计划完成率、超期目标提示。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.10</p></td><td><p>到期提醒</p></td><td><p>作为系统，我要在关键节点提醒到人。</p></td><td><p>计划到期前 14 天；短期目标到期前 7 天；评量超期每日提醒；站内待办 + 工作台（P1 短信 / 消息）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.11</p></td><td><p>结案与转衔</p></td><td><p>作为团队，我要结束周期并给出转衔建议。</p></td><td><p>生成结案报告（目标达成汇总、服务统计、建议）；结案后计划只读；转衔去向建议（升班 / 转学 / 转机构）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F4.12</p></td><td><p>模板配置</p></td><td><p>作为机构管理员，我要配置本机构的计划模板。</p></td><td><p>可调整章节顺序与说明文字，不得删除「评估引用、量化目标、签字、合规声明」等强制字段。</p></td><td><p>P0</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M5 训练计划与排课（P0）</h2>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F5.1</p></td><td><p>训练计划生成</p></td><td><p>作为教师 / 治疗师，我要把短期目标转成周训练计划。</p></td><td><p>选择生效计划的短期目标 → 选关卡 / 活动 → 设置每周次数、每次时长、实施人、场所、起止日期；支持个别与小组；计划项须关联目标。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F5.2</p></td><td><p>排课与考勤</p></td><td><p>作为教师，我要排课并签到。</p></td><td><p>周视图；签到状态（到场 / 迟到 / 请假 / 缺勤）；请假可补排；考勤与训练场次关联。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F5.3</p></td><td><p>计划调整联动</p></td><td><p>作为教师，我要在目标修订后同步训练计划。</p></td><td><p>目标变更后，关联的未执行计划项高亮「需确认」，由教师确认保留 / 替换 / 作废。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F5.4</p></td><td><p>家庭训练任务</p></td><td><p>作为治疗师，我要给家长布置家庭训练。</p></td><td><p>家长端查看并回填完成情况；文字 / 照片反馈可选，须在同意范围；不强制。</p></td><td><p>P1</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M6 游戏化训练（P0）</h2>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F6.1</p></td><td><p>关卡库</p></td><td><p>作为产品管理员，我要维护关卡。</p></td><td><p>字段：名称、目标维度、难度（L1–L3）、玩法说明、时长、适用年龄、素材版本、状态（上架 / 下架）；2D 触屏为保底形态，眼动版 / VR 走设备适配层；素材需有版权 / 授权登记。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F6.2</p></td><td><p>训练启动</p></td><td><p>作为教师 / 治疗师，我要按计划启动训练场次。</p></td><td><p>从计划项启动（自动带出儿童、目标、关卡）；儿童端 + 治疗师控制端；一次场次只对应一个关卡；支持暂停 / 结束。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F6.3</p></td><td><p>训练数据采集</p></td><td><p>作为系统，我要记录训练表现。</p></td><td><p>完成度、正确 / 命中率、回合数、反应时、连续参与时长、提示次数、中断次数；每条带来源（设备采集 / 治疗师旁记）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F6.4</p></td><td><p>游戏化反馈</p></td><td><p>作为产品，我要用正向反馈保护儿童体验。</p></td><td><p>正向即时反馈；无惩罚、无倒计时（云端飞行原则）、无排名、无失败结算页；结束显示鼓励语与完成信息。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F6.5</p></td><td><p>安全守护</p></td><td><p>作为教师 / 治疗师，我要随时中止训练。</p></td><td><p>一键中止并记录原因（儿童不适 / 情绪 / 设备 / 其他）；单次时长默认上限 15 分钟（可配置，最高 30）；开始前提示「需成人陪同」。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F6.6</p></td><td><p>离线模式</p></td><td><p>作为机构，我要在无网时也能训练。</p></td><td><p>本地缓存计划项与关卡；离线场次带 offline_flag 与本地时间；联网按 session_id 幂等补传（R14）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F6.7</p></td><td><p>眼动 / 摄像头</p></td><td><p>作为治疗师，我想用眼动版观察眼神关注。</p></td><td><p>默认不开启、不保存原始视频；开启前需对应单独同意项（R02）；默认本地处理，仅上传感知结果；开关与日志可查。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F6.8</p></td><td><p>内容合规审查</p></td><td><p>作为产品，我要保证训练内容合规。</p></td><td><p>训练文本、语音、画面不得含暴力、恐怖、诱导消费、外部链接；上线前按内容清单逐项签审。</p></td><td><p>P0</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M7 训练记录与过程性评价（P0）</h2>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F7.1</p></td><td><p>训练场次归档</p></td><td><p>作为系统，我要将每次训练自动归档。</p></td><td><p>场次 ID、儿童、关联目标、关卡、起止时间、时长、设备、操作人、数据来源、状态（完成 / 中止）；完成后不可无痕修改，更正走「更正申请」并留痕。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F7.2</p></td><td><p>观察记录</p></td><td><p>作为教师 / 治疗师，我要记录日常观察。</p></td><td><p>时间、场景（课堂 / 训练 / 家庭）、标签（注意力 / 情绪 / 配合度等）、文字描述；可关联场次；被报告引用时标注来源。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F7.3</p></td><td><p>周报 / 月报聚合</p></td><td><p>作为教师 / 治疗师，我要看阶段汇总。</p></td><td><p>自动聚合：训练次数、出勤率、累计时长、各维度训练时长占比、目标进度。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F7.4</p></td><td><p>异常事件记录</p></td><td><p>作为教师 / 治疗师，我要记录训练异常。</p></td><td><p>拒训、情绪波动、身体不适、设备故障等事件记录与跟进状态；严重事件提示上报负责人。</p></td><td><p>P1</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M8 阶段报告与前后测对比（P0）</h2>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F8.1</p></td><td><p>阶段报告生成</p></td><td><p>作为治疗师 / 教师，我要生成阶段报告。</p></td><td><p>结构：基本信息、能力画像（基线 vs 阶段雷达）、目标达成（逐项）、训练统计、趋势（变化 / 持平 / 下降）、建议（模板可编辑）、合规声明、数据来源标识。数据来自已完成评估 + 已复核阶段评量 + 训练场次。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F8.2</p></td><td><p>报告审核与签发</p></td><td><p>作为机构管理员，我要审核并签发报告。</p></td><td><p>草稿 → 待审核 → 已签发；签发生成电子签名与时间戳、保存快照并锁定；后续修改不影响已签发快照（R06）。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F8.3</p></td><td><p>报告导出</p></td><td><p>作为教师 / 治疗师，我要导出报告。</p></td><td><p>PDF / 图片；水印含机构、日期、操作人、版本；合规声明不可删不可改；导出写审计日志。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F8.4</p></td><td><p>家长版报告</p></td><td><p>作为教师，我要给家长一份易懂的报告。</p></td><td><p>独立模板：去术语化，只保留家长可理解的结论与家庭建议；不展示敏感字段；导出带水印或当面交付。</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F8.5</p></td><td><p>历史报告对比</p></td><td><p>作为教师 / 治疗师，我要看历次报告趋势。</p></td><td><p>同一儿童历次报告按时间排列，关键指标趋势图；缺失报告标注「未生成」。</p></td><td><p>P1</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M9 康复救助与服务档案（P1）</h2>
+<p>政策依据：S22、S23、S27（含 0-6 岁 2 万元/人年、7 岁以上 0.5 / 1.5 万元/人年、集中救助 ≤4 年、分级预拨 70% / 55% / 40% 等，均为山东现行口径）。</p>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F9.1</p></td><td><p>救助对象登记</p></td><td><p>作为机构管理员，我要登记救助对象与救助周期。</p></td><td><p>字段：救助申请编号、资格状态、残疾类别与等级、救助类型（0-6 集中 / 7+ 机构+社区+家庭 / 7+ 集中 / 视力）、周期起止、协议编号与期限、备案回执号。状态：待申请 → 审核中 → 已备案 → 服务中 → 待结算 → 已结算。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F9.2</p></td><td><p>服务项目与频次</p></td><td><p>作为治疗师，我要按目录登记每次服务。</p></td><td><p>服务项目来自《残疾人基本康复服务目录（2025年版）》字典（可配置）；记录日期、项目、时长、实施人、监护人确认签字；按月汇总。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F9.3</p></td><td><p>月度结算单</p></td><td><p>作为机构管理员，我要生成结算表。</p></td><td><p>按救助标准模板（可配置）与当月服务记录生成月度 / 年度结算单及监护人确认单；导出 PDF / Excel；金额计算规则可配置，不经系统直接支付。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F9.4</p></td><td><p>档案完整性检查</p></td><td><p>作为机构管理员，我要检查档案是否齐全。</p></td><td><p>必填清单：评估、个别化计划、服务记录、阶段 / 效果评估、签字确认、协议备案；缺项预警并可定位到具体记录。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F9.5</p></td><td><p>期限与专家评估提醒</p></td><td><p>作为系统，我要提醒救助到期。</p></td><td><p>集中救助期限（听语 ≤2 年、肢智孤 ≤4 年）到期前 90 天提醒；期满继续需 3 名以上专家联合评估的节点提醒。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F9.6</p></td><td><p>数据导出 / 上报</p></td><td><p>作为区域主管，我要上报数据。</p></td><td><p>按上级模板导出 Excel / CSV；对接省 / 市残联平台接口（P2，待接口规范）。</p></td><td><p>P2</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M10 团队协作与家校沟通（P1）</h2>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F10.1</p></td><td><p>个案团队</p></td><td><p>作为团队负责人，我要组建个案团队并分工。</p></td><td><p>成员来自教师 / 治疗师 / 医师 / 管理员，标注职责；协作动态与待办。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F10.2</p></td><td><p>监护人端</p></td><td><p>作为监护人，我要查看孩子的情况并签字。</p></td><td><p>移动端（H5 / 小程序）：查看档案摘要、计划、报告、训练记录；完成同意、计划确认、服务确认签字；消息提醒；仅限本人子女。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F10.3</p></td><td><p>通知提醒</p></td><td><p>作为系统，我要把关键节点通知到人。</p></td><td><p>站内待办 + 站内消息；P1 预留短信 / 模板消息通道；模板可配置。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F10.4</p></td><td><p>会议管理</p></td><td><p>作为团队，我要管理会议。</p></td><td><p>会议邀约、参会确认、纪要归档（与 F4.5 共用会议对象）。</p></td><td><p>P1</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M11 数据看板与统计（P1 / P2）</h2>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F11.1</p></td><td><p>机构看板</p></td><td><p>作为机构管理员，我要看本机构概况。</p></td><td><p>在册儿童数、本周训练人次、出勤率、评估完成率、IEP / IRP 覆盖率、目标达成率、报告签发数。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F11.2</p></td><td><p>教师工作量</p></td><td><p>作为机构管理员，我要看教师工作统计。</p></td><td><p>个案数、评估数、训练场次、报告数。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F11.3</p></td><td><p>区域看板</p></td><td><p>作为区域主管，我要看辖区汇总。</p></td><td><p>机构数、救助人数、服务进度、资金进度（汇总脱敏）；下钻到机构需授权。</p></td><td><p>P2</p></td></tr>
+<tr><td><p>F11.4</p></td><td><p>数据上报导出</p></td><td><p>作为区域主管，我要按模板导出。</p></td><td><p>Excel / CSV；字段映射可配置。</p></td><td><p>P2</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M12 配置中心（P0）</h2>
+
+<table>
+<colgroup><col width="42"/><col width="110"/><col width="270"/><col width="270"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>说明</p></th><th background-color="light-gray"><p>规则</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F12.1</p></td><td><p>维度与任务配置</p></td><td><p>9 维度、评估任务、表现项、关卡关联</p></td><td><p>版本化；被引用不可改</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F12.2</p></td><td><p>计分与阈值配置</p></td><td><p>权重、计分规则、阈值版本</p></td><td><p>带「待专业校准」提示；校准前不产生分级结论</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F12.3</p></td><td><p>模板配置</p></td><td><p>IEP / 报告 / 评估表 / 同意书范本</p></td><td><p>强制字段不可删</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F12.4</p></td><td><p>字典管理</p></td><td><p>障碍类别、安置方式、服务项目、评量方式、禁用词表</p></td><td><p>支持导入导出</p></td><td><p>P0</p></td></tr>
+<tr><td><p>F12.5</p></td><td><p>系统参数</p></td><td><p>训练时长上限、提醒天数、水印文本、留存期限</p></td><td><p>按机构可配，有上下限</p></td><td><p>P0</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">M13 AI 辅助（P1）</h2>
+<p>合规前提：符合 S32、S33；所有 AI 输出带标识、可关闭、可审计、须人工确认（R15）。</p>
+
+<table>
+<colgroup><col width="42"/><col width="92"/><col width="190"/><col width="330"/><col width="46"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>功能</p></th><th background-color="light-gray"><p>用户故事</p></th><th background-color="light-gray"><p>关键规则与系统行为</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>F13.1</p></td><td><p>AI 生成 IEP / IRP 草案建议</p></td><td><p>作为教师 / 治疗师，我要让 AI 根据评估结果给出目标与措施建议。</p></td><td><p>输入：评估结果摘要（脱敏）+ 目标库 → 输出建议目标与措施草稿；只能进入草稿，必须人工编辑并走审核流程；不得自动生效。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F13.2</p></td><td><p>AI 报告解读 / 训练建议</p></td><td><p>作为教师 / 治疗师，我要 AI 帮我起草建议段。</p></td><td><p>输出带「AI 生成，仅供专业人员参考」标识；可编辑、可弃用。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F13.3</p></td><td><p>政策知识库问答</p></td><td><p>作为机构管理者，我要查政策和标准。</p></td><td><p>基于收录的政策 / 标准知识库检索；回答带条款与出处链接；无依据不编造。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F13.4</p></td><td><p>AI 使用留痕</p></td><td><p>作为系统管理员，我要能审计 AI 使用。</p></td><td><p>记录用户、输入摘要（脱敏）、输出、模型版本、时间、是否被采纳。</p></td><td><p>P1</p></td></tr>
+<tr><td><p>F13.5</p></td><td><p>内容标识与总开关</p></td><td><p>作为机构管理员，我要能关闭 AI 功能。</p></td><td><p>所有 AI 生成内容在界面与导出中带标识；机构级开关；关闭后相关入口隐藏。</p></td><td><p>P1</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">功能优先级汇总</h2>
+
+<table>
+<colgroup><col width="60"/><col width="300"/><col width="390"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>优先级</p></th><th background-color="light-gray"><p>范围</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>P0</p></td><td><p>M1、M2（F2.1–F2.6）、M3、M4、M5（F5.1–F5.3）、M6、M7（F7.1–F7.3）、M8（F8.1–F8.4）、M12</p></td><td><p>v1.0 试点上线必须；构成「评估 → IEP / IRP → 训练 → 阶段评量 → 报告 → 档案」最小闭环</p></td></tr>
+<tr><td><p>P1</p></td><td><p>M9、M10、M13；F1.6 双因素、F2.3、F2.7、F3.10、F5.4、F6.7、F7.4、F8.5、F11.1–F11.2</p></td><td><p>v1.1 合规增强版；救助台账、家校协同、AI 辅助、等保测评</p></td></tr>
+<tr><td><p>P2</p></td><td><p>F9.6、F11.3–F11.4、F3.10</p></td><td><p>区域推广版；区域看板、数据上报、平台对接</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">关键业务规则与异常处理</h1>
+<p>规则清单见 4.4 节（R01–R16）。本章只列异常场景的系统响应与恢复路径。</p>
+
+<table>
+<colgroup><col width="130"/><col width="230"/><col width="220"/><col width="190"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>场景</p></th><th background-color="light-gray"><p>系统响应</p></th><th background-color="light-gray"><p>用户看到什么</p></th><th background-color="light-gray"><p>恢复路径</p></th></tr></thead>
+<tbody>
+<tr><td><p>未签 / 同意过期 / 已撤回</p></td><td><p>拦截评估、训练入口，不生成数据</p></td><td><p>「请先完成监护人知情同意」+ 跳转按钮</p></td><td><p>补签 / 续签后恢复</p></td></tr>
+<tr><td><p>越权访问</p></td><td><p>拒绝并记审计日志</p></td><td><p>「无权限访问该儿童档案」</p></td><td><p>向机构管理员申请授权</p></td></tr>
+<tr><td><p>评估中途退出 / 断网</p></td><td><p>保存草稿进度（24 小时）</p></td><td><p>「继续未完成评估」提示</p></td><td><p>24 小时内续做；超期作废并提示重评</p></td></tr>
+<tr><td><p>两人同时编辑同一计划</p></td><td><p>乐观锁（版本号）拒绝后提交</p></td><td><p>「已被他人修改，请刷新对比」</p></td><td><p>刷新后合并或放弃修改</p></td></tr>
+<tr><td><p>已生效计划需修改</p></td><td><p>不开放编辑入口，引导「发起修订」</p></td><td><p>修订原因必填表单</p></td><td><p>生成新版本走审核 / 签字</p></td></tr>
+<tr><td><p>已签发报告需更正</p></td><td><p>不允许直接改；作废当前版本并生成更正版</p></td><td><p>「更正说明」输入框</p></td><td><p>新版本号 + 更正说明 → 重新签发</p></td></tr>
+<tr><td><p>离线训练补传重复</p></td><td><p>按 session_id 幂等去重</p></td><td><p>「已同步，重复记录已忽略」</p></td><td><p>自动完成</p></td></tr>
+<tr><td><p>模拟数据进入生产</p></td><td><p>写入校验拦截并记日志</p></td><td><p>「演示数据不可写入正式档案」</p></td><td><p>改用真实数据重新录入</p></td></tr>
+<tr><td><p>跨机构转介</p></td><td><p>生成限时只读授权，到期自动回收</p></td><td><p>页面显示授权剩余天数</p></td><td><p>需要延长由原机构重新授权</p></td></tr>
+<tr><td><p>儿童档案重复建档</p></td><td><p>查重提示；管理员可合并（留痕）</p></td><td><p>「发现相似档案，是否查看？」</p></td><td><p>管理员合并为一条主档</p></td></tr>
+<tr><td><p>训练中儿童不适</p></td><td><p>一键中止并记录原因</p></td><td><p>事后事件记录与跟进提醒</p></td><td><p>教师填写事件记录并通知监护人</p></td></tr>
+<tr><td><p>账号离职 / 调岗</p></td><td><p>停用账号，权限即时失效</p></td><td><p>待办提示移交主责人</p></td><td><p>管理员重新分配负责人</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">数据模型（v1.0）</h1>
+
+<h2 seq="auto">实体与关键字段</h2>
+
+<table>
+<colgroup><col width="110"/><col width="440"/><col width="190"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>实体</p></th><th background-color="light-gray"><p>关键字段</p></th><th background-color="light-gray"><p>约束 / 说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>Organization</p></td><td><p>org_id、name、org_type、unified_credit_code、address、contact、point_level、agreement_no、agreement_start、agreement_end、status</p></td><td><p>机构隔离；定点协议到期提醒</p></td></tr>
+<tr><td><p>Department</p></td><td><p>dept_id、org_id、parent_dept_id、name、dept_type（校区 / 部门 / 科室 / 班级 / 资源教室 / 训练室）、status</p></td><td><p>树形结构；被引用不可删</p></td></tr>
+<tr><td><p>User / Role</p></td><td><p>user_id、org_id、dept_id、name、phone、role_ids、status；role_id、permissions</p></td><td><p>一人多角色；RBAC + 数据范围</p></td></tr>
+<tr><td><p>Child</p></td><td><p>child_id、org_id、dept_id、child_no、name、gender、birth_date、disability_tags、disability_cert_no（加密）、diagnosis_ref_no（加密）、class_id、main_teacher_id、main_therapist_id、assistance_flag、status、consent_status、data_source、archived_at</p></td><td><p>一童一档；敏感字段加密；脱敏显示</p></td></tr>
+<tr><td><p>ConsentRecord</p></td><td><p>consent_id、child_id、consent_type（采集训练 / 影像眼动 / 对外共享）、template_version、scope、signer_name、relation、signed_at、valid_until、status（有效 / 撤回 / 过期）、withdrawal_at、withdrawal_reason、attachment_ref</p></td><td><p>分项单独同意；可撤回；版本留档</p></td></tr>
+<tr><td><p>Assessment</p></td><td><p>assessment_id、child_id、type（baseline / stage / reassessment）、cycle、status、started_at、finished_at、assessor_id、reviewer_id、reviewed_at、threshold_version、overall_note、data_source</p></td><td><p>复核后锁定；版本化</p></td></tr>
+<tr><td><p>AssessmentTask / PerformanceItem</p></td><td><p>task_id、assessment_id、dimension_code、level、completion（独立 / 提示 / 未完成）、prompt_level、reaction_time_ms、rounds、note</p></td><td><p>自动采集与观察分开存</p></td></tr>
+<tr><td><p>IepPlan</p></td><td><p>plan_id、child_id、plan_type（IEP / IRP / 送教上门）、period_start、period_end、version、status、source_assessment_ids、summary_needs、strengths、parent_opinion、created_by、reviewed_by、signed_at、parent_signed_at、revision_reason、prev_version_id</p></td><td><p>版本化；同类型同期唯一执行版</p></td></tr>
+<tr><td><p>IepGoal</p></td><td><p>goal_id、plan_id、goal_type（long / short）、dimension_code、description、baseline_value、target_value、measure_method、measure_freq、owner_id、start_date、end_date、status、progress</p></td><td><p>量化字段必填</p></td></tr>
+<tr><td><p>IepService</p></td><td><p>service_id、plan_id、service_type（康复训练 / 资源教室 / 课堂调整 / 辅助技术 / 心理健康 / 家庭指导）、freq_per_week、minutes_per_session、implementer_id、location、start_date、end_date</p></td><td><p>服务与支持措施</p></td></tr>
+<tr><td><p>TeamMeeting</p></td><td><p>meeting_id、child_id、plan_id、time、location、attendees、summary、decisions、attachment_ref</p></td><td><p>绑定计划版本</p></td></tr>
+<tr><td><p>TrainingSession</p></td><td><p>session_id、child_id、goal_id、level_id、plan_item_id、started_at、ended_at、duration_sec、status（完成 / 中止）、abort_reason、device_type、data_source、operator_id、offline_flag、synced_at</p></td><td><p>session_id 幂等；不可无痕改</p></td></tr>
+<tr><td><p>ObservationRecord</p></td><td><p>obs_id、child_id、session_id（可空）、author_id、author_role、scene、tags、content、observed_at</p></td><td><p>来源标注「专业观察」</p></td></tr>
+<tr><td><p>Report</p></td><td><p>report_id、child_id、report_type（assessment / stage / term / closure）、period_start、period_end、baseline_assessment_id、current_assessment_id、plan_id、plan_version、snapshot_json、suggestions、compliance_statement、data_source、status（草稿 / 待审核 / 已签发 / 已作废）、signed_by、signed_at、export_ref</p></td><td><p>签发即快照；更正走新版本</p></td></tr>
+<tr><td><p>Referral</p></td><td><p>referral_id、child_id、direction（in / out）、from_org_id、to_org_id、reason、materials、status、created_by、created_at</p></td><td><p>跨机构授权来源</p></td></tr>
+<tr><td><p>AssistanceRecord（P1）</p></td><td><p>ar_id、child_id、apply_no、qualification_status、rescue_type、cycle_start、cycle_end、agreement_no、agreement_end、status</p></td><td><p>山东口径字段可配置</p></td></tr>
+<tr><td><p>ServiceLog（P1）</p></td><td><p>log_id、ar_id、child_id、service_date、service_item_code、duration_min、implementer_id、guardian_sign_ref、settlement_month</p></td><td><p>与目录编码对应</p></td></tr>
+<tr><td><p>AuditLog</p></td><td><p>log_id、actor_id、org_id、action、object_type、object_id、before_digest、after_digest、ip、at</p></td><td><p>只写不可改；≥6 个月</p></td></tr>
+<tr><td><p>AiGenerationLog（P1）</p></td><td><p>ai_log_id、user_id、child_id、input_digest、output_ref、model、at、human_edited、accepted</p></td><td><p>脱敏存储</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">数据规则</h2>
+<ol>
+<li><b>快照：</b>报告签发时写入 snapshot_json，之后任何源数据变化不影响快照。</li>
+<li><b>版本：</b>IEP / IRP、评估阈值、模板、字典均版本化；旧版本永久保留、可对比。</li>
+<li><b>来源：</b>评估、训练、报告数据均带 data_source；生产环境 data_source = demo 的写入一律拒绝。</li>
+<li><b>加密与脱敏：</b>证件号、诊断证明编号、监护人联系方式加密存储；列表默认脱敏，查看敏感字段写审计日志。</li>
+<li><b>隔离：</b>机构级多租户隔离；演示数据集物理隔离。</li>
+<li><b>软删除：</b>核心对象仅作废不物理删除；作废需原因与权限。</li>
+<li><b>留存：</b>按机构档案制度与主管部门要求配置；到期提醒复核，超期删除或匿名化。</li>
+<li><b>审计：</b>所有关键写操作记录 before / after 摘要；日志只写不可改。</li>
+</ol>
+
+<h1 seq="auto">页面与交互</h1>
+
+<h2 seq="auto">页面清单</h2>
+
+<table>
+<colgroup><col width="64"/><col width="170"/><col width="280"/><col width="150"/><col width="40"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>页面</p></th><th background-color="light-gray"><p>主要功能</p></th><th background-color="light-gray"><p>主要角色</p></th><th background-color="light-gray"><p>优先级</p></th></tr></thead>
+<tbody>
+<tr><td><p>P-L01</p></td><td><p>登录 / 机构选择</p></td><td><p>账号登录、机构切换、找回密码</p></td><td><p>全部</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-W01</p></td><td><p>角色工作台</p></td><td><p>待办（待复核评估、待审议计划、待签字、到期提醒、超期评量）、快捷入口、合规提醒</p></td><td><p>教师、治疗师、医师、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-C01</p></td><td><p>儿童列表</p></td><td><p>搜索、筛选（状态 / 班级 / 主责）、脱敏列表、新建儿童</p></td><td><p>教师、治疗师、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-C02</p></td><td><p>儿童档案详情</p></td><td><p>Tab：概览 / 同意 / 评估 / 计划 / 训练 / 报告 / 档案包；状态与操作</p></td><td><p>教师、治疗师、医师、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-C03</p></td><td><p>知情同意管理</p></td><td><p>同意书模板、签署、分项勾选、撤回、续签、附件</p></td><td><p>管理员、监护人</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-C04</p></td><td><p>转介与安置</p></td><td><p>转介单、安置方式、跨机构授权</p></td><td><p>教师、治疗师、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-A01</p></td><td><p>评估列表</p></td><td><p>按儿童 / 状态 / 类型筛选；发起评估</p></td><td><p>治疗师、教师</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-A02</p></td><td><p>评估执行</p></td><td><p>治疗师端任务控制 + 儿童端互动界面；观察记录；暂存退出</p></td><td><p>治疗师、教师</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-A03</p></td><td><p>评估报告</p></td><td><p>雷达图、维度得分、观察、来源标识、复核、导出</p></td><td><p>治疗师、医师</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-A04</p></td><td><p>复评对比</p></td><td><p>两次评估叠加雷达 + 差值表</p></td><td><p>治疗师、教师</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-I01</p></td><td><p>计划列表</p></td><td><p>按儿童 / 类型 / 状态 / 周期筛选；新建计划</p></td><td><p>教师、治疗师、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-I02</p></td><td><p>IEP / IRP 编辑器</p></td><td><p>三栏：评估摘要｜目标与服务｜完整性校验；版本对比入口</p></td><td><p>教师、治疗师</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-I03</p></td><td><p>团队会议</p></td><td><p>会议登记、参会人、纪要、决议</p></td><td><p>团队、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-I04</p></td><td><p>阶段评量</p></td><td><p>逐条目标评分、依据、调整建议、达成率参考、复核</p></td><td><p>教师、治疗师、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-I05</p></td><td><p>版本对比</p></td><td><p>新旧版本差异（新增 / 修改 / 删除）</p></td><td><p>教师、治疗师、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-I06</p></td><td><p>结案报告</p></td><td><p>达成汇总、服务统计、转衔建议</p></td><td><p>团队、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-T01</p></td><td><p>关卡库</p></td><td><p>关卡列表、维度 / 难度 / 状态、素材版本</p></td><td><p>产品管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-T02</p></td><td><p>训练计划</p></td><td><p>目标 → 计划项（周次数 / 时长 / 实施人 / 场所）</p></td><td><p>教师、治疗师</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-T03</p></td><td><p>排课与考勤</p></td><td><p>周视图排课、签到、请假补排</p></td><td><p>教师、治疗师</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-T04</p></td><td><p>训练执行（儿童端）</p></td><td><p>全屏训练、正向反馈、成人陪同提示、治疗师控制条</p></td><td><p>治疗师、教师、儿童</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-T05</p></td><td><p>训练记录</p></td><td><p>场次列表与详情、观察记录、周 / 月汇总</p></td><td><p>教师、治疗师</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-R01</p></td><td><p>报告列表 / 详情</p></td><td><p>报告列表、审核、签发、快照查看、家长版</p></td><td><p>教师、治疗师、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-R02</p></td><td><p>报告导出预览</p></td><td><p>水印预览、PDF 导出、导出审计</p></td><td><p>教师、治疗师、管理员</p></td><td><p>P0</p></td></tr>
+<tr><td><p>P-S01–S03</p></td><td><p>救助台账（对象 / 服务记录 / 结算）</p></td><td><p>救助登记、服务登记、月度结算、完整性检查</p></td><td><p>机构管理员、治疗师</p></td><td><p>P1</p></td></tr>
+<tr><td><p>P-D01–D02</p></td><td><p>机构 / 区域看板</p></td><td><p>核心指标卡片与趋势</p></td><td><p>机构管理员、区域主管</p></td><td><p>P1 / P2</p></td></tr>
+<tr><td><p>P-G01–G05</p></td><td><p>配置中心</p></td><td><p>维度任务、模板、字典、角色权限、审计日志</p></td><td><p>管理员、系统管理员</p></td><td><p>P0</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">关键页面交互说明</h2>
+<ul>
+<li><b>P-I02 IEP / IRP 编辑器：</b>三栏布局。左栏「评估摘要」只读（显示引用评估版本与来源 ID，可点击查看原报告）；中栏「目标与服务」：长期目标 → 短期目标卡片（目标描述、基线 / 目标值、测量方式、评量频次、责任人、起止日期、状态）→ 服务与支持措施（类型、频次、时长、实施人、场所）；右栏「完整性校验」：有效评估引用、短期目标量化完整、团队会议记录、监护人是否参加、禁用词检查、模板必填项。底部操作：保存草稿 / 提交审核 / 预览导出；仅草稿可编辑。</li>
+<li><b>P-A02 评估执行：</b>治疗师端（任务列表、指导语、完成等级、提示等级、反应时、观察记录、暂存退出）+ 儿童端（大按钮、语音提示、低刺激配色、无倒计时）。退出保存进度 24 小时。</li>
+<li><b>P-T04 训练执行：</b>儿童端全屏、正向反馈；顶部「需成人陪同」提示；治疗师控制条（暂停 / 结束 / 中止）；到时自动提示结束。</li>
+<li><b>P-W01 角色工作台：</b>按角色的待办卡片（待复核评估、待审议计划、待签字、到期提醒、超期评量、待签发报告）+ 快捷入口 + 合规提醒（如「有 2 名儿童同意书将在 30 天内到期」）。</li>
+<li><b>P-C02 儿童档案详情：</b>顶部固定显示状态、主责人、同意状态；Tab 顺序：概览 → 同意 → 评估 → 计划 → 训练 → 报告 → 档案包；关键操作按钮按状态与权限显示或禁用（禁用时悬停提示原因）。</li>
+</ul>
+
+<h1 seq="auto">非功能、合规与安全需求</h1>
+
+<h2 seq="auto">性能与可用性（试点目标，非承诺）</h2>
+<ul>
+<li>页面首屏 P95 ≤ 2 秒；列表加载 P95 ≤ 3 秒（1 万条数据内）；评估 / 训练交互响应 ≤ 300 毫秒；报告生成 ≤ 10 秒；导出 ≤ 30 秒。</li>
+<li>试点容量目标：3–5 家机构、500 名在训儿童；单机构 200 并发。</li>
+<li>可用性 ≥ 99.5%（试点）；数据备份 RPO ≤ 24 小时，RTO ≤ 4 小时。</li>
+</ul>
+
+<h2 seq="auto">安全</h2>
+<ul>
+<li>等级保护：试点期按二级建设，区域推广按三级规划；上线前完成定级备案与测评（GB/T 22239-2019，S38）。</li>
+<li>传输 TLS 1.2 及以上；密码加盐哈希；敏感字段加密存储（AES-256），密钥独立管理。</li>
+<li>登录失败 5 次锁定 15 分钟；会话超时 30 分钟；最小权限；审计日志保留 ≥ 6 个月且不可修改。</li>
+<li>上线前完成渗透测试与漏洞修复；每年至少 1 次等保测评与备份恢复演练。</li>
+</ul>
+
+<h2 seq="auto">隐私与未成年人保护</h2>
+<ul>
+<li>监护人单独同意（分项、默认不勾选、可撤回）；发布《儿童个人信息处理规则》并随同意书展示（S28 第三十一条）。</li>
+<li>字段分级：最小必需 / 业务扩展 / 敏感；采集清单上线前评审；敏感字段加密、脱敏、按需授权。</li>
+<li>14 周岁以下儿童信息不出现在任何公开页面；不采集生物识别信息，眼动等需单独同意且默认不落盘。</li>
+<li>儿童端无广告、无外链、无排名、无社交（S29）。</li>
+<li>对外共享（转介机构、残联 / 教育局）须在同意范围内，最小字段、去标识化、记录接收方与用途。</li>
+<li>上线前完成个人信息保护影响评估（PIA）并留档。</li>
+</ul>
+
+<h2 seq="auto">无障碍与易用性</h2>
+<ul>
+<li>儿童端：按钮 ≥ 64px、语音提示、低刺激配色、字体与对比度可调；无倒计时、无惩罚、无排名。</li>
+<li>教师 / 治疗师端：批量操作、模板、自动汇总、键盘可操作；首次使用 30 秒引导与操作卡片。</li>
+<li>无障碍：正文对比度 ≥ 4.5:1，焦点可见；屏幕朗读支持（P1）。</li>
+</ul>
+
+<h2 seq="auto">兼容性</h2>
+<ul>
+<li>Web：Chrome 100+、Edge 100+；平板：Android 10+、iPadOS 15+（Safari）。</li>
+<li>分辨率：最低 1024×768，推荐 1280×800 及以上。</li>
+<li>训练端支持离线与弱网重试；眼动版 / VR 走设备适配层（P1）。</li>
+</ul>
+
+<h2 seq="auto">数据留存与销毁</h2>
+<ul>
+<li>试点默认：在训期间 + 服务结束后不少于 3 年（初始参数，按机构档案制度与主管部门要求配置）。</li>
+<li>到期前 30 天提醒复核；超期删除或匿名化，删除需审批并留痕。</li>
+<li>撤回同意后：停止新增采集；已有数据依档案管理要求保留至期限届满。</li>
+<li>备份数据与生产数据同一生命周期管理。</li>
+</ul>
+
+<h1 seq="auto">指标体系</h1>
+
+<table>
+<colgroup><col width="150"/><col width="260"/><col width="110"/><col width="180"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>指标</p></th><th background-color="light-gray"><p>口径</p></th><th background-color="light-gray"><p>初始目标</p></th><th background-color="light-gray"><p>采集方式</p></th></tr></thead>
+<tbody>
+<tr><td><p>有效知情同意率</p></td><td><p>有有效同意记录的儿童 / 在册儿童</p></td><td><p>100%</p></td><td><p>系统自动统计</p></td></tr>
+<tr><td><p>档案完整率</p></td><td><p>通过完整性检查的儿童 / 在训儿童</p></td><td><p>≥95%</p></td><td><p>系统自动统计</p></td></tr>
+<tr><td><p>基线评估完成率</p></td><td><p>有已完成基线评估的儿童 / 应评儿童</p></td><td><p>≥95%</p></td><td><p>系统自动统计</p></td></tr>
+<tr><td><p>IEP / IRP 覆盖率</p></td><td><p>有生效计划的在训儿童 / 在训儿童</p></td><td><p>试点期 100%</p></td><td><p>系统自动统计</p></td></tr>
+<tr><td><p>阶段评量按期率</p></td><td><p>按期完成评量的目标数 / 到期目标数</p></td><td><p>≥90%</p></td><td><p>系统自动统计</p></td></tr>
+<tr><td><p>阶段报告签发率</p></td><td><p>已签发报告数 / 到期应出报告数</p></td><td><p>≥90%</p></td><td><p>系统自动统计</p></td></tr>
+<tr><td><p>家长签字率</p></td><td><p>已签字的计划 / 应签字计划</p></td><td><p>100%</p></td><td><p>系统自动统计</p></td></tr>
+<tr><td><p>数据来源标识覆盖率</p></td><td><p>带来源标识的记录 / 全部记录</p></td><td><p>100%</p></td><td><p>系统自动统计</p></td></tr>
+<tr><td><p>合规事件数</p></td><td><p>无同意采集、诊断性表述、模拟数据混入正式档案的事件数</p></td><td><p>0</p></td><td><p>审计日志 + 抽查</p></td></tr>
+<tr><td><p>教师周活跃率</p></td><td><p>本周有操作记录的教师 / 在岗教师</p></td><td><p>作为观察指标（不设硬指标）</p></td><td><p>系统自动统计</p></td></tr>
+<tr><td><p>系统可用性</p></td><td><p>月度可用时长 / 应服务时长</p></td><td><p>≥99.5%</p></td><td><p>监控平台</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">分期路线图</h1>
+
+<table>
+<colgroup><col width="90"/><col width="110"/><col width="120"/><col width="330"/><col width="170"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>版本</p></th><th background-color="light-gray"><p>时间（建议）</p></th><th background-color="light-gray"><p>目标</p></th><th background-color="light-gray"><p>范围</p></th><th background-color="light-gray"><p>准入 / 退出条件</p></th></tr></thead>
+<tbody>
+<tr><td><p>v1.0 试点版</p></td><td><p>2026-12 至 2027-03</p></td><td><p>跑通 P0 全闭环</p></td><td><p>M1–M8（P0）、M12；3–5 家试点机构（建议：1 所特教学校 + 2 家定点康复机构 + 1 家康复医院或康复医疗中心）</p></td><td><p>准入：试点协议 + 同意书范本 + PIA；退出：≥10 名儿童完成 1 个周期闭环，合规抽查通过</p></td></tr>
+<tr><td><p>v1.1 合规增强版</p></td><td><p>2027-04 至 2027-09</p></td><td><p>救助台账 + 家校 + AI</p></td><td><p>M9、M10、M13、P1 功能；等保二级测评；PIA 更新</p></td><td><p>准入：试点反馈 + 山东定点评审细则出台；退出：救助台账通过试点机构月度结算核对</p></td></tr>
+<tr><td><p>v2.0 区域推广版</p></td><td><p>2027-10 起</p></td><td><p>区域监管与数据上报</p></td><td><p>M11（P2）、F9.6、F3.10；与残联 / 教育局平台对接</p></td><td><p>准入：区域主管部门数据接口规范明确</p></td></tr>
+</tbody>
+</table>
+
+<p><b>调整触发器：</b>① 试点合同要求对接残联平台 → 提前接口项；② 医疗器械属性界定有明确意见 → 调整功能边界与宣传；③ 山东定点评审细则 / 细化目录出台 → 同步 M9 字段与字典；④ 家长端需求集中 → 提前 M10。</p>
+
+<h1 seq="auto">验收标准（关键场景）</h1>
+<p>格式：给定（前置）— 当（动作）— 则（可观察结果）。</p>
+
+<table>
+<colgroup><col width="52"/><col width="560"/><col width="100"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>场景</p></th><th background-color="light-gray"><p>覆盖</p></th></tr></thead>
+<tbody>
+<tr><td><p>AC-01</p></td><td><p>给定儿童处于「待同意」，当教师尝试发起评估或训练，则系统拒绝并提示先完成知情同意，不生成任何评估 / 训练数据。</p></td><td><p>R01、F2.2</p></td></tr>
+<tr><td><p>AC-02</p></td><td><p>给定儿童已签同意且已有训练记录，当监护人撤回同意，则系统立即禁止新增评估与训练，既有记录保留可查，撤回时间与原因留痕。</p></td><td><p>R01、F2.2</p></td></tr>
+<tr><td><p>AC-03</p></td><td><p>给定监护人只勾选「评估与训练数据」未勾选「影像 / 眼动」，当教师尝试开启眼动采集，则被拒绝并提示需单独同意。</p></td><td><p>R02、F6.7</p></td></tr>
+<tr><td><p>AC-04</p></td><td><p>给定评估为「待复核」，当教师尝试在 IEP 中引用该评估，则该评估不可选，提示先完成复核。</p></td><td><p>R03、F3.6、F4.3</p></td></tr>
+<tr><td><p>AC-05</p></td><td><p>给定评估进行中退出或断网，当再次进入，则恢复到未完成任务且此前记录保留（24 小时内有效）。</p></td><td><p>F3.3</p></td></tr>
+<tr><td><p>AC-06</p></td><td><p>给定草稿 IEP，当提交审核 → 审核通过 → 监护人签字 → 签发，则状态为「已生效」，记录版本 v1 与签署人，编辑入口关闭。</p></td><td><p>F4.6、R05</p></td></tr>
+<tr><td><p>AC-07</p></td><td><p>给定已生效 IEP，当教师发起修订并提交新版本，则生成 v2 草稿且 v1 仍可查看；v2 生效后 v1 标记「已修订」并可对比差异。</p></td><td><p>F4.7、R06</p></td></tr>
+<tr><td><p>AC-08</p></td><td><p>给定短期目标缺「目标值」，当提交审核，则被拦截并定位到缺失字段。</p></td><td><p>R07、F4.4</p></td></tr>
+<tr><td><p>AC-09</p></td><td><p>给定计划周期到期，当教师打开阶段评量，则生成评量表，逐条打分后更新达成率参考值；完成后可一键带入修订。</p></td><td><p>F4.8</p></td></tr>
+<tr><td><p>AC-10</p></td><td><p>给定报告已签发，当后续评估或训练数据被修改，则已签发报告内容不变（快照），新数据只影响新报告。</p></td><td><p>R06、F8.2</p></td></tr>
+<tr><td><p>AC-11</p></td><td><p>给定生产环境，当写入带 demo 标记的数据，则系统拒绝并记日志；正式档案与报告不出现模拟数据。</p></td><td><p>R08</p></td></tr>
+<tr><td><p>AC-12</p></td><td><p>给定教师 A 不负责儿童 B，当 A 尝试访问 B 的档案，则拒绝访问、页面不显示数据，并写入审计日志。</p></td><td><p>R11、F1.4</p></td></tr>
+<tr><td><p>AC-13</p></td><td><p>给定跨机构授权为 7 天只读，当第 8 天访问，则授权失效并拒绝访问。</p></td><td><p>F1.4</p></td></tr>
+<tr><td><p>AC-14</p></td><td><p>给定离线完成的同一场次被上传两次，当联网补传，则按 session_id 去重，仅保留一条。</p></td><td><p>R14、F6.6</p></td></tr>
+<tr><td><p>AC-15</p></td><td><p>给定计划将在 14 天内到期，当进入工作台，则出现「待复评」提醒卡片并可直达该计划。</p></td><td><p>R16、F4.10</p></td></tr>
+<tr><td><p>AC-16</p></td><td><p>给定使用 AI 生成 IEP 建议，当内容展示或导出，则带「AI 生成，仅供专业人员参考」标识；未经人工确认不能保存为正式目标。</p></td><td><p>R15、F13.1</p></td></tr>
+<tr><td><p>AC-17</p></td><td><p>给定管理员在审计页按「导出」筛选，则显示操作人、时间、对象与结果，且该查询本身也记入日志。</p></td><td><p>R12、F1.5</p></td></tr>
+<tr><td><p>AC-18</p></td><td><p>给定儿童已结案归档，当访问该档案，则全档只读、编辑入口隐藏，档案包导出可用。</p></td><td><p>F2.5</p></td></tr>
+<tr><td><p>AC-19</p></td><td><p>给定监护人登录家长端，当尝试访问其他儿童，则被拒绝，仅可查看本人子女信息。</p></td><td><p>F10.2、3.3</p></td></tr>
+<tr><td><p>AC-20</p></td><td><p>给定训练进行中儿童不适，当点击「中止」，则场次立即结束并记录中止原因、已发生时长；不计入完成时长。</p></td><td><p>F6.5、F7.1</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">风险、依赖与待确认事项</h1>
+
+<h2 seq="auto">风险与应对</h2>
+
+<table>
+<colgroup><col width="170"/><col width="150"/><col width="380"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>风险</p></th><th background-color="light-gray"><p>影响</p></th><th background-color="light-gray"><p>应对</p></th></tr></thead>
+<tbody>
+<tr><td><p>山东定点机构评审细则尚未公开</p></td><td><p>M9 字段与流程可能要调</p></td><td><p>字段可配置；先按 S22 / S27 通用要求设计；持续跟踪省残联发文</p></td></tr>
+<tr><td><p>医疗器械属性不确定</p></td><td><p>评估 / 建议功能可能越界</p></td><td><p>v1.0 不做诊断与分级；启动分类界定咨询；宣传材料法务审核</p></td></tr>
+<tr><td><p>专业量表授权与常模缺失</p></td><td><p>评估工具权威性不足</p></td><td><p>v1.0 只用 9 维度自有框架并声明非诊断；P2 再谈授权量表</p></td></tr>
+<tr><td><p>教师 / 治疗师使用负担</p></td><td><p>录入率低、数据不完整</p></td><td><p>评估数据自动带入、模板、批量操作、30 分钟上手培训、工作台待办</p></td></tr>
+<tr><td><p>数据对接接口未定</p></td><td><p>M11 / M9 上报无法直连</p></td><td><p>P2 处理；先做模板导出</p></td></tr>
+<tr><td><p>眼动设备与生物特征合规</p></td><td><p>隐私风险高</p></td><td><p>默认不启用、不落盘；单独同意；本地处理</p></td></tr>
+<tr><td><p>历史档案迁移</p></td><td><p>老档案难补录</p></td><td><p>提供导入模板 + 人工核对；导入数据标注来源</p></td></tr>
+<tr><td><p>试点机构招募与文书审批</p></td><td><p>试点启动延迟</p></td><td><p>提前准备试点协议、同意书范本、PIA 模板</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">待确认事项</h2>
+
+<table>
+<colgroup><col width="48"/><col width="210"/><col width="130"/><col width="230"/><col width="100"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>待确认事项</p></th><th background-color="light-gray"><p>影响</p></th><th background-color="light-gray"><p>默认方案（确认前）</p></th><th background-color="light-gray"><p>责任方</p></th></tr></thead>
+<tbody>
+<tr><td><p>C01</p></td><td><p>机构是否接受全量电子档案，或仍需纸质签字</p></td><td><p>M2、M4</p></td><td><p>支持纸质签字扫描上传</p></td><td><p>试点机构</p></td></tr>
+<tr><td><p>C02</p></td><td><p>试点机构名单与数量</p></td><td><p>全局</p></td><td><p>1 所特教学校 + 2 家定点机构 + 1 家康复医院</p></td><td><p>项目负责人</p></td></tr>
+<tr><td><p>C03</p></td><td><p>单次训练时长上限</p></td><td><p>M6</p></td><td><p>15 分钟（可配置，最高 30）</p></td><td><p>试点机构</p></td></tr>
+<tr><td><p>C04</p></td><td><p>数据留存期限</p></td><td><p>数据规则</p></td><td><p>在训期 + 服务结束后 3 年</p></td><td><p>机构 / 法务</p></td></tr>
+<tr><td><p>C05</p></td><td><p>山东定点机构评审细则</p></td><td><p>M9</p></td><td><p>按通用字段 + 可配置</p></td><td><p>省 / 市残联</p></td></tr>
+<tr><td><p>C06</p></td><td><p>是否要求与残联 / 教育局平台直连</p></td><td><p>M11、M9</p></td><td><p>先导出模板</p></td><td><p>试点主管部门</p></td></tr>
+<tr><td><p>C07</p></td><td><p>医疗器械属性界定</p></td><td><p>全局</p></td><td><p>按非诊断、非医疗器械定位</p></td><td><p>法务 / 监管咨询</p></td></tr>
+<tr><td><p>C08</p></td><td><p>眼动版是否纳入试点</p></td><td><p>M6</p></td><td><p>暂不纳入（P1）</p></td><td><p>产品</p></td></tr>
+<tr><td><p>C09</p></td><td><p>家长端是否首批上线</p></td><td><p>M10</p></td><td><p>暂不（P1），先纸质签字</p></td><td><p>试点机构</p></td></tr>
+<tr><td><p>C10</p></td><td><p>山东省细化版服务项目目录</p></td><td><p>M9</p></td><td><p>先用国家 2025 版目录</p></td><td><p>试点机构</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">附录 A：术语表</h1>
+
+<table>
+<colgroup><col width="140"/><col width="600"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>术语</p></th><th background-color="light-gray"><p>释义</p></th></tr></thead>
+<tbody>
+<tr><td><p>IEP / IRP</p></td><td><p>个别化教育计划 / 个别化康复计划。本文档中统一由「个别化计划」对象承载，以 plan_type 区分。</p></td></tr>
+<tr><td><p>基线评估 / 阶段评估 / 复评</p></td><td><p>进入服务时的首次评估 / 周期节点评估 / 周期外复查评估。</p></td></tr>
+<tr><td><p>阶段评量</p></td><td><p>对 IEP / IRP 短期目标达成情况进行人工确认的评量活动，产出阶段评量表。</p></td></tr>
+<tr><td><p>快照</p></td><td><p>报告签发时对源数据的只读副本，后续修改不影响快照。</p></td></tr>
+<tr><td><p>数据来源标识</p></td><td><p>真实采集（设备 / 系统采集）、专业观察（人工记录）、模拟数据（演示）三类标识。</p></td></tr>
+<tr><td><p>单独同意</p></td><td><p>就特定处理目的单独取得的明示同意，不得与其他同意捆绑、不得默认勾选。</p></td></tr>
+<tr><td><p>RBAC</p></td><td><p>基于角色的访问控制，结合机构 / 部门 / 个案三级数据范围。</p></td></tr>
+<tr><td><p>试点版</p></td><td><p>在 3–5 家机构小范围使用、用于验证业务闭环与合规性的版本。</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">附录 B：依据索引（S 编号）</h1>
+
+<table>
+<colgroup><col width="50"/><col width="420"/><col width="260"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>编号</p></th><th background-color="light-gray"><p>文件 / 标准</p></th><th background-color="light-gray"><p>本文档主要引用点</p></th></tr></thead>
+<tbody>
+<tr><td><p>S01</p></td><td><p>残疾预防和残疾人康复条例（国务院令第 675 号）</p></td><td><p>第十七条、第二十一条、第二十六条</p></td></tr>
+<tr><td><p>S02</p></td><td><p>残疾人教育条例（2017 修订）</p></td><td><p>第三十二条、第三十三条</p></td></tr>
+<tr><td><p>S03</p></td><td><p>中华人民共和国学前教育法</p></td><td><p>第十七条、第二十八条、第五十四条</p></td></tr>
+<tr><td><p>S08</p></td><td><p>特殊教育发展提升「十五五」行动计划（教基〔2026〕9号）</p></td><td><p>一人一案、数据共享、特殊教育智能体、AI + 特殊教育</p></td></tr>
+<tr><td><p>S10</p></td><td><p>特殊教育办学质量评价指南（教基〔2022〕4号）</p></td><td><p>5 方面 18 项关键指标</p></td></tr>
+<tr><td><p>S19</p></td><td><p>康复医疗中心基本标准（试行）（国卫医发〔2017〕51号）</p></td><td><p>信息管理系统、隐私与文书制度</p></td></tr>
+<tr><td><p>S22</p></td><td><p>残疾儿童康复救助定点服务机构协议管理实施办法（试行）（残联发〔2021〕49号）</p></td><td><p>定点机构协议与退出</p></td></tr>
+<tr><td><p>S23</p></td><td><p>残疾人基本康复服务目录（2025年版）（残联发〔2025〕2号）</p></td><td><p>服务项目字典</p></td></tr>
+<tr><td><p>S26</p></td><td><p>山东省特殊教育条例</p></td><td><p>第十四条、第二十四条、第四十二条、第四十三条、第五十二条</p></td></tr>
+<tr><td><p>S27</p></td><td><p>山东省残疾儿童康复救助办法（鲁政字〔2025〕188号）</p></td><td><p>第八、九、十、十一、十二、十八、十九条</p></td></tr>
+<tr><td><p>S28</p></td><td><p>中华人民共和国个人信息保护法</p></td><td><p>第二十八条、第二十九条、第三十一条</p></td></tr>
+<tr><td><p>S32–S33</p></td><td><p>生成式人工智能服务管理暂行办法；人工智能生成合成内容标识办法</p></td><td><p>AI 合规与内容标识</p></td></tr>
+<tr><td><p>S34–S35</p></td><td><p>医疗器械监督管理条例；医疗器械软件注册审查指导原则等</p></td><td><p>非诊断边界</p></td></tr>
+<tr><td><p>S37–S38</p></td><td><p>GB/T 39725-2020；GB/T 22239-2019</p></td><td><p>数据安全与等保</p></td></tr>
+<tr><td><p>S39</p></td><td><p>DB 3206/T 1097—2024 特需儿童康教融合服务规范</p></td><td><p>IEP 要素参考</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">附录 C：Demo v0.1 → v1.0 功能映射</h1>
+
+<table>
+<colgroup><col width="220"/><col width="160"/><col width="350"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>Demo v0.1 能力</p></th><th background-color="light-gray"><p>v1.0 归属</p></th><th background-color="light-gray"><p>变化说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>9 维度评估、雷达图、维度得分</p></td><td><p>M3（F3.1–F3.7）</p></td><td><p>增加复核、版本、来源标识、观察记录分开</p></td></tr>
+<tr><td><p>评估 → 训练 → 报告主线</p></td><td><p>M3 → M4 → M5 / M6 → M7 → M8</p></td><td><p>中间插入 IEP / IRP，训练须关联目标</p></td></tr>
+<tr><td><p>预置可演示关卡与难度体系</p></td><td><p>M6（F6.1–F6.8）</p></td><td><p>增加训练时长守护、离线模式、内容合规审查</p></td></tr>
+<tr><td><p>报告中心与前后测对比</p></td><td><p>M8（F8.1–F8.5）</p></td><td><p>增加审核签发、快照、水印、家长版</p></td></tr>
+<tr><td><p>儿童档案与列表</p></td><td><p>M2（F2.1–F2.6）</p></td><td><p>增加同意管理、转介安置、结案归档、档案包</p></td></tr>
+<tr><td><p>角色（演示儿童 / 教师·康复治疗师 / 观摩访客 / 系统管理员）</p></td><td><p>3.1 节 8 类角色</p></td><td><p>增加康复医师、区域主管、系统管理员；RBAC + 数据范围</p></td></tr>
+<tr><td><p>模拟数据兜底与「来源」标识</p></td><td><p>R08、数据规则</p></td><td><p>演示与生产物理隔离，生产环境拒收模拟数据</p></td></tr>
+<tr><td><p>演示辅助操作（随机生成、跳过）</p></td><td><p>仅演示环境保留</p></td><td><p>正式环境关闭</p></td></tr>
+</tbody>
+</table>
+
+<p>—— 文档完 ——</p>

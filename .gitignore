@@ -1,0 +1,22 @@
+# 依赖与构建产物
+node_modules/
+dist/
+.turbo/
+target/
+*.log
+
+# 缓存
+.stylelintcache
+.eslintcache
+*.tsbuildinfo
+
+# 本地工具与临时产物（项目 skill 随仓库提交）
+.qoder/*
+!.qoder/skills/
+.tmp-wf/
+.tmp-init/
+.tmp-shots/
+
+# 系统文件
+.DS_Store
+Thumbs.db

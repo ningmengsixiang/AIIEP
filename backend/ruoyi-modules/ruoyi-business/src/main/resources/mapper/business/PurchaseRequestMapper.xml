@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.dromara.business.mapper.PurchaseRequestMapper">
+
+    <resultMap type="PurchaseRequest" id="PurchaseRequestResult">
+        <id     property="id"                column="id"                  />
+        <result property="requestNo"         column="request_no"          />
+        <result property="title"             column="title"               />
+        <result property="category"          column="category"            />
+        <result property="amount"            column="amount"              />
+        <result property="supplier"          column="supplier"            />
+        <result property="reason"            column="reason"              />
+        <result property="applicantId"       column="applicant_id"        />
+        <result property="applicantName"     column="applicant_name"      />
+        <result property="deptName"          column="dept_name"           />
+        <result property="processInstanceId" column="process_instance_id" />
+        <result property="status"            column="status"              />
+        <result property="budgetOpinion"     column="budget_opinion"      />
+        <result property="budgetCheckBy"     column="budget_check_by"     />
+        <result property="budgetCheckTime"   column="budget_check_time"   />
+        <result property="tenantId"          column="tenant_id"           />
+        <result property="createBy"          column="create_by"           />
+        <result property="createTime"        column="create_time"         />
+        <result property="updateBy"          column="update_by"           />
+        <result property="updateTime"        column="update_time"         />
+        <result property="remark"            column="remark"              />
+    </resultMap>
+
+    <sql id="selectPurchaseRequestVo">
+        select id, request_no, title, category, amount, supplier, reason, applicant_id, applicant_name,
+               dept_name, process_instance_id, status, budget_opinion, budget_check_by, budget_check_time,
+               tenant_id, create_by, create_time, update_by, update_time, remark
+        from biz_purchase_request
+    </sql>
+
+    <select id="selectPurchaseRequestList" parameterType="PurchaseRequest" resultMap="PurchaseRequestResult">
+        <include refid="selectPurchaseRequestVo"/>
+        <where>
+            del_flag = '0'
+            <if test="requestNo != null and requestNo != ''">
+                AND request_no like concat('%', #{requestNo}, '%')
+            </if>
+            <if test="title != null and title != ''">
+                AND title like concat('%', #{title}, '%')
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="applicantName != null and applicantName != ''">
+                AND applicant_name like concat('%', #{applicantName}, '%')
+            </if>
+        </where>
+        order by create_time desc, id desc
+    </select>
+
+    <select id="selectPurchaseRequestById" parameterType="Long" resultMap="PurchaseRequestResult">
+        <include refid="selectPurchaseRequestVo"/>
+        where id = #{id} and del_flag = '0'
+    </select>
+
+    <select id="selectPurchaseRequestByRequestNo" parameterType="String" resultMap="PurchaseRequestResult">
+        <include refid="selectPurchaseRequestVo"/>
+        where request_no = #{requestNo} and del_flag = '0'
+    </select>
+
+    <select id="countToday" resultType="int">
+        select count(*) from biz_purchase_request where date(create_time) = curdate()
+    </select>
+
+    <insert id="insertPurchaseRequest" parameterType="PurchaseRequest" useGeneratedKeys="true" keyProperty="id">
+        insert into biz_purchase_request (
+            request_no, title, category, amount, supplier, reason, applicant_id, applicant_name,
+            dept_name, process_instance_id, status, create_by, create_time, remark
+        ) values (
+            #{requestNo}, #{title}, #{category}, #{amount}, #{supplier}, #{reason}, #{applicantId}, #{applicantName},
+            #{deptName}, #{processInstanceId}, #{status}, #{createBy}, sysdate(), #{remark}
+        )
+    </insert>
+
+    <update id="updatePurchaseRequest" parameterType="PurchaseRequest">
+        update biz_purchase_request
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="category != null">category = #{category},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="supplier != null">supplier = #{supplier},</if>
+            <if test="reason != null">reason = #{reason},</if>
+            <if test="processInstanceId != null">process_instance_id = #{processInstanceId},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            update_time = sysdate()
+        </set>
+        where id = #{id}
+    </update>
+
+    <update id="deletePurchaseRequestByIds">
+        update biz_purchase_request set del_flag = '2', update_time = sysdate()
+        where id in
+        <foreach collection="array" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <update id="updateStatusByProcessInstanceId">
+        update biz_purchase_request set status = #{status}, update_time = sysdate()
+        where process_instance_id = #{processInstanceId} and del_flag = '0'
+    </update>
+
+    <update id="updatePurchaseBudget">
+        update biz_purchase_request
+        set budget_opinion = #{opinion}, budget_check_by = #{checkBy}, budget_check_time = sysdate(),
+            update_by = #{checkBy}, update_time = sysdate()
+        where id = #{id} and del_flag = '0'
+    </update>
+
+</mapper>

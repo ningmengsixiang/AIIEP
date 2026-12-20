@@ -1,0 +1,1426 @@
+<title>儿童智能评估与游戏化康复系统 SDD 系统设计文档 v1.0</title>
+
+<callout emoji="🏗️" background-color="light-blue" border-color="blue">
+<p><b>本版一句话：</b>基于图灵软件工厂多租户版（turing-tenant-admin）派生的工程实现说明：32 张业务表、37 类字典、50 笔菜单、约 110 个接口、2 个前端 app、定时任务与部署运维，把 PRD v1.1 与 DDD v1.0 落到「照着建表、建类、建页面、建菜单就能跑」的粒度。</p>
+</callout>
+
+<h1 seq="auto">概述</h1>
+
+<h2 seq="auto">目的与范围</h2>
+<ul>
+<li><b>依据：</b>《PRD v1.1（多机构版）》《DDD 领域设计文档 v1.0》；图灵标准库 AGENTS.md、wiki/通用/{架构总览,业务开发指南,UI规范,依赖版本基线,开发环境}.md、wiki/标准项目/{多租户项目,派生项目,同步规则}.md、.qoder/skills/{fork-project,new-feature}.md。</li>
+<li><b>范围：</b>派生工程结构、数据库、菜单与套餐、后端接口、前端页面、儿童端、安全、部署、任务拆解。</li>
+<li><b>不在范围：</b>图灵底座已有能力的实现细节（租户管理、用户角色、菜单、字典、参数、OSS、登录、代码生成）；直接按其文档使用。</li>
+</ul>
+
+<h2 seq="auto">技术选型总表（以图灵《依赖版本基线》为准）</h2>
+<table>
+<colgroup><col width="130"/><col width="300"/><col width="220"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>层</p></th><th background-color="light-gray"><p>选型</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>后端框架</p></td><td><p>RuoYi-Vue-Plus 5.6.2：Java 17、Spring Boot 3.5.15、Spring 6.2.x、Sa-Token 1.45.0、MyBatis-Plus 3.5.16、dynamic-datasource 4.3.1、Redisson 3.52.0、lock4j 2.2.7</p></td><td><p>不新增框架级依赖</p></td></tr>
+<tr><td><p>任务 / 文档 / 导出</p></td><td><p>SnailJob 1.10.0、springdoc 2.8.17、fastexcel 1.3.0、MapStruct-Plus 1.5.0、hutool 5.8.43</p></td><td><p>定时扫描用 SnailJob；导出用 fastexcel / 已有 PDF 能力</p></td></tr>
+<tr><td><p>加密 / 租户</p></td><td><p>ruoyi-common-encrypt（@EncryptField）、ruoyi-common-tenant（TenantEntity、TenantHelper）</p></td><td><p>敏感字段加密；业务表全部带 tenant_id</p></td></tr>
+<tr><td><p>管理端</p></td><td><p>Vben Admin 5.7.0 monorepo（pnpm + turbo），主应用 apps/base-web，Vue 3 + antd + vxe-table + @base/ui-kit + @base/theme</p></td><td><p>accessMode=backend；业务视图禁止 import @vben/common-ui / @vben-core</p></td></tr>
+<tr><td><p>儿童端</p></td><td><p>apps/focus-child：Vue 3 + Vite + TypeScript + Pinia + Vue Router + ant-design-vue 按需；样式仅引用 design-tokens-v2.css 变量</p></td><td><p>不引入 Vben（避免与业务视图规范冲突及包体过大）；独立构建、独立端口</p></td></tr>
+<tr><td><p>数据库 / 缓存</p></td><td><p>MySQL 8（库名 aiep_focus）、Redis、对象存储 sys_oss</p></td><td><p>字符集 utf8mb4；驼峰转下划线由框架配置</p></td></tr>
+<tr><td><p>构建 / 门禁</p></td><td><p>Maven 3.9.10：mvn compile -DskipTests；前端 pnpm lint &amp;&amp; pnpm check:type（lefthook pre-commit 不得跳过）</p></td><td><p>其它按图灵根 AGENTS.md</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">工程派生与整体架构</h1>
+
+<h2 seq="auto">派生对象与命名建议</h2>
+<table>
+<colgroup><col width="150"/><col width="240"/><col width="240"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>项</p></th><th background-color="light-gray"><p>取值</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>源仓库</p></td><td><p>turing-base-admin / turing-tenant-admin</p></td><td><p>按 .qoder/skills/fork-project 派生（不采用 turing-single-admin）</p></td></tr>
+<tr><td><p>派生工程名</p></td><td><p>aiep-focus-admin</p></td><td><p>backend / frontend 双目录，复制后改写根 AGENTS / README / lefthook / wiki</p></td></tr>
+<tr><td><p>后端端口</p></td><td><p>8085</p></td><td><p>application.yml server.port；与图灵标准工程 8080 区分</p></td></tr>
+<tr><td><p>数据库</p></td><td><p>aiep_focus</p></td><td><p>SQL 脚本放 backend/script/sql/base 与 full 双份</p></td></tr>
+<tr><td><p>管理端 app</p></td><td><p>apps/base-web（VITE_PORT 5778）</p></td><td><p>VITE_APP_TITLE=AI-IEP 康教工作平台；VITE_APP_NAMESPACE=aiep-focus-web；VITE_APP_STORE_SECURE_KEY 改业务唯一值</p></td></tr>
+<tr><td><p>儿童端 app</p></td><td><p>apps/focus-child（VITE_PORT 5780）</p></td><td><p>VITE_APP_TITLE=云端飞行 Cloudside Flight</p></td></tr>
+<tr><td><p>业务模块</p></td><td><p>ruoyi-modules/ruoyi-focus，包 org.dromara.focus</p></td><td><p>三处 POM 接线：ruoyi-modules/pom.xml modules、根 pom dependencyManagement、ruoyi-admin/pom.xml dependencies</p></td></tr>
+<tr><td><p>演示开关</p></td><td><p>focus.demo-enabled=false（生产）</p></td><td><p>为 true 时允许 data_source=3 的演示租户数据</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">整体架构图</h2>
+<whiteboard type="mermaid">
+flowchart LR
+  subgraph U["用户端"]
+    A1["机构管理端 base-web"]
+    A2["儿童端 focus-child"]
+    A3["平台运营端 系统管理"]
+  end
+  A1 --> N["Nginx 或 Vite Proxy /api"]
+  A2 --> N
+  A3 --> N
+  N --> G["ruoyi-admin 8085"]
+  G --> F["ruoyi-focus 业务模块"]
+  G --> S["ruoyi-system 等内置模块"]
+  F --> DB[("MySQL aiep_focus")]
+  F --> RD[("Redis")]
+  G --> RD
+  F --> OSS["sys_oss 对象存储"]
+  J["snailjob-server 8800"] --> F
+  F -.-> AI["AI 模型服务 P1"]
+  M["monitor-admin 9090"] -.-> G
+</whiteboard>
+
+<h2 seq="auto">后端模块与目录</h2>
+<code language="text">
+backend/
+├── pom.xml
+├── ruoyi-admin/                       # 启动入口；application.yml；AuthController 等
+├── ruoyi-common/                      # 底座通用（不改）
+├── ruoyi-extend/                      # monitor-admin / snailjob-server
+├── script/sql/
+│   ├── base/ry_vue_5.X.sql            # 基础：系统表 + focus DDL + 菜单 + 字典 + 参数 + 套餐 + 000000 母版配置
+│   └── full/ry_vue_5.X.sql            # 全量：base 全部 + 演示租户 100001 及演示数据（仅 full）
+└── ruoyi-modules/
+    ├── ruoyi-system/ ...              # 租户/用户/角色/菜单/字典/参数（仅一处小改：发布 TenantCreatedEvent）
+    ├── ruoyi-job/ ...                 # SnailJob 执行器
+    └── ruoyi-focus/                   # 新增业务模块
+        ├── pom.xml
+        └── src/main/java/org/dromara/focus/
+            ├── constant/              # FocusConstants、FocusStatus、FocusErrorCode
+            ├── domain/                # FocusChild 等实体（extends TenantEntity，DataGrant extends BaseEntity）
+            │   ├── bo/                # FocusChildBo ...
+            │   ├── vo/                # FocusChildVo ...
+            │   ├── event/             # ConsentSignedEvent ...
+            │   └── service/           # ConsentGuard、AssessmentScoringService 等 DS01–DS13
+            ├── mapper/                # FocusChildMapper ...
+            ├── service/               # IFocusChildService + impl/FocusChildServiceImpl
+            ├── controller/            # FocusChildController、FocusChildAppController ...
+            ├── listener/              # ConsentEventListener、TrainingSessionListener ...
+            ├── job/                   # ExpiryReminderJob（AbstractJobExecutor）
+            ├── aspect/                # FocusAuditAspect + @FocusAudit
+            └── config/                # FocusProperties、FocusAiProperties
+        └── src/main/resources/mapper/focus/   # 复杂查询 XML
+</code>
+
+<h2 seq="auto">前端结构与菜单接入</h2>
+<ul>
+<li><b>monorepo：</b>frontend/apps/base-web（管理端，改造）；frontend/apps/focus-child（儿童端，新增）；共享 tokens 以 design/design-tokens-v2.css 复制到各 app 的 src/styles/ 或 packages/@base/theme 中（不跨 app 相对路径引用）。</li>
+<li><b>菜单下发：</b>沿用 accessMode='backend'：登录后 GET /getRouters 返回后端 sys_menu 生成的动态路由；<b>component 必须与 views 文件路径严格一致</b>（如 focus/child/index → src/views/focus/child/index.vue），否则 hasPage 校验不通过，路由被静默丢弃。</li>
+<li><b>图标：</b>在 apps/base-web/src/api/core/menu.ts 的 iconMap 增补（若复用已有 key 则无需改）：本方案菜单只使用已有 key（kinder、dashboard、child、person、form、referral、collab、eye、screen、report、delivery、chart、config、audit），不新增 icon 映射。</li>
+<li><b>API 文件：</b>apps/base-web/src/api/focus/ 下一个域一个聚合文件（child.ts、consent.ts、grant.ts、assessment.ts、plan.ts、review.ts、meeting.ts、training.ts、session.ts、observation.ts、report.ts、rescue.ts、dashboard.ts、config.ts、audit.ts、ai.ts、org.ts），使用 requestClient（#/api/request）与 getDictsApi。</li>
+<li><b>路由跳转：</b>详情 / 编辑采用隐藏菜单 + query 参数：router.push({ path: '/focus/plan/detail', query: { id } })。</li>
+<li><b>儿童端独立：</b>focus-child 不接 sys_menu，固定路由表；登录复用 /auth/login（body 的 tenantId 填机构租户号，clientId 与 base-web 同一 CLIENT_ID；加密方式同 base-web encryptRequestBody）。</li>
+</ul>
+
+<h2 seq="auto">运行配置</h2>
+<table>
+<colgroup><col width="180"/><col width="200"/><col width="260"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>配置</p></th><th background-color="light-gray"><p>值</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>server.port</p></td><td><p>8085</p></td><td><p>ruoyi-admin application.yml</p></td></tr>
+<tr><td><p>spring.datasource</p></td><td><p>库 aiep_focus</p></td><td><p>dynamic 数据源 master</p></td></tr>
+<tr><td><p>tenant.enable</p></td><td><p>true</p></td><td><p>保持开启</p></td></tr>
+<tr><td><p>tenant.excludes 追加</p></td><td><p>focus_data_grant</p></td><td><p>唯一新增项；服务层显式租户校验（见 6.3）</p></td></tr>
+<tr><td><p>focus.demo-enabled</p></td><td><p>false</p></td><td><p>生产 false；演示环境 true</p></td></tr>
+<tr><td><p>focus.init-master-tenant</p></td><td><p>000000</p></td><td><p>母版配置与母版字典所在租户</p></td></tr>
+<tr><td><p>focus.training.max-minutes-default / limit</p></td><td><p>15 / 30</p></td><td><p>默认值兜底，sys_config 可覆盖</p></td></tr>
+<tr><td><p>focus.ai.enabled</p></td><td><p>false</p></td><td><p>P1 总开关</p></td></tr>
+<tr><td><p>snailjob 执行器</p></td><td><p>job-group focus</p></td><td><p>执行器注册与 sn 配置沿用 ruoyi-job 示例</p></td></tr>
+<tr><td><p>前端代理</p></td><td><p>VITE_API_TARGET=http://localhost:8085</p></td><td><p>base-web 与 focus-child 均需要</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">数据设计</h1>
+
+<h2 seq="auto">全局约定</h2>
+<ol>
+<li><b>主键：</b>id bigint not null，MyBatis-Plus 雪花 ID（ASSIGN_ID），不加自增。</li>
+<li><b>租户：</b>所有 focus_* 业务表带 tenant_id varchar(20) not null default '000000'（TenantEntity 自动填充）；focus_data_grant 与 focus_audit_log 的实体分别继承 BaseEntity（grant）与自管（audit），表仍保留 tenant_id 字段便于查询。</li>
+<li><b>审计列：</b>create_dept、create_by、create_time、update_by、update_time（BaseEntity）；不可变表（audit、ai_generation_log）只用 create_*。</li>
+<li><b>逻辑删：</b>del_flag char(1) default '0'（0 存在 1 删除）；训练场次、审计日志不设 del_flag。</li>
+<li><b>枚举：</b>char(1) / 小整数码 + sys_dict_data（字典类型 focus_*）；字段注释写清码值。</li>
+<li><b>JSON：</b>使用 MySQL json 类型（MySQL 8）；实体字段用 String（@TableField 默认即可）并在 Service 层用 Jackson 读写；MyBatis-Plus 的 JacksonTypeHandler 若启用，按图灵《业务开发指南》执行。</li>
+<li><b>金额 / 比率：</b>decimal(10,2) / decimal(6,2)。</li>
+<li><b>加密：</b>cert_no_enc、guardian_phone_enc、guardian_name_enc、id_card_enc 等字段实体加 @EncryptField；列表 VO 返回脱敏串。</li>
+<li><b>索引：</b>所有唯一键都带 tenant_id 前缀；列表查询条件列建组合索引。</li>
+<li><b>命名：</b>表 focus_&lt;对象&gt;；字段与实体驼峰对应；布尔语义用 char(1) 0/1。</li>
+</ol>
+
+<h2 seq="auto">表清单（32 张）</h2>
+<table>
+<colgroup><col width="40"/><col width="150"/><col width="170"/><col width="180"/><col width="110"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>序</p></th><th background-color="light-gray"><p>表名</p></th><th background-color="light-gray"><p>说明</p></th><th background-color="light-gray"><p>关键唯一键 / 索引</p></th><th background-color="light-gray"><p>切片</p></th></tr></thead>
+<tbody>
+<tr><td><p>1</p></td><td><p>focus_org_profile</p></td><td><p>机构资料（1 租户 1 行）</p></td><td><p>uk(tenant_id)</p></td><td><p>S0</p></td></tr>
+<tr><td><p>2</p></td><td><p>focus_child</p></td><td><p>儿童主档</p></td><td><p>uk(tenant_id, child_no)；idx(name, birth_date)</p></td><td><p>S1</p></td></tr>
+<tr><td><p>3</p></td><td><p>focus_child_member</p></td><td><p>负责关系 / 个案团队</p></td><td><p>uk(tenant_id, child_id, user_id)</p></td><td><p>S1</p></td></tr>
+<tr><td><p>4</p></td><td><p>focus_consent_record</p></td><td><p>知情同意记录</p></td><td><p>uk(tenant_id, consent_no)；idx(child_id, status)</p></td><td><p>S1</p></td></tr>
+<tr><td><p>5</p></td><td><p>focus_referral</p></td><td><p>转介与安置</p></td><td><p>uk(tenant_id, referral_no)</p></td><td><p>S1</p></td></tr>
+<tr><td><p>6</p></td><td><p>focus_data_grant</p></td><td><p>跨机构只读授权（tenant.excludes）</p></td><td><p>uk(grant_no)；idx(to_tenant_id, child_id, status)</p></td><td><p>S1</p></td></tr>
+<tr><td><p>7</p></td><td><p>focus_assessment</p></td><td><p>评估</p></td><td><p>uk(tenant_id, assessment_no)；idx(child_id, assess_type, status)</p></td><td><p>S2</p></td></tr>
+<tr><td><p>8</p></td><td><p>focus_assessment_item</p></td><td><p>评估明细</p></td><td><p>uk(assessment_id, item_key)</p></td><td><p>S2</p></td></tr>
+<tr><td><p>9</p></td><td><p>focus_iep_plan</p></td><td><p>个别化计划（版本链）</p></td><td><p>uk(tenant_id, plan_no)；idx(child_id, plan_type, status)</p></td><td><p>S3</p></td></tr>
+<tr><td><p>10</p></td><td><p>focus_iep_goal</p></td><td><p>长期 / 短期目标</p></td><td><p>idx(plan_id)</p></td><td><p>S3</p></td></tr>
+<tr><td><p>11</p></td><td><p>focus_iep_service</p></td><td><p>支持服务措施</p></td><td><p>idx(plan_id)</p></td><td><p>S3</p></td></tr>
+<tr><td><p>12</p></td><td><p>focus_team_meeting</p></td><td><p>团队会议</p></td><td><p>idx(tenant_id, plan_id)</p></td><td><p>S3</p></td></tr>
+<tr><td><p>13</p></td><td><p>focus_stage_review</p></td><td><p>阶段评量</p></td><td><p>uk(tenant_id, review_no)；idx(plan_id, status)</p></td><td><p>S3</p></td></tr>
+<tr><td><p>14</p></td><td><p>focus_stage_review_item</p></td><td><p>评量明细（目标快照）</p></td><td><p>idx(review_id)</p></td><td><p>S3</p></td></tr>
+<tr><td><p>15</p></td><td><p>focus_training_plan</p></td><td><p>训练计划项</p></td><td><p>idx(child_id, status)；idx(goal_id)</p></td><td><p>S4</p></td></tr>
+<tr><td><p>16</p></td><td><p>focus_level</p></td><td><p>关卡库</p></td><td><p>uk(tenant_id, level_code)</p></td><td><p>S4</p></td></tr>
+<tr><td><p>17</p></td><td><p>focus_training_session</p></td><td><p>训练场次（幂等键 session_id）</p></td><td><p>uk(tenant_id, session_id)；idx(child_id, start_time)</p></td><td><p>S4</p></td></tr>
+<tr><td><p>18</p></td><td><p>focus_schedule</p></td><td><p>排课与考勤</p></td><td><p>idx(tenant_id, plan_date)</p></td><td><p>S4</p></td></tr>
+<tr><td><p>19</p></td><td><p>focus_observation</p></td><td><p>观察记录</p></td><td><p>idx(tenant_id, child_id, obs_time)</p></td><td><p>S4</p></td></tr>
+<tr><td><p>20</p></td><td><p>focus_report</p></td><td><p>阶段报告（快照）</p></td><td><p>uk(tenant_id, report_no)；idx(child_id, period_start)</p></td><td><p>S5</p></td></tr>
+<tr><td><p>21</p></td><td><p>focus_attachment</p></td><td><p>业务附件（签字件等）</p></td><td><p>idx(tenant_id, biz_type, biz_id)</p></td><td><p>S1</p></td></tr>
+<tr><td><p>22</p></td><td><p>focus_number_seq</p></td><td><p>业务编号序列</p></td><td><p>uk(tenant_id, prefix, period)</p></td><td><p>S0</p></td></tr>
+<tr><td><p>23</p></td><td><p>focus_audit_log</p></td><td><p>审计日志（只写）</p></td><td><p>idx(tenant_id, op_time)；idx(tenant_id, obj_type, obj_id)</p></td><td><p>S0</p></td></tr>
+<tr><td><p>24</p></td><td><p>focus_dimension</p></td><td><p>评估维度</p></td><td><p>uk(tenant_id, dimension_code)</p></td><td><p>S2</p></td></tr>
+<tr><td><p>25</p></td><td><p>focus_assess_task</p></td><td><p>评估任务配置</p></td><td><p>uk(tenant_id, task_code, version)</p></td><td><p>S2</p></td></tr>
+<tr><td><p>26</p></td><td><p>focus_threshold_version</p></td><td><p>计分与阈值版本</p></td><td><p>uk(tenant_id, version_code)</p></td><td><p>S2</p></td></tr>
+<tr><td><p>27</p></td><td><p>focus_goal_library</p></td><td><p>目标库</p></td><td><p>idx(tenant_id, dimension_code)</p></td><td><p>S3</p></td></tr>
+<tr><td><p>28</p></td><td><p>focus_template</p></td><td><p>模板（IEP / 报告 / 评估表 / 同意书 / 家长版）</p></td><td><p>uk(tenant_id, tpl_type, version)</p></td><td><p>S3</p></td></tr>
+<tr><td><p>29</p></td><td><p>focus_rescue_record</p></td><td><p>救助对象（P1）</p></td><td><p>idx(tenant_id, child_id)</p></td><td><p>S6</p></td></tr>
+<tr><td><p>30</p></td><td><p>focus_service_log</p></td><td><p>救助服务记录（P1）</p></td><td><p>idx(rescue_id, service_date)</p></td><td><p>S6</p></td></tr>
+<tr><td><p>31</p></td><td><p>focus_settlement</p></td><td><p>月度结算单（P1）</p></td><td><p>uk(tenant_id, rescue_id, period)</p></td><td><p>S6</p></td></tr>
+<tr><td><p>32</p></td><td><p>focus_ai_generation_log</p></td><td><p>AI 生成记录（P1）</p></td><td><p>idx(tenant_id, user_id, create_time)</p></td><td><p>S6</p></td></tr>
+</tbody>
+</table>
+<p>口径说明：DDD 中出现的 IepTemplate / ReportTemplate / ConsentTemplate 均以 focus_template.tpl_type 区分（不另建三张表）；achievement / achieve_level 等纯枚举值用字典 focus_achieve_level 承载，不建表。</p>
+
+<h2 seq="auto">核心表 DDL</h2>
+<p>统一后缀片段（下文 DDL 中「...审计列」代指）：</p>
+<code language="sql">
+  create_dept bigint default null comment '创建部门',
+  create_by   bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by   bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间'
+</code>
+
+<code language="sql">
+create table focus_org_profile (
+  id            bigint       not null comment '主键ID',
+  tenant_id     varchar(20)  not null default '000000' comment '租户编号',
+  org_name      varchar(100) not null comment '机构名称',
+  org_type      char(1)      not null default '5' comment '机构类型（1特教学校 2定点康复机构 3康复医院 4康复医疗中心 5其他）',
+  level_code    char(1)      default '0' comment '定点等级（0非定点 1一级 2二级 3三级）',
+  license_no    varchar(50)  default null comment '执业/办学许可证号',
+  agreement_no  varchar(50)  default null comment '定点协议编号',
+  agreement_start date       default null comment '协议开始日期',
+  agreement_end date         default null comment '协议结束日期',
+  legal_person  varchar(50)  default null comment '负责人',
+  contact_name  varchar(50)  default null comment '联系人',
+  contact_phone varchar(30)  default null comment '联系电话',
+  address       varchar(200) default null comment '地址',
+  intro         varchar(500) default null comment '简介',
+  init_status   char(1)      not null default '0' comment '初始化状态（0未初始化 1已初始化 2失败）',
+  init_time     datetime     default null comment '初始化时间',
+  init_msg      varchar(500) default null comment '初始化结果说明',
+  del_flag      char(1)      not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  unique key uk_org_tenant (tenant_id)
+) engine=innodb comment='机构资料';
+</code>
+
+<code language="sql">
+create table focus_child (
+  id            bigint       not null comment '主键ID',
+  tenant_id     varchar(20)  not null default '000000' comment '租户编号',
+  child_no      varchar(20)  not null comment '儿童编号（C-000001）',
+  name          varchar(50)  not null comment '姓名',
+  gender        char(1)      not null default '0' comment '性别（0未知 1男 2女）',
+  birth_date    date         not null comment '出生日期',
+  cert_type     char(1)      default null comment '证件类型（1身份证 2残疾证 3诊断证明 4其他）',
+  cert_no_enc   varchar(255) default null comment '证件号（加密）',
+  disability_tags varchar(100) default null comment '障碍类别标签（字典 focus_disability_type，逗号分隔）',
+  guardian_name_enc  varchar(200) default null comment '监护人姓名（加密）',
+  guardian_relation  varchar(20)  default null comment '与儿童关系',
+  guardian_phone_enc varchar(255) default null comment '监护人手机号（加密）',
+  dept_id       bigint       default null comment '归属部门/班级ID',
+  class_name    varchar(50)  default null comment '班级名称',
+  primary_user_id bigint     default null comment '主责教师/治疗师用户ID',
+  status        char(1)      not null default '1' comment '状态（1在训 2暂停 3结案 4归档 0作废）',
+  consent_status char(1)     not null default '0' comment '同意状态（0无 1有效 2已过期 3已撤回）',
+  rescue_eligible char(1)    not null default '0' comment '救助资格（0否 1是 2待申请）',
+  intake_date   date         default null comment '入训日期',
+  source        char(1)      not null default '1' comment '来源（1机构登记 2转介转入）',
+  close_reason  varchar(200) default null comment '结案原因',
+  close_time    datetime     default null comment '结案时间',
+  archive_time  datetime     default null comment '归档时间',
+  remark        varchar(500) default null comment '备注',
+  del_flag      char(1)      not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  unique key uk_child_no (tenant_id, child_no),
+  key idx_child_name (tenant_id, name, birth_date),
+  key idx_child_dept (tenant_id, dept_id),
+  key idx_child_primary (tenant_id, primary_user_id)
+) engine=innodb comment='儿童主档';
+</code>
+
+<code language="sql">
+create table focus_child_member (
+  id          bigint      not null comment '主键ID',
+  tenant_id   varchar(20) not null default '000000' comment '租户编号',
+  child_id    bigint      not null comment '儿童ID',
+  user_id     bigint      not null comment '用户ID',
+  member_role char(1)     not null default '1' comment '成员角色（1教师 2治疗师 3医师 4其他）',
+  is_primary  char(1)     not null default '0' comment '是否主责（0否 1是）',
+  remark      varchar(200) default null comment '备注',
+  del_flag    char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  unique key uk_member (tenant_id, child_id, user_id),
+  key idx_member_user (tenant_id, user_id)
+) engine=innodb comment='儿童负责关系（个案团队）';
+
+create table focus_consent_record (
+  id          bigint      not null comment '主键ID',
+  tenant_id   varchar(20) not null default '000000' comment '租户编号',
+  consent_no  varchar(20) not null comment '同意书编号（CT-YYMM-0001）',
+  child_id    bigint      not null comment '儿童ID',
+  consent_type char(1)    not null default '1' comment '类型（1初始 2续签 3范围变更）',
+  scope       smallint    not null default 0 comment '同意范围位串（1评估训练数据 2影像眼动 4对外共享）',
+  version_no  varchar(20) default null comment '同意书模板版本',
+  signer_name varchar(50) not null comment '签署人姓名',
+  signer_relation varchar(20) default null comment '与儿童关系',
+  sign_type   char(1)     not null default '1' comment '签署方式（1电子 2纸质扫描）',
+  sign_time   datetime    not null comment '签署时间',
+  expire_date date        not null comment '有效期至',
+  status      char(1)     not null default '1' comment '状态（1有效 2已撤回 3已过期 4已变更）',
+  withdraw_reason varchar(200) default null comment '撤回原因',
+  withdraw_time   datetime default null comment '撤回时间',
+  attachment_id   bigint default null comment '同意书扫描件附件ID',
+  remark      varchar(500) default null comment '备注',
+  del_flag    char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  unique key uk_consent_no (tenant_id, consent_no),
+  key idx_consent_child (tenant_id, child_id, status)
+) engine=innodb comment='知情同意记录';
+</code>
+
+<code language="sql">
+create table focus_data_grant (
+  id             bigint      not null comment '主键ID',
+  grant_no       varchar(20) not null comment '授权编号（GR-YYMM-0001）',
+  child_id       bigint      not null comment '儿童ID',
+  from_tenant_id varchar(20) not null comment '授权方租户编号',
+  to_tenant_id   varchar(20) not null comment '接收方租户编号',
+  scopes         smallint    not null default 0 comment '范围位串（1档案摘要 2评估 4计划 8报告）',
+  start_time     datetime    not null comment '开始时间',
+  expire_time    datetime    not null comment '到期时间',
+  status         char(1)     not null default '1' comment '状态（1有效 2已撤销 3已过期）',
+  reason         varchar(200) default null comment '授权原因',
+  revoke_reason  varchar(200) default null comment '撤销原因',
+  revoke_time    datetime    default null comment '撤销时间',
+  del_flag       char(1)     not null default '0' comment '删除标志',
+  create_dept    bigint default null,
+  create_by      bigint default null,
+  create_time    datetime default null,
+  update_by      bigint default null,
+  update_time    datetime default null,
+  primary key (id),
+  unique key uk_grant_no (grant_no),
+  key idx_grant_to (to_tenant_id, child_id, status),
+  key idx_grant_from (from_tenant_id, child_id)
+) engine=innodb comment='跨机构只读授权';
+</code>
+
+<code language="sql">
+create table focus_assessment (
+  id            bigint      not null comment '主键ID',
+  tenant_id     varchar(20) not null default '000000' comment '租户编号',
+  assessment_no varchar(20) not null comment '评估编号（AS-YYMM-0001）',
+  child_id      bigint      not null comment '儿童ID',
+  assess_type   char(1)     not null default '1' comment '类型（1基线 2阶段 3复评）',
+  assess_date   date        not null comment '评估日期',
+  assessor_id   bigint      not null comment '评估人用户ID',
+  status        char(1)     not null default '0' comment '状态（0待开始 1进行中 2待复核 3已完成 4已作废）',
+  threshold_version_id bigint default null comment '阈值版本ID',
+  framework_version varchar(20) default 'v1' comment '评估框架版本',
+  dim_scores_json  json     default null comment '维度得分（{dimCode:score}）',
+  total_score   decimal(6,2) default null comment '总分',
+  strengths     varchar(500) default null comment '优势项（中性措辞）',
+  concerns      varchar(500) default null comment '关注项（中性措辞）',
+  observation_note varchar(2000) default null comment '专业观察补充',
+  reviewer_id   bigint      default null comment '复核人',
+  review_comment varchar(500) default null comment '复核意见',
+  review_time   datetime    default null comment '复核时间',
+  data_source   char(1)     not null default '1' comment '来源（1设备采集 2专业观察 3模拟数据）',
+  start_time    datetime    default null comment '开始时间',
+  submit_time   datetime    default null comment '提交时间',
+  remark        varchar(500) default null comment '备注',
+  del_flag      char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  unique key uk_assessment_no (tenant_id, assessment_no),
+  key idx_assessment_child (tenant_id, child_id, assess_type, status)
+) engine=innodb comment='评估';
+
+create table focus_assessment_item (
+  id           bigint      not null comment '主键ID',
+  tenant_id    varchar(20) not null default '000000' comment '租户编号',
+  assessment_id bigint     not null comment '评估ID',
+  dimension_code varchar(20) not null comment '维度编码（S-SC 等）',
+  task_id      bigint      default null comment '评估任务ID',
+  task_version varchar(20) default null comment '任务版本',
+  item_key     varchar(50) not null comment '明细键（同一评估内唯一，如 taskCode:001）',
+  item_name    varchar(100) not null comment '表现项名称',
+  result_level char(1)     not null default '4' comment '结果（1独立完成 2提示下完成 3未能完成 4未评估）',
+  prompt_level char(1)     not null default '0' comment '提示等级（0无 1语言 2手势 3肢体辅助）',
+  reaction_ms  int         default null comment '反应时（毫秒）',
+  rounds       int         default null comment '回合数',
+  score        decimal(6,2) default null comment '得分',
+  data_source  char(1)     not null default '1' comment '来源（1设备采集 2专业观察）',
+  recorder_id  bigint      default null comment '记录人',
+  record_time  datetime    default null comment '记录时间',
+  remark       varchar(500) default null comment '备注',
+  create_dept  bigint default null,
+  create_by    bigint default null,
+  create_time  datetime default null,
+  update_by    bigint default null,
+  update_time  datetime default null,
+  primary key (id),
+  unique key uk_item_key (assessment_id, item_key),
+  key idx_item_assess (assessment_id)
+) engine=innodb comment='评估明细';
+</code>
+
+<code language="sql">
+create table focus_iep_plan (
+  id            bigint      not null comment '主键ID',
+  tenant_id     varchar(20) not null default '000000' comment '租户编号',
+  plan_no       varchar(20) not null comment '计划编号（IEP/IRP/SJ-YY-0001）',
+  child_id      bigint      not null comment '儿童ID',
+  plan_type     char(1)     not null default '1' comment '类型（1 IEP 2 IRP 3送教上门教育康复方案）',
+  version_no    int         not null default 1 comment '版本号',
+  parent_plan_id bigint     default null comment '上一版本计划ID',
+  is_current    char(1)     not null default '1' comment '是否当前版本（0否 1是）',
+  cycle_start   date        not null comment '周期开始',
+  cycle_end     date        not null comment '周期结束',
+  status        char(1)     not null default '0' comment '状态（0草稿 1待审议 2待签字 3已生效 4执行中 5待复评 6已结案 7已修订）',
+  source_assessment_id bigint not null comment '评估依据ID（须为已完成评估）',
+  summary       varchar(2000) default null comment '现状与需求摘要（带入评估）',
+  revise_reason varchar(200) default null comment '修订原因',
+  reject_reason varchar(500) default null comment '退回原因',
+  effective_at  datetime    default null comment '生效时间',
+  next_review_date date     default null comment '下次复评日期',
+  sign_record_json json     default null comment '签字记录（监护人与机构签发）',
+  close_summary varchar(2000) default null comment '结案总结',
+  close_time    datetime    default null comment '结案时间',
+  remark        varchar(500) default null comment '备注',
+  del_flag      char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  unique key uk_plan_no (tenant_id, plan_no),
+  key idx_plan_child (tenant_id, child_id, plan_type, status),
+  key idx_plan_parent (parent_plan_id)
+) engine=innodb comment='个别化计划（IEP/IRP）';
+
+create table focus_iep_goal (
+  id            bigint      not null comment '主键ID',
+  tenant_id     varchar(20) not null default '000000' comment '租户编号',
+  plan_id       bigint      not null comment '计划ID',
+  goal_no       varchar(20) default null comment '目标编号',
+  goal_type     char(1)     not null default '2' comment '类型（1长期 2短期）',
+  dimension_code varchar(20) default null comment '关联维度',
+  goal_desc     varchar(500) not null comment '目标描述',
+  baseline_value varchar(100) default null comment '基线值（短期必填）',
+  target_value  varchar(100) default null comment '目标值（短期必填）',
+  measure_method char(1)     default null comment '测量方式（1观察量表 2次数记录 3测试 4其他）',
+  measure_freq  varchar(50) default null comment '评量频次',
+  start_date    date        default null comment '开始日期',
+  end_date      date        default null comment '结束日期',
+  owner_user_id bigint      default null comment '责任人',
+  status        char(1)     not null default '1' comment '状态（1未开始 2进行中 3已达成 4未达成 5已调整 6已取消）',
+  sort_order    int         default 0 comment '排序',
+  remark        varchar(200) default null,
+  del_flag      char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  key idx_goal_plan (plan_id)
+) engine=innodb comment='计划目标';
+
+create table focus_iep_service (
+  id           bigint      not null comment '主键ID',
+  tenant_id    varchar(20) not null default '000000' comment '租户编号',
+  plan_id      bigint      not null comment '计划ID',
+  service_type char(1)     not null default '1' comment '服务类型（1教育训练 2康复训练 3康复医疗 4辅助器具 5心理支持 6家庭支持 7其他）',
+  service_name varchar(100) not null comment '服务名称',
+  freq_desc    varchar(50) default null comment '频次描述',
+  duration_min int         default null comment '单次时长（分钟）',
+  provider     varchar(100) default null comment '提供方',
+  place        varchar(50) default null comment '场所',
+  start_date   date        default null,
+  end_date     date        default null,
+  remark       varchar(200) default null,
+  del_flag     char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  key idx_service_plan (plan_id)
+) engine=innodb comment='计划支持服务';
+</code>
+
+<code language="sql">
+create table focus_stage_review (
+  id           bigint      not null comment '主键ID',
+  tenant_id    varchar(20) not null default '000000' comment '租户编号',
+  review_no    varchar(20) not null comment '评量编号（SM-YYMM-0001）',
+  plan_id      bigint      not null comment '计划ID',
+  plan_version int         not null comment '计划版本',
+  child_id     bigint      not null comment '儿童ID',
+  review_date  date        not null comment '评量日期',
+  reviewer_id  bigint      default null comment '评量人',
+  status       char(1)     not null default '0' comment '状态（0待评 1待复核 2已确认 3已作废）',
+  overall_rate decimal(5,2) default null comment '达成率参考值（%）',
+  comment      varchar(1000) default null comment '评量说明',
+  auditor_id   bigint      default null comment '复核人',
+  audit_time   datetime    default null comment '复核时间',
+  audit_comment varchar(500) default null comment '复核意见',
+  remark       varchar(200) default null,
+  del_flag     char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  unique key uk_review_no (tenant_id, review_no),
+  key idx_review_plan (plan_id, status)
+) engine=innodb comment='阶段评量';
+
+create table focus_stage_review_item (
+  id            bigint      not null comment '主键ID',
+  tenant_id     varchar(20) not null default '000000' comment '租户编号',
+  review_id     bigint      not null comment '评量ID',
+  goal_id       bigint      not null comment '目标ID',
+  goal_desc     varchar(500) not null comment '目标描述（快照）',
+  achieve_level char(1)     default null comment '达成（1达成 2部分达成 3未达成 4不再适用）',
+  basis         varchar(500) default null comment '依据',
+  suggestion    varchar(500) default null comment '调整建议',
+  data_snapshot_json json   default null comment '训练参考数据快照',
+  sort_order    int         default 0,
+  create_dept   bigint default null,
+  create_by     bigint default null,
+  create_time   datetime default null,
+  update_by     bigint default null,
+  update_time   datetime default null,
+  primary key (id),
+  key idx_review_item (review_id)
+) engine=innodb comment='阶段评量明细';
+</code>
+
+<code language="sql">
+create table focus_training_plan (
+  id            bigint      not null comment '主键ID',
+  tenant_id     varchar(20) not null default '000000' comment '租户编号',
+  plan_item_no  varchar(20) default null comment '计划项编号',
+  plan_id       bigint      not null comment '所属个别化计划ID',
+  plan_version  int         not null default 1 comment '所属计划版本',
+  goal_id       bigint      not null default 0 comment '关联目标ID（0 表示非目标类活动）',
+  activity_desc varchar(200) default null comment '非目标类活动说明',
+  child_id      bigint      not null comment '儿童ID',
+  level_id      bigint      not null comment '关卡ID',
+  weekly_times  tinyint     not null default 2 comment '每周次数（1–14）',
+  minutes       smallint    not null default 15 comment '单次时长（分钟）',
+  implementer_id bigint     default null comment '实施人',
+  place         varchar(50) default null comment '场所',
+  start_date    date        not null comment '开始日期',
+  end_date      date        not null comment '结束日期',
+  status        char(1)     not null default '1' comment '状态（1生效 2停用 3已作废）',
+  exec_status   char(1)     not null default '0' comment '执行状态（0未开始 1进行中 2已完成）',
+  change_flag   char(1)     not null default '0' comment '目标变更待确认（0否 1是）',
+  remark        varchar(200) default null,
+  del_flag      char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  key idx_tp_child (tenant_id, child_id, status),
+  key idx_tp_goal (goal_id),
+  key idx_tp_plan (plan_id, plan_version)
+) engine=innodb comment='训练计划项';
+
+create table focus_level (
+  id           bigint      not null comment '主键ID',
+  tenant_id    varchar(20) not null default '000000' comment '租户编号',
+  level_code   varchar(30) not null comment '关卡编码',
+  level_name   varchar(50) not null comment '关卡名称',
+  dimensions   varchar(100) default null comment '目标维度（逗号分隔）',
+  difficulty   char(1)     not null default '1' comment '难度（1 L1 2 L2 3 L3）',
+  play_desc    varchar(500) default null comment '玩法说明',
+  duration_sec int         not null default 180 comment '建议时长（秒）',
+  age_range    varchar(20) default null comment '适用年龄',
+  asset_version varchar(20) default 'v1' comment '素材版本',
+  game_type    varchar(30) default '2d_touch' comment '形态（2d_touch / eye / tablet）',
+  status       char(1)     not null default '1' comment '状态（1上架 0下架）',
+  sort_order   int         default 0,
+  remark       varchar(200) default null,
+  del_flag     char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  unique key uk_level_code (tenant_id, level_code)
+) engine=innodb comment='关卡库';
+
+create table focus_training_session (
+  id             bigint      not null comment '主键ID',
+  tenant_id      varchar(20) not null default '000000' comment '租户编号',
+  session_id     varchar(64) not null comment '场次ID（端侧UUID，幂等键）',
+  child_id       bigint      not null comment '儿童ID',
+  plan_id        bigint      default null comment '个别化计划ID',
+  plan_item_id   bigint      default null comment '训练计划项ID',
+  goal_id        bigint      default null comment '目标ID',
+  level_id       bigint      default null comment '关卡ID',
+  start_time     datetime    not null comment '开始时间',
+  end_time       datetime    default null comment '结束时间',
+  duration_sec   int         default 0 comment '时长（秒）',
+  status         char(1)     not null default '0' comment '状态（0进行中 1完成 2中止）',
+  metrics_json   json        default null comment '指标（完成度、正确率、回合数、反应时、提示次数）',
+  source         char(1)     not null default '1' comment '来源（1设备采集 2治疗师旁记）',
+  operator_id    bigint      default null comment '操作人',
+  device_id      varchar(64) default null comment '设备标识',
+  offline_flag   char(1)     not null default '0' comment '是否离线补传',
+  abort_reason   varchar(200) default null comment '中止原因',
+  duration_exceeded char(1)  not null default '0' comment '是否超时长上限',
+  data_source    char(1)     not null default '1' comment '来源（1设备采集 2专业观察 3模拟）',
+  remark         varchar(200) default null,
+  create_dept    bigint default null,
+  create_by      bigint default null,
+  create_time    datetime default null,
+  update_by      bigint default null,
+  update_time    datetime default null,
+  primary key (id),
+  unique key uk_session (tenant_id, session_id),
+  key idx_session_child (tenant_id, child_id, start_time),
+  key idx_session_item (plan_item_id)
+) engine=innodb comment='训练场次';
+</code>
+
+<code language="sql">
+create table focus_report (
+  id            bigint      not null comment '主键ID',
+  tenant_id     varchar(20) not null default '000000' comment '租户编号',
+  report_no     varchar(24) not null comment '报告编号（RP-YYMM-0001，更正版加 -C1）',
+  child_id      bigint      not null comment '儿童ID',
+  report_type   char(1)     not null default '1' comment '类型（1阶段 2结案 3评估 4家长版保留）',
+  plan_id       bigint      default null comment '计划ID',
+  plan_version  int         default null comment '计划版本',
+  assessment_ids varchar(200) default null comment '引用评估ID（逗号分隔）',
+  review_id     bigint      default null comment '阶段评量ID',
+  period_start  date        not null comment '周期开始',
+  period_end    date        not null comment '周期结束',
+  status        char(1)     not null default '0' comment '状态（0草稿 1待审核 2已签发 3已作废）',
+  snapshot_json longtext    default null comment '报告快照JSON（签发后锁定）',
+  suggestions   varchar(2000) default null comment '建议（可编辑）',
+  ai_flag       char(1)     not null default '0' comment '是否含AI生成内容（0否 1是）',
+  signed_by     bigint      default null comment '签发人',
+  signed_at     datetime    default null comment '签发时间',
+  invalid_reason varchar(500) default null comment '作废原因',
+  origin_report_id bigint   default null comment '原报告ID（更正时）',
+  export_count  int         not null default 0 comment '导出次数',
+  remark        varchar(200) default null,
+  del_flag      char(1)     not null default '0' comment '删除标志',
+  ...审计列,
+  primary key (id),
+  unique key uk_report_no (tenant_id, report_no),
+  key idx_report_child (tenant_id, child_id, period_start)
+) engine=innodb comment='阶段报告';
+
+create table focus_number_seq (
+  id          bigint      not null comment '主键ID',
+  tenant_id   varchar(20) not null default '000000' comment '租户编号',
+  prefix      varchar(10) not null comment '前缀（C/AS/IEP/IRP/SJ/RP/SM/CT/GR/RS）',
+  period      varchar(8)  not null default '0' comment '周期段（0 不分周期 / YY / YYMM）',
+  current_val int         not null default 0 comment '当前值',
+  update_time datetime    default null,
+  primary key (id),
+  unique key uk_seq (tenant_id, prefix, period)
+) engine=innodb comment='业务编号序列';
+
+create table focus_audit_log (
+  id          bigint      not null comment '主键ID',
+  tenant_id   varchar(20) not null default '000000' comment '租户编号',
+  user_id     bigint      default null comment '操作人',
+  user_name   varchar(50) default null comment '操作人姓名（快照）',
+  role_name   varchar(100) default null comment '角色（快照）',
+  module      varchar(30) default null comment '模块（child/assessment/plan...）',
+  action      varchar(30) default null comment '动作（view_field/add/edit/invalidate/review/sign/revise/export/grant/read_cross/audit_query...）',
+  obj_type    varchar(30) default null comment '对象类型',
+  obj_id      varchar(64) default null comment '对象ID',
+  obj_name    varchar(100) default null comment '对象名称（快照）',
+  before_json varchar(2000) default null comment '变更前摘要',
+  after_json  varchar(2000) default null comment '变更后摘要',
+  ip          varchar(64) default null comment 'IP',
+  result      char(1)     not null default '1' comment '结果（1成功 0失败）',
+  error_msg   varchar(500) default null comment '失败原因',
+  op_time     datetime    not null comment '操作时间',
+  create_dept bigint default null,
+  create_by   bigint default null,
+  create_time datetime default null,
+  primary key (id),
+  key idx_audit_time (tenant_id, op_time),
+  key idx_audit_obj (tenant_id, obj_type, obj_id)
+) engine=innodb comment='审计日志（只写）';
+</code>
+
+<h2 seq="auto">其余表字段清单</h2>
+<table>
+<colgroup><col width="150"/><col width="420"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>表</p></th><th background-color="light-gray"><p>业务字段（另含 id、tenant_id、del_flag、审计列）</p></th></tr></thead>
+<tbody>
+<tr><td><p>focus_referral</p></td><td><p>referral_no varchar(20) uk(tenant_id, referral_no)；child_id；direction char(1) 1转入 2转出；from_org varchar(100)；to_org varchar(100)；placement_type char(1) 1随班就读 2特教学校 3送教上门 4康复机构 5其他；reason varchar(500)；materials_json json；referral_time datetime；status char(1) 1已登记 2已完成 3已取消；grant_id bigint</p></td></tr>
+<tr><td><p>focus_team_meeting</p></td><td><p>meeting_no varchar(20)；plan_id；plan_version int；child_id；meeting_time datetime；place varchar(100)；host_user_id；attendees_json json；guardian_attended char(1)；minutes text；decision varchar(1000)；attachment_ids varchar(500)；status char(1) 1待补充纪要 2已归档</p></td></tr>
+<tr><td><p>focus_schedule</p></td><td><p>child_id；plan_item_id；plan_date date；start_time varchar(5)；end_time varchar(5)；implementer_id；place varchar(50)；attendance char(1) 0未到 1到场 2迟到 3请假 4缺勤；check_time datetime；session_id varchar(64)；remark</p></td></tr>
+<tr><td><p>focus_observation</p></td><td><p>child_id；scene char(1) 1课堂 2训练 3家庭；tags varchar(200)；content varchar(2000)；obs_time datetime；session_id varchar(64)；recorder_id；data_source char(1)；remark</p></td></tr>
+<tr><td><p>focus_attachment</p></td><td><p>biz_type varchar(30)（consent/plan_sign/report_sign/meeting/other）；biz_id bigint；file_name varchar(200)；oss_id bigint；file_size bigint；file_type varchar(20)；remark</p></td></tr>
+<tr><td><p>focus_dimension</p></td><td><p>dimension_code varchar(20) uk(tenant_id, dimension_code)；dimension_name varchar(50)；sort_order int；description varchar(500)；status char(1)</p></td></tr>
+<tr><td><p>focus_assess_task</p></td><td><p>dimension_code；task_code varchar(50)；task_name varchar(100)；version varchar(20)；guide_text varchar(500)；result_options varchar(200)；score_rule varchar(50)；weight decimal(5,2)；level_code varchar(30)；status char(1)；sort_order int；uk(tenant_id, task_code, version)</p></td></tr>
+<tr><td><p>focus_threshold_version</p></td><td><p>version_code varchar(20) uk(tenant_id, version_code)；version_name；calibrated char(1) 默认 0；rules_json json（权重、分档、阈值）；status char(1)</p></td></tr>
+<tr><td><p>focus_goal_library</p></td><td><p>dimension_code；age_range varchar(20)；difficulty char(1)；goal_desc varchar(500)；baseline_hint；target_hint；measure_method char(1)；measure_freq varchar(50)；status char(1)；sort_order int</p></td></tr>
+<tr><td><p>focus_template</p></td><td><p>tpl_type char(1) 1 IEP 2 报告 3 评估表 4 同意书 5 家长版报告；tpl_name varchar(100)；version varchar(20)；content_json json；locked_fields varchar(500)；status char(1)；uk(tenant_id, tpl_type, version)</p></td></tr>
+<tr><td><p>focus_rescue_record（P1）</p></td><td><p>rescue_no varchar(30)；child_id；apply_no varchar(50)；status char(1) 0待申请 1审核中 2已备案 3服务中 4待结算 5已结算 6已到期 7已作废；rescue_type char(1) 1 0-6集中 2 7+机构社区家庭 3 7+集中 4视力；disability_type varchar(20)；disability_level char(1)；start_date；end_date；agreement_no；agreement_start；agreement_end；filing_no；standard_id bigint；remark</p></td></tr>
+<tr><td><p>focus_service_log（P1）</p></td><td><p>rescue_id；child_id；service_date date；service_item varchar(100)；duration_min int；implementer_id；guardian_confirmed char(1)；confirm_time datetime；remark</p></td></tr>
+<tr><td><p>focus_settlement（P1）</p></td><td><p>settlement_no varchar(24)；rescue_id；child_id；period varchar(6)；service_count int；total_minutes int；amount decimal(10,2)；status char(1) 0待确认 1已确认 2已作废；confirm_time datetime；remark；uk(tenant_id, rescue_id, period)</p></td></tr>
+<tr><td><p>focus_ai_generation_log（P1）</p></td><td><p>user_id；scene char(1) 1计划建议 2报告解读 3知识问答；input_digest varchar(500)；output_json longtext；model_version varchar(50)；adopted char(1)；adopted_time datetime；create_dept/create_by/create_time</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">字典清单（sys_dict_type，租户级，000000 为母版）</h2>
+<table>
+<colgroup><col width="190"/><col width="330"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>dict_type</p></th><th background-color="light-gray"><p>字典项（码值 含义）</p></th></tr></thead>
+<tbody>
+<tr><td><p>focus_child_status</p></td><td><p>1 在训 / 2 暂停 / 3 结案 / 4 归档 / 0 作废</p></td></tr>
+<tr><td><p>focus_consent_status</p></td><td><p>0 无 / 1 有效 / 2 已过期 / 3 已撤回</p></td></tr>
+<tr><td><p>focus_consent_record_status</p></td><td><p>1 有效 / 2 已撤回 / 3 已过期 / 4 已变更</p></td></tr>
+<tr><td><p>focus_consent_type</p></td><td><p>1 初始 / 2 续签 / 3 范围变更</p></td></tr>
+<tr><td><p>focus_consent_scope</p></td><td><p>1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享</p></td></tr>
+<tr><td><p>focus_gender</p></td><td><p>0 未知 / 1 男 / 2 女</p></td></tr>
+<tr><td><p>focus_disability_type</p></td><td><p>1 视力 / 2 听力 / 3 言语 / 4 肢体 / 5 智力 / 6 精神 / 7 多重</p></td></tr>
+<tr><td><p>focus_org_type</p></td><td><p>1 特教学校 / 2 定点康复机构 / 3 康复医院 / 4 康复医疗中心 / 5 其他</p></td></tr>
+<tr><td><p>focus_org_level</p></td><td><p>0 非定点 / 1 一级 / 2 二级 / 3 三级</p></td></tr>
+<tr><td><p>focus_placement_type</p></td><td><p>1 随班就读 / 2 特教学校 / 3 送教上门 / 4 康复机构 / 5 其他</p></td></tr>
+<tr><td><p>focus_referral_direction</p></td><td><p>1 转入 / 2 转出</p></td></tr>
+<tr><td><p>focus_referral_status</p></td><td><p>1 已登记 / 2 已完成 / 3 已取消</p></td></tr>
+<tr><td><p>focus_grant_status</p></td><td><p>1 有效 / 2 已撤销 / 3 已过期</p></td></tr>
+<tr><td><p>focus_grant_scope</p></td><td><p>1 档案摘要 / 2 评估 / 4 计划 / 8 报告</p></td></tr>
+<tr><td><p>focus_assess_type</p></td><td><p>1 基线 / 2 阶段 / 3 复评</p></td></tr>
+<tr><td><p>focus_assess_status</p></td><td><p>0 待开始 / 1 进行中 / 2 待复核 / 3 已完成 / 4 已作废</p></td></tr>
+<tr><td><p>focus_item_result</p></td><td><p>1 独立完成 / 2 提示下完成 / 3 未能完成 / 4 未评估</p></td></tr>
+<tr><td><p>focus_prompt_level</p></td><td><p>0 无提示 / 1 语言提示 / 2 手势提示 / 3 肢体辅助</p></td></tr>
+<tr><td><p>focus_data_source</p></td><td><p>1 设备采集 / 2 专业观察 / 3 模拟数据</p></td></tr>
+<tr><td><p>focus_plan_type</p></td><td><p>1 IEP / 2 IRP / 3 送教上门教育康复方案</p></td></tr>
+<tr><td><p>focus_plan_status</p></td><td><p>0 草稿 / 1 待审议 / 2 待签字 / 3 已生效 / 4 执行中 / 5 待复评 / 6 已结案 / 7 已修订</p></td></tr>
+<tr><td><p>focus_goal_type</p></td><td><p>1 长期 / 2 短期</p></td></tr>
+<tr><td><p>focus_goal_status</p></td><td><p>1 未开始 / 2 进行中 / 3 已达成 / 4 未达成 / 5 已调整 / 6 已取消</p></td></tr>
+<tr><td><p>focus_measure_method</p></td><td><p>1 观察量表 / 2 次数记录 / 3 测试 / 4 其他</p></td></tr>
+<tr><td><p>focus_service_type</p></td><td><p>1 教育训练 / 2 康复训练 / 3 康复医疗 / 4 辅助器具 / 5 心理支持 / 6 家庭支持 / 7 其他</p></td></tr>
+<tr><td><p>focus_review_status</p></td><td><p>0 待评 / 1 待复核 / 2 已确认 / 3 已作废</p></td></tr>
+<tr><td><p>focus_achieve_level</p></td><td><p>1 达成 / 2 部分达成 / 3 未达成 / 4 不再适用</p></td></tr>
+<tr><td><p>focus_train_plan_status</p></td><td><p>1 生效 / 2 停用 / 3 已作废</p></td></tr>
+<tr><td><p>focus_exec_status</p></td><td><p>0 未开始 / 1 进行中 / 2 已完成</p></td></tr>
+<tr><td><p>focus_session_status</p></td><td><p>0 进行中 / 1 完成 / 2 中止</p></td></tr>
+<tr><td><p>focus_attendance</p></td><td><p>0 未到 / 1 到场 / 2 迟到 / 3 请假 / 4 缺勤</p></td></tr>
+<tr><td><p>focus_obs_scene</p></td><td><p>1 课堂 / 2 训练 / 3 家庭</p></td></tr>
+<tr><td><p>focus_obs_tag</p></td><td><p>1 注意力 / 2 情绪 / 3 配合度 / 4 主动沟通 / 5 运动表现 / 6 其他</p></td></tr>
+<tr><td><p>focus_level_difficulty</p></td><td><p>1 L1 / 2 L2 / 3 L3</p></td></tr>
+<tr><td><p>focus_report_type</p></td><td><p>1 阶段 / 2 结案 / 3 评估 / 4 家长版</p></td></tr>
+<tr><td><p>focus_report_status</p></td><td><p>0 草稿 / 1 待审核 / 2 已签发 / 3 已作废</p></td></tr>
+<tr><td><p>focus_rescue_status</p></td><td><p>0 待申请 / 1 审核中 / 2 已备案 / 3 服务中 / 4 待结算 / 5 已结算 / 6 已到期 / 7 已作废</p></td></tr>
+<tr><td><p>focus_rescue_type</p></td><td><p>1 0-6 集中 / 2 7+ 机构社区家庭 / 3 7+ 集中 / 4 视力</p></td></tr>
+</tbody>
+</table>
+<p>落库方式：sys_dict_type / sys_dict_data 插入 tenant_id='000000' 的母版行；新租户开通时 provision 调用框架「同步租户字典」逻辑复制；存量租户由平台侧手动执行同步。</p>
+
+<h2 seq="auto">系统参数（sys_config，租户级，key 前缀 focus.）</h2>
+<table>
+<colgroup><col width="210"/><col width="90"/><col width="290"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>key</p></th><th background-color="light-gray"><p>默认值</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>focus.training.max.minutes</p></td><td><p>15</p></td><td><p>单次训练默认上限（不超过 limit）</p></td></tr>
+<tr><td><p>focus.training.max.limit</p></td><td><p>30</p></td><td><p>单次训练硬上限（分钟）</p></td></tr>
+<tr><td><p>focus.consent.remind.days</p></td><td><p>30</p></td><td><p>同意书到期前提醒天数</p></td></tr>
+<tr><td><p>focus.plan.due.remind.days</p></td><td><p>14</p></td><td><p>计划到期提醒天数</p></td></tr>
+<tr><td><p>focus.goal.due.remind.days</p></td><td><p>7</p></td><td><p>短期目标到期提醒天数</p></td></tr>
+<tr><td><p>focus.grant.max.days</p></td><td><p>30</p></td><td><p>跨机构授权最长天数</p></td></tr>
+<tr><td><p>focus.agreement.remind.days</p></td><td><p>30</p></td><td><p>定点协议到期提醒天数</p></td></tr>
+<tr><td><p>focus.rescue.remind.days（P1）</p></td><td><p>90</p></td><td><p>救助周期到期提醒天数</p></td></tr>
+<tr><td><p>focus.report.watermark</p></td><td><p>{orgName} {operator} {date}</p></td><td><p>导出水印模板</p></td></tr>
+<tr><td><p>focus.audit.retain.months</p></td><td><p>6</p></td><td><p>审计日志保留月数</p></td></tr>
+<tr><td><p>focus.archive.retain.years</p></td><td><p>3</p></td><td><p>档案服务结束后保留年数</p></td></tr>
+<tr><td><p>focus.review.self.allow</p></td><td><p>true</p></td><td><p>允许评估 / 评量自审（单人机构）；false 时复核人须不同于评估人</p></td></tr>
+<tr><td><p>focus.ai.enabled（P1）</p></td><td><p>false</p></td><td><p>AI 辅助机构级开关</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">业务编号规则（BizNoGenerator）</h2>
+<table>
+<colgroup><col width="120"/><col width="120"/><col width="150"/><col width="220"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>对象</p></th><th background-color="light-gray"><p>prefix</p></th><th background-color="light-gray"><p>period</p></th><th background-color="light-gray"><p>示例</p></th></tr></thead>
+<tbody>
+<tr><td><p>儿童</p></td><td><p>C</p></td><td><p>0</p></td><td><p>C-000001</p></td></tr>
+<tr><td><p>评估</p></td><td><p>AS</p></td><td><p>yymm</p></td><td><p>AS-2612-0001</p></td></tr>
+<tr><td><p>计划</p></td><td><p>IEP / IRP / SJ</p></td><td><p>yy</p></td><td><p>IEP-26-0001（IRP-26-0001 / SJ-26-0001）</p></td></tr>
+<tr><td><p>报告</p></td><td><p>RP</p></td><td><p>yymm</p></td><td><p>RP-2612-0001；更正版 RP-2612-0001-C1</p></td></tr>
+<tr><td><p>阶段评量</p></td><td><p>SM</p></td><td><p>yymm</p></td><td><p>SM-2612-0001</p></td></tr>
+<tr><td><p>同意书 / 授权 / 转介 / 会议 / 救助</p></td><td><p>CT / GR / RF / MT / RS</p></td><td><p>yymm</p></td><td><p>CT-2612-0001 等</p></td></tr>
+</tbody>
+</table>
+<p>实现：在事务内执行 insert into focus_number_seq ... on duplicate key update current_val = last_insert_id(current_val + 1) 风格自增（MyBatis XML 自定义语句），再拼出编号；并发安全由唯一键保证；租户由 TenantEntity 自动注入。编号生成失败不得返回旧值。</p>
+
+<h2 seq="auto">菜单、权限与套餐</h2>
+<p>菜单写入 sys_menu（全局表），菜单 ID 使用 20000–20093 段（现有 base 脚本最大菜单 ID 为 1623，不冲突）；按钮菜单 ID 使用 30001–30999 段，parent_id 为所属菜单。菜单图标只用 iconMap 已有 key。</p>
+<table>
+<colgroup><col width="56"/><col width="110"/><col width="46"/><col width="60"/><col width="80"/><col width="170"/><col width="170"/><col width="60"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>menu_id</p></th><th background-color="light-gray"><p>名称</p></th><th background-color="light-gray"><p>类型</p></th><th background-color="light-gray"><p>parent</p></th><th background-color="light-gray"><p>path</p></th><th background-color="light-gray"><p>component</p></th><th background-color="light-gray"><p>perms</p></th><th background-color="light-gray"><p>icon</p></th></tr></thead>
+<tbody>
+<tr><td><p>20000</p></td><td><p>康教业务</p></td><td><p>M</p></td><td><p>0</p></td><td><p>focus</p></td><td><p>—</p></td><td><p>—</p></td><td><p>kinder</p></td></tr>
+<tr><td><p>20001</p></td><td><p>康教工作台</p></td><td><p>C</p></td><td><p>20000</p></td><td><p>workbench</p></td><td><p>focus/workbench/index</p></td><td><p>focus:workbench:view</p></td><td><p>dashboard</p></td></tr>
+<tr><td><p>20010</p></td><td><p>档案管理</p></td><td><p>M</p></td><td><p>20000</p></td><td><p>child</p></td><td><p>—</p></td><td><p>—</p></td><td><p>child</p></td></tr>
+<tr><td><p>20011</p></td><td><p>儿童档案</p></td><td><p>C</p></td><td><p>20010</p></td><td><p>index</p></td><td><p>focus/child/index</p></td><td><p>focus:child:list</p></td><td><p>person</p></td></tr>
+<tr><td><p>20012</p></td><td><p>儿童档案详情</p></td><td><p>C 隐藏</p></td><td><p>20010</p></td><td><p>detail</p></td><td><p>focus/child/detail</p></td><td><p>focus:child:query</p></td><td><p>#</p></td></tr>
+<tr><td><p>20013</p></td><td><p>知情同意</p></td><td><p>C</p></td><td><p>20010</p></td><td><p>consent</p></td><td><p>focus/consent/index</p></td><td><p>focus:consent:list</p></td><td><p>form</p></td></tr>
+<tr><td><p>20014</p></td><td><p>转介与安置</p></td><td><p>C</p></td><td><p>20010</p></td><td><p>referral</p></td><td><p>focus/referral/index</p></td><td><p>focus:referral:list</p></td><td><p>referral</p></td></tr>
+<tr><td><p>20015</p></td><td><p>跨机构授权</p></td><td><p>C</p></td><td><p>20010</p></td><td><p>grant</p></td><td><p>focus/dataGrant/index</p></td><td><p>focus:dataGrant:list</p></td><td><p>collab</p></td></tr>
+<tr><td><p>20020</p></td><td><p>评估管理</p></td><td><p>M</p></td><td><p>20000</p></td><td><p>assessment</p></td><td><p>—</p></td><td><p>—</p></td><td><p>eye</p></td></tr>
+<tr><td><p>20021</p></td><td><p>评估列表</p></td><td><p>C</p></td><td><p>20020</p></td><td><p>index</p></td><td><p>focus/assessment/index</p></td><td><p>focus:assessment:list</p></td><td><p>list</p></td></tr>
+<tr><td><p>20022</p></td><td><p>评估详情</p></td><td><p>C 隐藏</p></td><td><p>20020</p></td><td><p>detail</p></td><td><p>focus/assessment/detail</p></td><td><p>focus:assessment:query</p></td><td><p>#</p></td></tr>
+<tr><td><p>20023</p></td><td><p>复评对比</p></td><td><p>C 隐藏</p></td><td><p>20020</p></td><td><p>compare</p></td><td><p>focus/assessment/compare</p></td><td><p>focus:assessment:compare</p></td><td><p>#</p></td></tr>
+<tr><td><p>20030</p></td><td><p>个别化计划</p></td><td><p>M</p></td><td><p>20000</p></td><td><p>plan</p></td><td><p>—</p></td><td><p>—</p></td><td><p>form</p></td></tr>
+<tr><td><p>20031</p></td><td><p>计划列表</p></td><td><p>C</p></td><td><p>20030</p></td><td><p>index</p></td><td><p>focus/plan/index</p></td><td><p>focus:plan:list</p></td><td><p>list</p></td></tr>
+<tr><td><p>20032</p></td><td><p>计划编辑器</p></td><td><p>C 隐藏</p></td><td><p>20030</p></td><td><p>edit</p></td><td><p>focus/plan/edit</p></td><td><p>focus:plan:edit</p></td><td><p>#</p></td></tr>
+<tr><td><p>20033</p></td><td><p>计划详情</p></td><td><p>C 隐藏</p></td><td><p>20030</p></td><td><p>detail</p></td><td><p>focus/plan/detail</p></td><td><p>focus:plan:query</p></td><td><p>#</p></td></tr>
+<tr><td><p>20034</p></td><td><p>阶段评量</p></td><td><p>C 隐藏</p></td><td><p>20030</p></td><td><p>review</p></td><td><p>focus/plan/review</p></td><td><p>focus:stageReview:list</p></td><td><p>#</p></td></tr>
+<tr><td><p>20035</p></td><td><p>团队会议</p></td><td><p>C</p></td><td><p>20030</p></td><td><p>meeting</p></td><td><p>focus/meeting/index</p></td><td><p>focus:meeting:list</p></td><td><p>collab</p></td></tr>
+<tr><td><p>20040</p></td><td><p>训练管理</p></td><td><p>M</p></td><td><p>20000</p></td><td><p>train</p></td><td><p>—</p></td><td><p>—</p></td><td><p>screen</p></td></tr>
+<tr><td><p>20041</p></td><td><p>训练计划</p></td><td><p>C</p></td><td><p>20040</p></td><td><p>plan</p></td><td><p>focus/trainPlan/index</p></td><td><p>focus:trainPlan:list</p></td><td><p>list</p></td></tr>
+<tr><td><p>20042</p></td><td><p>排课与考勤</p></td><td><p>C</p></td><td><p>20040</p></td><td><p>schedule</p></td><td><p>focus/schedule/index</p></td><td><p>focus:schedule:list</p></td><td><p>tree-table</p></td></tr>
+<tr><td><p>20043</p></td><td><p>训练记录</p></td><td><p>C</p></td><td><p>20040</p></td><td><p>session</p></td><td><p>focus/session/index</p></td><td><p>focus:session:list</p></td><td><p>list</p></td></tr>
+<tr><td><p>20044</p></td><td><p>观察记录</p></td><td><p>C</p></td><td><p>20040</p></td><td><p>observation</p></td><td><p>focus/observation/index</p></td><td><p>focus:observation:list</p></td><td><p>edit</p></td></tr>
+<tr><td><p>20050</p></td><td><p>报告管理</p></td><td><p>M</p></td><td><p>20000</p></td><td><p>report</p></td><td><p>—</p></td><td><p>—</p></td><td><p>report</p></td></tr>
+<tr><td><p>20051</p></td><td><p>阶段报告</p></td><td><p>C</p></td><td><p>20050</p></td><td><p>index</p></td><td><p>focus/report/index</p></td><td><p>focus:report:list</p></td><td><p>list</p></td></tr>
+<tr><td><p>20052</p></td><td><p>报告详情</p></td><td><p>C 隐藏</p></td><td><p>20050</p></td><td><p>detail</p></td><td><p>focus/report/detail</p></td><td><p>focus:report:query</p></td><td><p>#</p></td></tr>
+<tr><td><p>20060</p></td><td><p>救助管理（P1）</p></td><td><p>M</p></td><td><p>20000</p></td><td><p>rescue</p></td><td><p>—</p></td><td><p>—</p></td><td><p>delivery</p></td></tr>
+<tr><td><p>20061</p></td><td><p>救助对象</p></td><td><p>C</p></td><td><p>20060</p></td><td><p>record</p></td><td><p>focus/rescue/record/index</p></td><td><p>focus:rescue:list</p></td><td><p>list</p></td></tr>
+<tr><td><p>20062</p></td><td><p>服务记录</p></td><td><p>C</p></td><td><p>20060</p></td><td><p>serviceLog</p></td><td><p>focus/rescue/serviceLog/index</p></td><td><p>focus:serviceLog:list</p></td><td><p>list</p></td></tr>
+<tr><td><p>20063</p></td><td><p>月度结算</p></td><td><p>C</p></td><td><p>20060</p></td><td><p>settlement</p></td><td><p>focus/rescue/settlement/index</p></td><td><p>focus:settlement:list</p></td><td><p>list</p></td></tr>
+<tr><td><p>20070</p></td><td><p>数据看板</p></td><td><p>M</p></td><td><p>20000</p></td><td><p>dashboard</p></td><td><p>—</p></td><td><p>—</p></td><td><p>chart</p></td></tr>
+<tr><td><p>20071</p></td><td><p>机构看板</p></td><td><p>C</p></td><td><p>20070</p></td><td><p>org</p></td><td><p>focus/dashboard/org</p></td><td><p>focus:dashboard:org</p></td><td><p>chart</p></td></tr>
+<tr><td><p>20072</p></td><td><p>教师工作量</p></td><td><p>C</p></td><td><p>20070</p></td><td><p>workload</p></td><td><p>focus/dashboard/workload</p></td><td><p>focus:dashboard:workload</p></td><td><p>chart</p></td></tr>
+<tr><td><p>20080</p></td><td><p>配置中心</p></td><td><p>M</p></td><td><p>20000</p></td><td><p>config</p></td><td><p>—</p></td><td><p>—</p></td><td><p>config</p></td></tr>
+<tr><td><p>20081</p></td><td><p>维度与任务</p></td><td><p>C</p></td><td><p>20080</p></td><td><p>dimension</p></td><td><p>focus/config/dimension</p></td><td><p>focus:config:dimension</p></td><td><p>list</p></td></tr>
+<tr><td><p>20082</p></td><td><p>阈值版本</p></td><td><p>C</p></td><td><p>20080</p></td><td><p>threshold</p></td><td><p>focus/config/threshold</p></td><td><p>focus:config:threshold</p></td><td><p>list</p></td></tr>
+<tr><td><p>20083</p></td><td><p>关卡库</p></td><td><p>C</p></td><td><p>20080</p></td><td><p>level</p></td><td><p>focus/config/level</p></td><td><p>focus:config:level</p></td><td><p>list</p></td></tr>
+<tr><td><p>20084</p></td><td><p>目标库</p></td><td><p>C</p></td><td><p>20080</p></td><td><p>goalLibrary</p></td><td><p>focus/config/goalLibrary</p></td><td><p>focus:config:goal</p></td><td><p>list</p></td></tr>
+<tr><td><p>20085</p></td><td><p>模板配置</p></td><td><p>C</p></td><td><p>20080</p></td><td><p>template</p></td><td><p>focus/config/template</p></td><td><p>focus:config:template</p></td><td><p>list</p></td></tr>
+<tr><td><p>20090</p></td><td><p>审计与 AI</p></td><td><p>M</p></td><td><p>20000</p></td><td><p>audit</p></td><td><p>—</p></td><td><p>—</p></td><td><p>audit</p></td></tr>
+<tr><td><p>20091</p></td><td><p>审计日志</p></td><td><p>C</p></td><td><p>20090</p></td><td><p>index</p></td><td><p>focus/audit/index</p></td><td><p>focus:audit:list</p></td><td><p>audit</p></td></tr>
+<tr><td><p>20092</p></td><td><p>AI 辅助（P1）</p></td><td><p>C</p></td><td><p>20090</p></td><td><p>ai</p></td><td><p>focus/ai/index</p></td><td><p>focus:ai:use</p></td><td><p>tool</p></td></tr>
+<tr><td><p>20093</p></td><td><p>AI 使用记录（P1）</p></td><td><p>C</p></td><td><p>20090</p></td><td><p>aiLog</p></td><td><p>focus/ai/log</p></td><td><p>focus:ai:log</p></td><td><p>list</p></td></tr>
+</tbody>
+</table>
+
+<p>按钮权限（menu_type='F'，menu_id 30001 起，parent_id＝所属菜单；节选清单，完整清单随菜单脚本一并提交）：</p>
+<table>
+<colgroup><col width="120"/><col width="420"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>所属菜单</p></th><th background-color="light-gray"><p>按钮 perms</p></th></tr></thead>
+<tbody>
+<tr><td><p>儿童档案</p></td><td><p>focus:child:query、focus:child:add、focus:child:edit、focus:child:export</p></td></tr>
+<tr><td><p>知情同意</p></td><td><p>focus:consent:add、focus:consent:withdraw</p></td></tr>
+<tr><td><p>转介与安置</p></td><td><p>focus:referral:add、focus:referral:edit、focus:referral:complete</p></td></tr>
+<tr><td><p>跨机构授权</p></td><td><p>focus:dataGrant:add、focus:dataGrant:revoke</p></td></tr>
+<tr><td><p>评估</p></td><td><p>focus:assessment:start、focus:assessment:edit、focus:assessment:submit、focus:assessment:review、focus:assessment:invalidate、focus:assessment:export</p></td></tr>
+<tr><td><p>计划</p></td><td><p>focus:plan:add、focus:plan:edit、focus:plan:submit、focus:plan:review、focus:plan:sign、focus:plan:revise、focus:plan:close、focus:plan:export</p></td></tr>
+<tr><td><p>团队会议</p></td><td><p>focus:meeting:add、focus:meeting:edit、focus:meeting:archive</p></td></tr>
+<tr><td><p>阶段评量</p></td><td><p>focus:stageReview:create、focus:stageReview:rate、focus:stageReview:submit、focus:stageReview:audit</p></td></tr>
+<tr><td><p>训练计划 / 排课 / 场次 / 观察</p></td><td><p>focus:trainPlan:add / edit / disable / resolve；focus:schedule:add / edit / attendance；focus:session:query / correct；focus:observation:add / edit / remove</p></td></tr>
+<tr><td><p>报告</p></td><td><p>focus:report:generate、focus:report:edit、focus:report:submit、focus:report:sign、focus:report:invalidate、focus:report:export</p></td></tr>
+<tr><td><p>救助（P1）</p></td><td><p>focus:rescue:add / edit / audit；focus:serviceLog:add / edit / confirm；focus:settlement:generate / confirm</p></td></tr>
+<tr><td><p>配置中心</p></td><td><p>focus:config:dimension:add / edit；focus:config:threshold:add / calibrate；focus:config:level:add / edit / status；focus:config:goal:add / edit / remove；focus:config:template:add / edit</p></td></tr>
+<tr><td><p>审计 / AI / 机构</p></td><td><p>focus:audit:export；focus:ai:use、focus:ai:log；focus:org:edit</p></td></tr>
+</tbody>
+</table>
+
+<p>租户套餐（sys_tenant_package 新增 4 条，保留原「全量套餐」）：</p>
+<table>
+<colgroup><col width="80"/><col width="140"/><col width="380"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>package_id</p></th><th background-color="light-gray"><p>package_name</p></th><th background-color="light-gray"><p>menu_ids 组成</p></th></tr></thead>
+<tbody>
+<tr><td><p>3001</p></td><td><p>特教学校版</p></td><td><p>20000–20052（含隐藏页）、20070–20072、20080–20085、20090–20091 及全部按钮；不含 20060–20063、20092–20093</p></td></tr>
+<tr><td><p>3002</p></td><td><p>康复医院版</p></td><td><p>特教学校版全集 + 20060–20063</p></td></tr>
+<tr><td><p>3003</p></td><td><p>定点康复机构版</p></td><td><p>同 3002</p></td></tr>
+<tr><td><p>3004</p></td><td><p>全功能试点版</p></td><td><p>20000–20093 全部 + 全部按钮（含 P1 占位）</p></td></tr>
+</tbody>
+</table>
+<p>注意：menu_ids 为逗号分隔真实 ID 字符串（按钮也需列出）；新增菜单后必须同步追加进 4 个套餐并执行「同步套餐」（GET /system/tenant/syncTenantPackage 或租户管理页按钮），否则存量租户看不到新菜单。</p>
+
+<h2 seq="auto">SQL 落库顺序与租户初始化</h2>
+<ol>
+<li><b>base 脚本追加顺序：</b>① 32 张 focus_* 表 DDL；② sys_menu（目录 → 菜单 → 按钮，menu_id 20000 / 30001 段）；③ sys_dict_type + sys_dict_data（租户 000000 母版，focus_* 全部）；④ sys_config（000000 母版 focus.* 参数）；⑤ sys_tenant_package（3001–3004，menu_ids 含全部按钮）；⑥ 000000 母版配置数据（focus_dimension 9 条、focus_assess_task 9 条任务基线、focus_threshold_version v1 calibrated=0、focus_level 4 关、focus_goal_library 种子 ≥18 条、focus_template 5 条）。</li>
+<li><b>full 脚本追加顺序：</b>① base 全部；② 演示租户 100001「演示康复医院」（套餐 3004），演示机构管理员 / 治疗师 / 教师账号；③ 演示儿童 3 名与同意、评估、计划、训练、报告演示数据（data_source=3）。演示数据不得进入 base。</li>
+<li><b>000000 母版配置读取：</b>provision 中用 TenantHelper.ignore 读取 tenant_id='000000' 的配置行并批量 insert 到新租户（id 重新生成，tenant_id 为新租户）。</li>
+</ol>
+
+<p><b>TenantProvisioningService.provision(tenantId, packageId, orgName) 步骤（幂等）：</b></p>
+<ol>
+<li>查 focus_org_profile（tenant 上下文切到新租户或忽略租户按 tenant_id 查）：已存在且 init_status='1' → 直接返回。</li>
+<li>insert focus_org_profile（org_name=公司名称，org_type 取套餐映射默认值：3001→1、3002/3003→3、3004→5，由管理员后续修改；init_status=0）。</li>
+<li>默认角色：机构管理员即框架内置租户管理员角色（createTenantRole 已按套餐 menu_ids 生成，不重复创建）；本步新建 3 个业务角色 focus_doctor / focus_therapist / focus_teacher（sys_role，data_scope='1'，status='0'）：focus_therapist / focus_teacher 绑定「工作台、档案、同意、转介、授权、评估、计划、会议、训练、观察、报告、AI」菜单及对应按钮；focus_doctor 在教师角色基础上加 focus:assessment:review、focus:plan:review、focus:stageReview:audit、focus:report:sign。角色已存在则跳过。</li>
+<li>建根部门（名称=机构名称，parent_id=0，ancestors='0'）+ 3 个建议子部门（康复科、教研组、资源教室）；若该租户已存在任意部门则整步跳过。</li>
+<li>复制字典：调用 SysTenantServiceImpl.syncTenantDict()（框架会从 000000 母版补齐所有租户缺失的字典类型与字典项，含新租户，幂等；不改租户已有项）。</li>
+<li>复制配置：from focus_dimension / focus_assess_task / focus_threshold_version / focus_level / focus_goal_library / focus_template where tenant_id='000000'；若新租户已有任一行则跳过。</li>
+<li>update focus_org_profile.init_status='1'、init_time=now；写 focus_audit_log（action=tenant_init）；发布 TenantInitialized。</li>
+</ol>
+<p><b>触发点：</b>在 ruoyi-modules/ruoyi-system 的 TenantServiceImpl 新增租户成功处发布 Spring 事件 TenantCreatedEvent(tenantId, packageId, companyName)（约 1–3 行改动；派生后按实际文件名与行号定位）；ruoyi-focus 的 FocusTenantProvisionListener（@EventListener）同步调用 provision；任一步失败抛异常使租户创建整体回滚，org_profile.init_status 置 '2' 并写 init_msg（回滚场景改为仅记录错误日志，由平台重新保存该租户时重试 provision）。</p>
+<p><b>重试入口：</b>POST /focus/org/provision/{tenantId}（平台超管权限 system:tenant:edit）重新执行 provision，幂等。</p>
+
+<h1 seq="auto">后端接口设计</h1>
+
+<h2 seq="auto">接口约定</h2>
+<ul>
+<li><b>路径：</b>统一前缀 /focus；儿童端统一前缀 /focus/child-api；REST 风格（GET 查询、POST 新增 / 动作、PUT 修改）。</li>
+<li><b>返回：</b>单对象 R&lt;T&gt;（code=200 成功）；列表 TableDataInfo（rows / total），前端 requestClient 已统一转换为 { items, total }。</li>
+<li><b>分页：</b>继承 PageQuery（pageNum、pageSize、orderByColumn、isAsc），排序字段白名单在 Service 校验。</li>
+<li><b>控制器模板：</b>extends BaseController；每个方法 @SaCheckPermission("…")、@Log(title=…, businessType=…)；写操作加 @RepeatSubmit；事务方法加 @Transactional(rollbackFor = Exception.class)。</li>
+<li><b>租户：</b>不手动传 tenantId（除平台端 / 跨租户授权接口）；通过 TenantHelper 自动注入。</li>
+<li><b>入参校验：</b>jakarta.validation 注解 + Service 层业务校验（BizException + 错误码）；校验失败统一返回 R.fail(code, msg)。</li>
+<li><b>字典翻译：</b>VO 字段用 @Translation(type = "focus_child_status") 或前端 getDictsApi；二选一，列表统一用前端字典。</li>
+<li><b>脱敏：</b>列表与详情 VO 对 guardian_phone、cert_no 返回脱敏串；查看明文需调用 /focus/child/{id}/sensitive（权限 focus:child:query + 写审计 action=view_field）。</li>
+<li><b>审计：</b>关键写操作在 Service 层调用 AuditRecorder.record(...) 或使用 @FocusAudit(module="plan", action="sign", objType="plan")；查询审计日志本身写 action=audit_query。</li>
+<li><b>开放文档：</b>springdoc 分组 focus（/v3/api-docs/focus）。</li>
+</ul>
+
+<h2 seq="auto">错误码（BizException，模块码 4 开头）</h2>
+<table>
+<colgroup><col width="70"/><col width="270"/><col width="220"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>code</p></th><th background-color="light-gray"><p>msg</p></th><th background-color="light-gray"><p>触发点</p></th></tr></thead>
+<tbody>
+<tr><td><p>40021</p></td><td><p>短期目标量化字段缺失：{字段列表}</p></td><td><p>GoalQuantifyValidator</p></td></tr>
+<tr><td><p>40022</p></td><td><p>文本包含禁用词：{词}</p></td><td><p>目标 / 摘要 / 建议保存</p></td></tr>
+<tr><td><p>40030</p></td><td><p>生产环境不允许写入模拟数据</p></td><td><p>data_source=3 且 demo-enabled=false</p></td></tr>
+<tr><td><p>40011</p></td><td><p>必须保留至少一名主责教师或治疗师</p></td><td><p>Child.changeMembers</p></td></tr>
+<tr><td><p>40301</p></td><td><p>该儿童尚无有效知情同意，请先完成签署</p></td><td><p>ConsentGuard</p></td></tr>
+<tr><td><p>40302</p></td><td><p>监护人未勾选该项同意，无法使用该功能</p></td><td><p>ConsentGuard（scope 位缺失）</p></td></tr>
+<tr><td><p>40303</p></td><td><p>无权访问该儿童数据</p></td><td><p>ChildScopeService</p></td></tr>
+<tr><td><p>40304</p></td><td><p>跨机构授权无效或已过期</p></td><td><p>DataGrantService</p></td></tr>
+<tr><td><p>40901</p></td><td><p>该儿童存在进行中或待复核的同类型评估</p></td><td><p>Assessment.start</p></td></tr>
+<tr><td><p>40902</p></td><td><p>引用的评估尚未完成复核</p></td><td><p>PlanEligibilityService</p></td></tr>
+<tr><td><p>40903</p></td><td><p>该儿童已存在执行中的同类型计划</p></td><td><p>IepPlan.createDraft</p></td></tr>
+<tr><td><p>40904</p></td><td><p>当前状态不允许该操作</p></td><td><p>各聚合 assertDraft</p></td></tr>
+<tr><td><p>40905</p></td><td><p>该计划版本已存在有效阶段评量</p></td><td><p>StageReview.create</p></td></tr>
+<tr><td><p>40906</p></td><td><p>目标不属于当前执行中的计划版本</p></td><td><p>TrainingPlanItem.create</p></td></tr>
+<tr><td><p>40907</p></td><td><p>报告生成数据不齐备：{缺失项}</p></td><td><p>Report.generate</p></td></tr>
+<tr><td><p>40908</p></td><td><p>时间范围不合法（{规则}）</p></td><td><p>授权天数、周期、起止日期</p></td></tr>
+<tr><td><p>40909</p></td><td><p>场次数据不合法（{原因}）</p></td><td><p>训练 duration / 结束早于开始</p></td></tr>
+<tr><td><p>41001</p></td><td><p>租户初始化失败：{原因}</p></td><td><p>TenantProvisioningService</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">机构与平台接口</h2>
+<table>
+<colgroup><col width="70"/><col width="200"/><col width="160"/><col width="250"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>方法</p></th><th background-color="light-gray"><p>路径</p></th><th background-color="light-gray"><p>权限</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>GET</p></td><td><p>/focus/org/profile</p></td><td><p>focus:workbench:view 或 focus:org:edit</p></td><td><p>当前租户机构资料</p></td></tr>
+<tr><td><p>PUT</p></td><td><p>/focus/org/profile</p></td><td><p>focus:org:edit</p></td><td><p>修改机构资料（F1.1）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/org/provision/{tenantId}</p></td><td><p>system:tenant:edit</p></td><td><p>平台超管重试租户初始化（幂等）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/workbench/summary</p></td><td><p>focus:workbench:view</p></td><td><p>角色工作台待办与提醒聚合（F1.7）</p></td></tr>
+<tr><td><p>—</p></td><td><p>/system/tenant、/system/tenant/package、/system/menu、/system/dict/*、/system/config</p></td><td><p>框架内置权限</p></td><td><p>租户 / 套餐 / 菜单 / 字典 / 参数沿用内置接口；同步套餐：GET /system/tenant/syncTenantPackage；同步字典：GET /system/tenant/syncTenantDict</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">儿童档案、同意、转介、授权接口</h2>
+<table>
+<colgroup><col width="64"/><col width="265"/><col width="175"/><col width="210"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>方法</p></th><th background-color="light-gray"><p>路径</p></th><th background-color="light-gray"><p>权限</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>GET</p></td><td><p>/focus/child/list</p></td><td><p>focus:child:list</p></td><td><p>分页；按 ChildScopeService 过滤；支持姓名 / 编号 / 状态 / 部门 / 同意状态筛选</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/child/{id}</p></td><td><p>focus:child:query</p></td><td><p>详情（含成员、同意摘要、在训计划摘要）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/child</p></td><td><p>focus:child:add</p></td><td><p>建档（F2.1）</p></td></tr>
+<tr><td><p>PUT</p></td><td><p>/focus/child</p></td><td><p>focus:child:edit</p></td><td><p>修改基础信息</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/child/check-duplicate</p></td><td><p>focus:child:list</p></td><td><p>查重（姓名 + 出生日期 + 证件后四位）</p></td></tr>
+<tr><td><p>PUT</p></td><td><p>/focus/child/members</p></td><td><p>focus:child:edit</p></td><td><p>保存主责与团队成员</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/child/{id}/pause｜resume｜close｜archive｜invalidate</p></td><td><p>focus:child:edit</p></td><td><p>状态动作，body 带 reason</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/child/archive-check/{id}</p></td><td><p>focus:child:query</p></td><td><p>档案完整性检查（缺项列表）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/child/export/{id}</p></td><td><p>focus:child:export</p></td><td><p>导出档案包（返回 ossId 与下载 url；写审计）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/child/{id}/sensitive</p></td><td><p>focus:child:query</p></td><td><p>查看敏感字段明文（写审计 view_field）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/consent/list</p></td><td><p>focus:consent:list</p></td><td><p>同意记录列表</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/consent</p></td><td><p>focus:consent:add</p></td><td><p>签署同意（F2.2）；body: childId、scope、signerName、signerRelation、signType、signTime、expireDate、attachmentId</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/consent/{id}/withdraw</p></td><td><p>focus:consent:withdraw</p></td><td><p>撤回（reason）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/consent/valid/{childId}</p></td><td><p>focus:consent:list</p></td><td><p>当前有效同意（含 scope 位）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/referral/list</p></td><td><p>focus:referral:list</p></td><td><p>转介列表</p></td></tr>
+<tr><td><p>POST / PUT</p></td><td><p>/focus/referral</p></td><td><p>focus:referral:add / edit</p></td><td><p>登记 / 修改转介</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/referral/{id}/complete｜cancel</p></td><td><p>focus:referral:complete</p></td><td><p>完成（可带 createGrant=true 同步建授权）/ 取消</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/data-grant/list</p></td><td><p>focus:dataGrant:list</p></td><td><p>授权方：本机构发出的授权</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/data-grant</p></td><td><p>focus:dataGrant:add</p></td><td><p>创建授权（F0.4）；body: childId、toTenantId、scopes、days(1–30)、reason</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/data-grant/{id}/revoke</p></td><td><p>focus:dataGrant:revoke</p></td><td><p>撤销</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/data-grant/received</p></td><td><p>focus:dataGrant:list</p></td><td><p>接收方：本机构收到的有效授权列表</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/data-grant/read/{childId}</p></td><td><p>focus:dataGrant:list</p></td><td><p>跨租户只读：按 scope 返回允许的摘要 / 评估 / 计划 / 报告（query: scope）</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">评估接口</h2>
+<table>
+<colgroup><col width="64"/><col width="255"/><col width="180"/><col width="215"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>方法</p></th><th background-color="light-gray"><p>路径</p></th><th background-color="light-gray"><p>权限</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>GET</p></td><td><p>/focus/assessment/list</p></td><td><p>focus:assessment:list</p></td><td><p>列表（儿童范围过滤）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/assessment/{id}</p></td><td><p>focus:assessment:query</p></td><td><p>详情（含 9 维度任务配置、明细、得分）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/assessment/start</p></td><td><p>focus:assessment:start</p></td><td><p>发起评估（F3.2）；body: childId、assessType、assessDate、assessorId</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/assessment/{id}/item</p></td><td><p>focus:assessment:edit</p></td><td><p>保存单条明细（recordItem，同 item_key 覆盖）</p></td></tr>
+<tr><td><p>DELETE</p></td><td><p>/focus/assessment/item/{itemId}</p></td><td><p>focus:assessment:edit</p></td><td><p>删除明细（仅进行中）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/assessment/{id}/submit</p></td><td><p>focus:assessment:submit</p></td><td><p>提交复核（计分）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/assessment/{id}/review</p></td><td><p>focus:assessment:review</p></td><td><p>复核：body { pass: true/false, comment }</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/assessment/{id}/invalidate</p></td><td><p>focus:assessment:invalidate</p></td><td><p>作废（reason）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/assessment/{id}/report</p></td><td><p>focus:assessment:query</p></td><td><p>评估报告数据（雷达、优势 / 关注、观察、来源、合规声明）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/assessment/{id}/report/export</p></td><td><p>focus:assessment:export</p></td><td><p>导出 PDF（水印 + 审计）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/assessment/compare</p></td><td><p>focus:assessment:compare</p></td><td><p>复评对比：baseId、targetId</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/assessment/referenceable</p></td><td><p>focus:plan:add</p></td><td><p>可引用评估（status=3，按儿童）</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">个别化计划、会议、评量接口</h2>
+<table>
+<colgroup><col width="64"/><col width="255"/><col width="180"/><col width="215"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>方法</p></th><th background-color="light-gray"><p>路径</p></th><th background-color="light-gray"><p>权限</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>GET</p></td><td><p>/focus/plan/list</p></td><td><p>focus:plan:list</p></td><td><p>列表（含当前版本标记）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/plan/{id}</p></td><td><p>focus:plan:query</p></td><td><p>详情（目标、服务、会议、签字、评量、版本链）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/plan/draft</p></td><td><p>focus:plan:add</p></td><td><p>新建草稿（F4.1–F4.3）；body: childId、planType、cycleStart、cycleEnd、sourceAssessmentId</p></td></tr>
+<tr><td><p>PUT</p></td><td><p>/focus/plan/draft</p></td><td><p>focus:plan:edit</p></td><td><p>更新草稿基础信息</p></td></tr>
+<tr><td><p>POST / PUT</p></td><td><p>/focus/plan/goal</p></td><td><p>focus:plan:edit</p></td><td><p>新增 / 修改目标（仅草稿）</p></td></tr>
+<tr><td><p>DELETE</p></td><td><p>/focus/plan/goal/{goalId}</p></td><td><p>focus:plan:edit</p></td><td><p>删除目标（仅草稿）</p></td></tr>
+<tr><td><p>POST / PUT</p></td><td><p>/focus/plan/service</p></td><td><p>focus:plan:edit</p></td><td><p>新增 / 修改支持服务</p></td></tr>
+<tr><td><p>DELETE</p></td><td><p>/focus/plan/service/{id}</p></td><td><p>focus:plan:edit</p></td><td><p>删除支持服务</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/plan/{id}/submit</p></td><td><p>focus:plan:submit</p></td><td><p>提交审议</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/plan/{id}/review</p></td><td><p>focus:plan:review</p></td><td><p>审核 { pass, comment }</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/plan/{id}/sign</p></td><td><p>focus:plan:sign</p></td><td><p>签字生效（F4.6）；body: guardianSign{ name, relation, time, attachmentId }、orgSign{ name, time }</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/plan/{id}/revise</p></td><td><p>focus:plan:revise</p></td><td><p>发起修订（body: reason）→ 返回新草稿 id</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/plan/{id}/close</p></td><td><p>focus:plan:close</p></td><td><p>结案（body: closeSummary）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/plan/{id}/versions</p></td><td><p>focus:plan:query</p></td><td><p>版本链列表</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/plan/compare</p></td><td><p>focus:plan:query</p></td><td><p>版本差异：oldId、newId</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/plan/{id}/board</p></td><td><p>focus:plan:query</p></td><td><p>执行看板（目标状态、训练场次 / 时长、周计划完成率、超期提示）</p></td></tr>
+<tr><td><p>GET / POST / PUT</p></td><td><p>/focus/meeting</p></td><td><p>focus:meeting:list / add / edit</p></td><td><p>团队会议列表 / 新增 / 修改</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/meeting/{id}/archive</p></td><td><p>focus:meeting:archive</p></td><td><p>归档纪要</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/stage-review/list</p></td><td><p>focus:stageReview:list</p></td><td><p>评量列表（可按 planId / status / childId）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/stage-review/{id}</p></td><td><p>focus:stageReview:list</p></td><td><p>评量详情（含明细快照与训练参考数据）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/stage-review/create</p></td><td><p>focus:stageReview:create</p></td><td><p>为当前执行中计划创建评量（body: planId）</p></td></tr>
+<tr><td><p>PUT</p></td><td><p>/focus/stage-review/{id}/item</p></td><td><p>focus:stageReview:rate</p></td><td><p>填写逐条达成（body: goalId、achieveLevel、basis、suggestion）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/stage-review/{id}/submit</p></td><td><p>focus:stageReview:submit</p></td><td><p>提交复核</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/stage-review/{id}/audit</p></td><td><p>focus:stageReview:audit</p></td><td><p>复核 { pass, comment }</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">训练、排课、观察接口</h2>
+<table>
+<colgroup><col width="64"/><col width="255"/><col width="180"/><col width="215"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>方法</p></th><th background-color="light-gray"><p>路径</p></th><th background-color="light-gray"><p>权限</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>GET</p></td><td><p>/focus/training-plan/list</p></td><td><p>focus:trainPlan:list</p></td><td><p>训练计划项列表</p></td></tr>
+<tr><td><p>POST / PUT</p></td><td><p>/focus/training-plan</p></td><td><p>focus:trainPlan:add / edit</p></td><td><p>新建 / 修改（仅生效且 change_flag=0）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/training-plan/{id}/resolve-change</p></td><td><p>focus:trainPlan:resolve</p></td><td><p>目标变更确认：action = keep / replace / void</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/training-plan/{id}/disable</p></td><td><p>focus:trainPlan:disable</p></td><td><p>停用</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/schedule/week</p></td><td><p>focus:schedule:list</p></td><td><p>周视图（start、deptId、implementerId）</p></td></tr>
+<tr><td><p>POST / PUT</p></td><td><p>/focus/schedule</p></td><td><p>focus:schedule:add / edit</p></td><td><p>排课新增 / 修改</p></td></tr>
+<tr><td><p>PUT</p></td><td><p>/focus/schedule/{id}/attendance</p></td><td><p>focus:schedule:attendance</p></td><td><p>签到（body: attendance、sessionId 可选）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/session/list</p></td><td><p>focus:session:list</p></td><td><p>训练记录列表</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/session/{id}</p></td><td><p>focus:session:query</p></td><td><p>场次详情</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/session/start</p></td><td><p>focus:session:query（儿童端走 child-api）</p></td><td><p>管理端补录 / 旁记场次开始</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/session/{id}/finish｜abort</p></td><td><p>focus:session:query</p></td><td><p>结束（metrics）/ 中止（reason）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/session/{id}/correct</p></td><td><p>focus:session:correct</p></td><td><p>更正申请（reason、corrected metrics，留痕）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/session/summary</p></td><td><p>focus:session:list</p></td><td><p>训练汇总（childId、from、to）：次数、时长、出勤率、维度占比</p></td></tr>
+<tr><td><p>GET / POST / PUT / DELETE</p></td><td><p>/focus/observation</p></td><td><p>focus:observation:list / add / edit / remove</p></td><td><p>观察记录 CRUD（软删）</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">报告、救助（P1）、看板、配置、审计、AI 接口</h2>
+<table>
+<colgroup><col width="64"/><col width="255"/><col width="180"/><col width="215"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>方法</p></th><th background-color="light-gray"><p>路径</p></th><th background-color="light-gray"><p>权限</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>GET</p></td><td><p>/focus/report/list</p></td><td><p>focus:report:list</p></td><td><p>报告列表</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/report/{id}</p></td><td><p>focus:report:query</p></td><td><p>报告详情（读 snapshot_json）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/report/generate</p></td><td><p>focus:report:generate</p></td><td><p>生成草稿（body: childId、planId、reviewId、periodStart、periodEnd）</p></td></tr>
+<tr><td><p>PUT</p></td><td><p>/focus/report/draft</p></td><td><p>focus:report:edit</p></td><td><p>修改建议等可编辑字段</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/report/{id}/submit｜sign｜invalidate</p></td><td><p>focus:report:submit / sign / invalidate</p></td><td><p>提交 / 签发（body: { signedBy 可选 }）/ 作废（reason）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/report/{id}/export</p></td><td><p>focus:report:export</p></td><td><p>导出 PDF；query: mode=standard|parent；返回 ossId + url；写审计</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/report/trend</p></td><td><p>focus:report:list</p></td><td><p>历史报告趋势（childId）</p></td></tr>
+<tr><td><p>GET / POST / PUT</p></td><td><p>/focus/rescue/record</p></td><td><p>focus:rescue:list / add / edit</p></td><td><p>P1 救助对象</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/rescue/record/{id}/audit</p></td><td><p>focus:rescue:audit</p></td><td><p>P1 审核 { pass, comment }</p></td></tr>
+<tr><td><p>GET / POST</p></td><td><p>/focus/rescue/service-log</p></td><td><p>focus:serviceLog:list / add</p></td><td><p>P1 服务记录</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/rescue/service-log/{id}/confirm</p></td><td><p>focus:serviceLog:confirm</p></td><td><p>P1 监护人确认签字</p></td></tr>
+<tr><td><p>POST / GET</p></td><td><p>/focus/rescue/settlement/generate｜/list</p></td><td><p>focus:settlement:generate / list</p></td><td><p>P1 月度结算生成与查询</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/rescue/settlement/{id}/confirm</p></td><td><p>focus:settlement:confirm</p></td><td><p>P1 结算确认</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/dashboard/org</p></td><td><p>focus:dashboard:org</p></td><td><p>机构看板指标</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/dashboard/workload</p></td><td><p>focus:dashboard:workload</p></td><td><p>教师工作量</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/config/dimension/list</p></td><td><p>focus:config:dimension</p></td><td><p>维度与任务树</p></td></tr>
+<tr><td><p>POST / PUT</p></td><td><p>/focus/config/dimension｜/task</p></td><td><p>focus:config:dimension:add / edit</p></td><td><p>维度 / 任务新增与修改（被引用则只允许新版本）</p></td></tr>
+<tr><td><p>GET / POST</p></td><td><p>/focus/config/threshold/list｜/threshold</p></td><td><p>focus:config:threshold / :add</p></td><td><p>阈值版本列表 / 新建版本</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/config/threshold/{id}/calibrate</p></td><td><p>focus:config:threshold:calibrate</p></td><td><p>标记已校准</p></td></tr>
+<tr><td><p>GET / POST / PUT</p></td><td><p>/focus/config/level</p></td><td><p>focus:config:level / :add / :edit</p></td><td><p>关卡库 CRUD 与上下架（PUT /level/{id}/status）</p></td></tr>
+<tr><td><p>GET / POST / PUT / DELETE</p></td><td><p>/focus/config/goal-library</p></td><td><p>focus:config:goal / :add / :edit / :remove</p></td><td><p>目标库 CRUD</p></td></tr>
+<tr><td><p>GET / POST / PUT</p></td><td><p>/focus/config/template</p></td><td><p>focus:config:template / :add / :edit</p></td><td><p>模板列表 / 新增 / 修改（locked 字段不可删）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/audit/list</p></td><td><p>focus:audit:list</p></td><td><p>审计查询（写 audit_query 审计记录）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/audit/{id}</p></td><td><p>focus:audit:list</p></td><td><p>审计详情（前后 JSON）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/ai/plan-suggest｜report-suggest｜qa</p></td><td><p>focus:ai:use</p></td><td><p>P1 AI 生成（写 ai_generation_log，返回带 aiFlag 的草稿）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/ai/log/list</p></td><td><p>focus:ai:log</p></td><td><p>P1 AI 使用记录</p></td></tr>
+</tbody>
+</table>
+
+<h2 seq="auto">儿童端接口（/focus/child-api）</h2>
+<table>
+<colgroup><col width="64"/><col width="270"/><col width="120"/><col width="200"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>方法</p></th><th background-color="light-gray"><p>路径</p></th><th background-color="light-gray"><p>权限</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>GET</p></td><td><p>/focus/child-api/me</p></td><td><p>登录即可</p></td><td><p>当前操作人、租户、儿童端开关</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/child-api/tasks</p></td><td><p>focus:workbench:view</p></td><td><p>待开始任务：进行中评估（status 0/1，属于本人负责儿童）+ 生效训练计划项（change_flag=0，同一儿童合并展示）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/child-api/assess/{id}</p></td><td><p>同上</p></td><td><p>评估任务详情（任务卡片、指导语、已有记录）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/child-api/assess/{id}/item</p></td><td><p>同上</p></td><td><p>儿童端记录一项表现（复用 recordItem）</p></td></tr>
+<tr><td><p>GET</p></td><td><p>/focus/child-api/train/{planItemId}</p></td><td><p>同上</p></td><td><p>训练准备页数据（关卡、目标说明、时长）</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/child-api/session/start</p></td><td><p>同上</p></td><td><p>开始场次（body 带 sessionId、planItemId、childId）；幂等</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/child-api/session/{sessionId}/finish｜abort</p></td><td><p>同上</p></td><td><p>完成 / 中止</p></td></tr>
+<tr><td><p>POST</p></td><td><p>/focus/child-api/session/sync</p></td><td><p>同上</p></td><td><p>离线场次批量补传（数组），返回每条结果（created / duplicated）</p></td></tr>
+</tbody>
+</table>
+<p>限制：child-api 只返回「当前操作人负责儿童」的任务；不接受任意 childId 列表查询；空闲 10 分钟由前端自动登出；所有 child-api 调用仍受租户拦截器与 ConsentGuard 约束（R18）。</p>
+
+<h2 seq="auto">关键请求 / 响应示例</h2>
+<code language="json">
+// POST /focus/plan/{id}/sign
+{
+  "guardianSign": { "name": "张某某", "relation": "母亲", "time": "2026-12-20 10:30:00", "attachmentId": 1850000000000000001 },
+  "orgSign": { "name": "李医生", "time": "2026-12-20 11:00:00" }
+}
+// 响应
+{ "code": 200, "msg": "操作成功", "data": { "planId": 1850000000000000100, "versionNo": 1, "status": "3", "effectiveAt": "2026-12-20 11:00:00" } }
+</code>
+
+<code language="json">
+// GET /focus/child-api/tasks 响应 data 示例
+{
+  "operator": { "userId": 110, "name": "王老师", "tenantId": "100001" },
+  "tasks": [
+    { "taskType": "assess", "id": 1850000000000000300, "childId": 1850000000000000200, "childName": "小星", "title": "基线评估", "assessType": "1", "status": "1" },
+    { "taskType": "train", "id": 1850000000000000400, "planItemId": 1850000000000000400, "childId": 1850000000000000200, "childName": "小星", "title": "视觉追踪 L1", "goalDesc": "能独立注视目标 5 秒", "minutes": 15, "levelCode": "EYE-TRACK-L1" }
+  ]
+}
+</code>
+
+<code language="json">
+// POST /focus/child-api/session/sync 请求（离线补传）
+{
+  "sessions": [
+    { "sessionId": "7c0a4b4e-5a9e-4a0f-9d35-3f7f9f0f9a11", "childId": 1850000000000000200, "planItemId": 1850000000000000400,
+      "goalId": 1850000000000000420, "levelId": 1850000000000000500, "startTime": "2026-12-20 09:00:00", "endTime": "2026-12-20 09:12:30",
+      "status": "1", "source": "1", "offlineFlag": "1", "deviceId": "PAD-03",
+      "metrics": { "completion": 0.9, "accuracy": 0.83, "rounds": 12, "avgReactionMs": 1850, "prompts": 2 } }
+  ]
+}
+// 响应
+{ "code": 200, "msg": "操作成功", "data": [ { "sessionId": "7c0a4b4e-...", "result": "created" } ] }
+</code>
+
+<code language="json">
+// POST /focus/report/generate 请求
+{ "childId": 1850000000000000200, "planId": 1850000000000000100, "reviewId": 1850000000000000600, "periodStart": "2026-09-01", "periodEnd": "2026-11-30" }
+// 响应 data 摘要（snapshot 结构）
+{
+  "reportId": 1850000000000000700, "reportNo": "RP-2612-0001", "status": "0",
+  "snapshot": {
+    "child": { "name": "小星", "childNo": "C-000001" },
+    "radar": { "base": { "S-SC": 72, "P-EY": 58 }, "current": { "S-SC": 80, "P-EY": 66 } },
+    "goalAchievement": [ { "goalId": 1850000000000000410, "goalDesc": "…", "achieveLevel": "1" } ],
+    "training": { "sessions": 32, "totalMinutes": 410, "attendanceRate": 0.94 },
+    "trend": "提高", "dataSourceLegend": ["真实采集", "专业观察"], "disclaimer": "本评估为能力表现观察，不作为医学诊断依据"
+  }
+}
+</code>
+
+<h2 seq="auto">定时任务（SnailJob 执行器，job-group=focus）</h2>
+<table>
+<colgroup><col width="190"/><col width="120"/><col width="240"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>执行器名（@JobExecutor(name)）</p></th><th background-color="light-gray"><p>调度</p></th><th background-color="light-gray"><p>动作</p></th></tr></thead>
+<tbody>
+<tr><td><p>focusExpiryReminderJobExecutor</p></td><td><p>0 0 6 * * ?（每日 06:00）</p></td><td><p>同意到期（30 天 / 过期置状态）；计划到期前 14 天；目标到期前 7 天；评量超期；授权过期置 3；定点协议到期 30 天；救助到期 90 天（P1）</p></td></tr>
+<tr><td><p>focusConsentExpireJobExecutor</p></td><td><p>0 10 0 * * ?（每日 00:10）</p></td><td><p>consent_record 有效且 expire_date 早于今日 → 3 已过期，事件改儿童 consent_status</p></td></tr>
+<tr><td><p>focusDataGrantExpireJobExecutor</p></td><td><p>每 15 分钟</p></td><td><p>有效且 expire_time 早于 now → 3 已过期，写审计</p></td></tr>
+<tr><td><p>focusAuditRetentionJobExecutor</p></td><td><p>0 30 3 1 * ?（每月 1 日）</p></td><td><p>按 focus.audit.retain.months 清理超期审计（保留最近 6 个月；清理动作本身记录到系统日志）</p></td></tr>
+</tbody>
+</table>
+<p>注：工作台待办不依赖定时结果，实时查询；上述任务只为状态迁移与「每日一次」类提醒兜底。任务类放在 org.dromara.focus.job，实现方式复用 ruoyi-job 中 TestClassJobExecutor 的写法（继承 AbstractJobExecutor，返回 ExecuteResult.success）。</p>
+
+<h1 seq="auto">前端设计</h1>
+
+<h2 seq="auto">技术栈与目录</h2>
+<code language="text">
+frontend/
+├── apps/base-web/                        # 管理端（改造）
+│   └── src/
+│       ├── api/focus/                    # 业务 API 聚合文件（按域）
+│       ├── views/focus/
+│       │   ├── workbench/index.vue
+│       │   ├── child/{index,detail}.vue
+│       │   ├── consent/index.vue
+│       │   ├── referral/index.vue
+│       │   ├── dataGrant/index.vue
+│       │   ├── assessment/{index,detail,compare}.vue
+│       │   ├── plan/{index,edit,detail,review}.vue
+│       │   ├── meeting/index.vue
+│       │   ├── trainPlan/index.vue
+│       │   ├── schedule/index.vue
+│       │   ├── session/index.vue
+│       │   ├── observation/index.vue
+│       │   ├── report/{index,detail}.vue
+│       │   ├── rescue/{record,serviceLog,settlement}/index.vue
+│       │   ├── dashboard/{org,workload}.vue
+│       │   ├── config/{dimension,threshold,level,goalLibrary,template}.vue
+│       │   ├── audit/index.vue
+│       │   └── ai/{index,log}.vue
+│       └── constants/focus.ts            # 状态码、位标志、常量（与后端保持一致）
+└── apps/focus-child/                     # 儿童端（新增）
+    ├── index.html
+    ├── package.json                      # name: @aiep/focus-child
+    ├── vite.config.ts                    # port 5780；/api 代理到 VITE_API_TARGET
+    └── src/
+        ├── main.ts、App.vue、router/index.ts
+        ├── api/request.ts、api/child.ts、api/core-auth.ts
+        ├── stores/auth.ts、stores/offline.ts
+        ├── styles/tokens.css（复制 design-tokens-v2.css）
+        ├── utils/offlineQueue.ts、utils/deviceId.ts、utils/speech.ts
+        ├── views/{Login,TaskHome,AssessTask,TrainPrepare,TrainRun,TrainDone,OfflinePending,Settings}.vue
+        └── components/{TaskCard,BigButton,ProgressDots,OfflineBanner,CloudBackdrop}.vue
+</code>
+
+<h2 seq="auto">管理端页面规范落地</h2>
+<table>
+<colgroup><col width="150"/><col width="140"/><col width="300"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>页面</p></th><th background-color="light-gray"><p>模板 / 形态</p></th><th background-color="light-gray"><p>要点</p></th></tr></thead>
+<tbody>
+<tr><td><p>列表类（child/consent/referral/dataGrant/assessment/plan/meeting/trainPlan/session/observation/report/rescue/config/audit/aiLog）</p></td><td><p>BaseSearchTablePage</p></td><td><p>筛选区不超过 6 项；操作条 .base-action-bar 放左上；新增 / 编辑用 base-modal-md（7–14 字段）；删除 Modal.confirm；主名称列超链接进详情；状态列 BaseStatusTag + 字典色</p></td></tr>
+<tr><td><p>详情 / 编辑类（child/detail、assessment/detail、assessment/compare、plan/edit、plan/detail、plan/review、report/detail）</p></td><td><p>BasePage + base-form-grid-4</p></td><td><p>独立页面（字段 ≥28 或需 URL 访问或数据量大）；左上操作按钮；区块用 base-col-span-full 分组标题；右侧 / 底部 Tab 承载关联对象</p></td></tr>
+<tr><td><p>工作台</p></td><td><p>BasePage 卡片网格</p></td><td><p>待办卡片：分组（待复核 / 待审议 / 待签字 / 待评量 / 待审核 / 到期提醒），每卡 ≤ 8 条 + 「查看全部」跳列表带筛选参数</p></td></tr>
+<tr><td><p>排课</p></td><td><p>BasePage 周视图</p></td><td><p>周一至周日 7 列；格子显示儿童 + 关卡 + 实施人；点击格子打开考勤弹窗（base-modal-sm）</p></td></tr>
+<tr><td><p>看板</p></td><td><p>BasePage 指标卡 + 图表</p></td><td><p>指标卡 8 个；图表用已装图表库（按 base-web 现有封装）；P1</p></td></tr>
+<tr><td><p>计划编辑器</p></td><td><p>三栏</p></td><td><p>左：章节导航与完成度；中：表单（基本信息、现状摘要、长期 / 短期目标表、支持服务表）；右：评估依据卡片与新窗口预览；顶部保存草稿 / 提交审议</p></td></tr>
+</tbody>
+</table>
+<p>表单分组建议（计划编辑器为例）：base-form-grid-4 中「儿童 / 计划类型 / 周期起止 / 评估依据」各占 1 格；目标行内字段「目标描述（span 2）基线值 目标值 测量方式 频次 责任人 起止日期」；文本域与合规声明 base-col-span-full。</p>
+
+<h2 seq="auto">儿童端设计要点（apps/focus-child）</h2>
+<ul>
+<li><b>视觉：</b>只用 design-tokens-v2.css 变量：--brand-purple #6725E8、--brand-purple-2 #8B4BF2、--lavender #E1D4FF、--sky-top #9BCFFF；粉彩积木六色只用于关卡与反馈；不写死色值；深色只用暖色；云朵玻璃（儿童端）/ 白瓷卡（专业端）。</li>
+<li><b>字体：</b>Varela Round（已有本地字体文件，走 @font-face 引入，中文回退系统苹方 / 思源黑体）。</li>
+<li><b>原则：</b>无倒计时、无红错、无排名、无失败结算；大触摸目标 ≥64px；单屏一任务；操作可撤销；完成只显示鼓励语。</li>
+<li><b>登录：</b>租户号（默认上次值，localStorage）+ 账号 + 密码；POST /auth/login（body 含 tenantId、clientId、grantType=password、加密方式同 base-web）；token 存 sessionStorage；空闲 10 分钟自动退出。</li>
+<li><b>任务数据：</b>进入首页 GET /focus/child-api/tasks；任务卡片显示儿童姓名、任务名、时长；开始前二次确认（「是小星吗？开始后老师会在旁边陪你」）。</li>
+<li><b>训练：</b>全屏；顶部状态条（进度点、剩余时间倒计时仅显示不惩罚、离线标识）；达到上限自动进入完成页；一键「休息一下」（中止，填原因选择）。</li>
+<li><b>离线：</b>Pinia offline store + IndexedDB（localforage 可选，或 localStorage 队列）：开始训练时生成 sessionId（crypto.randomUUID）；离线时本地保存场次，联网后 POST /focus/child-api/session/sync 批量补传；成功后本地移除；重复上传返回 duplicated 也视为成功。</li>
+<li><b>设备：</b>deviceId 首次生成存 localStorage；P1 眼动 / 摄像头入口根据租户开关与同意 scope 位显示，默认隐藏。</li>
+<li><b>语音：</b>指导语朗读用 Web Speech API（speech.ts），可在设置中关闭；无网络时静默降级。</li>
+<li><b>构建：</b>pnpm --filter @aiep/focus-child build，产物 dist 由 Nginx 独立端口 / 路径托管；无菜单权限概念，只调 child-api 与 auth。</li>
+</ul>
+
+<h2 seq="auto">前端校验清单</h2>
+<ol>
+<li>pnpm lint &amp;&amp; pnpm check:type 全部通过（lefthook 钩子不得跳过）。</li>
+<li>禁止 import @vben/common-ui / @vben-core 于 views/focus/**。</li>
+<li>每个 focus 菜单 component 在 views 中存在同名 .vue（hasPage 校验思路：写一个 Node 脚本对比 sys_menu component 与 views 文件，作为验收脚本之一）。</li>
+<li>所有状态展示走字典 focus_*；禁止页面内硬编码中文状态。</li>
+<li>儿童端不得出现倒计时数字的红色警示、失败 / 错误字样、排行榜。</li>
+</ol>
+
+<h1 seq="auto">安全设计</h1>
+
+<h2 seq="auto">认证与会话</h2>
+<ul>
+<li>登录沿用 POST /auth/login（RSA / AES 加密 body；clientId 用 base-web 同一 PC 客户端 ID）；验证码 / 锁定 / 会话超时由框架配置；幼儿园端同源同 token 体系。</li>
+<li>儿童端 token 存 sessionStorage；空闲 10 分钟自动 logout 并清空内存中的儿童姓名与任务。</li>
+</ul>
+
+<h2 seq="auto">权限模型</h2>
+<ol>
+<li><b>功能权限：</b>@SaCheckPermission + 前端按钮 v-access 指令（按图灵现有写法）；权限标识见 3.7。</li>
+<li><b>菜单可见：</b>sys_tenant_package.menu_ids → role_menu；套餐不含则路由不下发。</li>
+<li><b>数据范围：</b>机构管理员：本租户全部；教师 / 治疗师 / 医师：ChildScopeService（primary_user_id 或 child_member）；列表 SQL 追加 exists 子查询 / in 子查询过滤；详情先 assertAccess。</li>
+<li><b>跨机构：</b>仅 DataGrantService.resolveRead 一处放行；不使用 TenantHelper.ignore 于业务查询；跨租户表只有 focus_data_grant 在 tenant.excludes。</li>
+</ol>
+
+<h2 seq="auto">租户隔离实现要点（R17）</h2>
+<ul>
+<li>所有 focus 业务实体继承 TenantEntity；Mapper 使用 LambdaQueryWrapper 或 XML 时不要写 tenant_id 条件（由拦截器注入）。</li>
+<li>focus_data_grant 的 Mapper 不是 TenantEntity 表，查询时显式写 from_tenant_id / to_tenant_id 条件；禁止在未校验租户的情况下返回行。</li>
+<li>跨租户读取入口：resolveRead 内先取当前登录租户（LoginHelper.getTenantId），校验 grant.to_tenant_id = 当前租户 且 isActive 且 covers(scope)；否则 40304；读成功后写审计 action=read_cross。</li>
+<li>平台超管操作租户业务数据（如初始化重试）须在 TenantHelper.ignore 中执行并写审计；不开放其他平台查看业务数据接口。</li>
+<li>单元 / 集成测试必备用例：AC-21（租户 A 用 B 的 id 查询 → 返回不存在 / 40304；列表无 B 数据）。</li>
+</ul>
+
+<h2 seq="auto">敏感数据与审计</h2>
+<table>
+<colgroup><col width="170"/><col width="330"/><col width="150"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>对象</p></th><th background-color="light-gray"><p>处理</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>监护人姓名 / 手机号、证件号</p></td><td><p>@EncryptField 存储；列表脱敏（138****1234 / 110***********1234）；明文查看单独接口 + 审计</p></td><td><p>F2.1、F1.5</p></td></tr>
+<tr><td><p>导出件</p></td><td><p>PDF 水印：机构名 + 操作人 + 日期 + 「AI-IEP」；导出 OSS 链接 15 分钟有效；每个导出写审计 action=export</p></td><td><p>F2.6、F8.3</p></td></tr>
+<tr><td><p>签字件 / 附件</p></td><td><p>sys_oss 私有桶；下载走 /focus/attachment/{id}（鉴权 + 租户校验）；biz_type 关联业务</p></td><td><p>F4.6</p></td></tr>
+<tr><td><p>审计日志</p></td><td><p>只写表；不提供删除 / 修改接口；查询权限仅机构管理员；保留 ≥6 个月</p></td><td><p>R12</p></td></tr>
+<tr><td><p>AI 内容</p></td><td><p>带 aiFlag 且导出水印含「AI 生成」标注；ai_generation_log 存脱敏输入摘要</p></td><td><p>R15</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">部署与运维</h1>
+<table>
+<colgroup><col width="120"/><col width="150"/><col width="120"/><col width="170"/><col width="120"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>环境</p></th><th background-color="light-gray"><p>组成</p></th><th background-color="light-gray"><p>端口</p></th><th background-color="light-gray"><p>数据库 / 缓存</p></th><th background-color="light-gray"><p>说明</p></th></tr></thead>
+<tbody>
+<tr><td><p>本地开发</p></td><td><p>后端 ruoyi-admin；base-web；focus-child</p></td><td><p>8085 / 5778 / 5780</p></td><td><p>MySQL aiep_focus、Redis</p></td><td><p>VITE_API_TARGET=http://localhost:8085</p></td></tr>
+<tr><td><p>测试</p></td><td><p>后端 + Nginx + SnailJob Server + Monitor</p></td><td><p>8085 / 8800 / 9090</p></td><td><p>测试库</p></td><td><p>跑 base + full</p></td></tr>
+<tr><td><p>试点生产</p></td><td><p>Nginx（HTTPS，管理端 /、儿童端 /child/、API /prod-api/）+ 后端 + 中间件</p></td><td><p>443 / 8085 / 8800</p></td><td><p>生产库（仅 base，禁止演示数据）</p></td><td><p>focus.demo-enabled=false</p></td></tr>
+</tbody>
+</table>
+<ul>
+<li><b>Nginx：</b>/ → base-web；/child/ → focus-child；/prod-api/ → 127.0.0.1:8085/（去前缀，按 RuoYi-Vue-Plus 常规 proxy_pass 写法）；静态资源 gzip + 长缓存。</li>
+<li><b>备份：</b>MySQL 每日全量 + binlog；Redis RDB；OSS 版本化；备份保留 ≥30 天。</li>
+<li><b>监控：</b>Spring Boot Admin（monitor-admin）挂 ruoyi-admin；接口错误率 / 慢 SQL 日志；重点告警：登录失败次数、40301 / 40303 / 40304 突增、定时任务失败。</li>
+<li><b>发布：</b>打包 ruoyi-admin jar + 两套前端 dist；SQL 脚本按 base → full（仅测试）顺序人工执行；上线检查表：tenant.excludes 包含 focus_data_grant、demo-enabled=false、字典母版与套餐已同步。</li>
+</ul>
+
+<h1 seq="auto">研发任务拆解（按交付切片）</h1>
+<table>
+<colgroup><col width="56"/><col width="70"/><col width="360"/><col width="140"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>任务号</p></th><th background-color="light-gray"><p>切片</p></th><th background-color="light-gray"><p>任务</p></th><th background-color="light-gray"><p>产出 / 验证</p></th></tr></thead>
+<tbody>
+<tr><td><p>T01</p></td><td><p>S0</p></td><td><p>fork-project 派生工程；改写 AGENTS / wiki / 端口 / 库名 / .env；新建 ruoyi-focus 模块并三处 POM 接线</p></td><td><p>mvn compile 通过；前端 dev 可启</p></td></tr>
+<tr><td><p>T02</p></td><td><p>S0</p></td><td><p>编写 focus 全部 DDL、菜单、字典、参数、套餐、000000 母版配置，追加 base 与 full 双份脚本</p></td><td><p>空库执行 base 成功；full 成功</p></td></tr>
+<tr><td><p>T03</p></td><td><p>S0</p></td><td><p>tenant.excludes 追加 focus_data_grant；TenantServiceImpl 发布 TenantCreatedEvent；实现 TenantProvisioningService 与监听器、/focus/org/provision</p></td><td><p>AC-21、AC-23；V05</p></td></tr>
+<tr><td><p>T04</p></td><td><p>S0</p></td><td><p>FocusAudit 切面 + AuditRecorder + 审计查询接口 + 审计页</p></td><td><p>AC-17</p></td></tr>
+<tr><td><p>T05</p></td><td><p>S0</p></td><td><p>BizNoGenerator + focus_number_seq；OrgProfile 接口与机构资料页；套餐与菜单同步验证</p></td><td><p>AC-22、AC-25</p></td></tr>
+<tr><td><p>T06</p></td><td><p>S1</p></td><td><p>Child 聚合 + ChildScopeService + 负责关系 + 查重 + 列表 / 详情 / 状态动作 + 档案完整性检查 + 导出</p></td><td><p>AC-12、AC-24、AC-18</p></td></tr>
+<tr><td><p>T07</p></td><td><p>S1</p></td><td><p>ConsentRecord 聚合 + ConsentGuard + 同意事件 + 撤回 + 到期任务 + 同意页面</p></td><td><p>AC-01、AC-02、AC-03</p></td></tr>
+<tr><td><p>T08</p></td><td><p>S1</p></td><td><p>Referral + DataGrant 聚合 + DataGrantService + 跨机构只读接口 + 授权页面</p></td><td><p>AC-13</p></td></tr>
+<tr><td><p>T09</p></td><td><p>S1</p></td><td><p>角色工作台（待办聚合接口 + 页面）</p></td><td><p>AC-15</p></td></tr>
+<tr><td><p>T10</p></td><td><p>S2</p></td><td><p>配置基础：dimension / assess_task / threshold 接口 + 页面 + 母版种子核对</p></td><td><p>V12</p></td></tr>
+<tr><td><p>T11</p></td><td><p>S2</p></td><td><p>Assessment 聚合 + AssessmentScoringService + 发起 / 明细 / 提交 / 复核 / 作废 + 列表 / 详情页</p></td><td><p>AC-04</p></td></tr>
+<tr><td><p>T12</p></td><td><p>S2</p></td><td><p>评估报告数据、复评对比接口与页面；评估导出</p></td><td><p>V08</p></td></tr>
+<tr><td><p>T13</p></td><td><p>S2</p></td><td><p>儿童端 app 脚手架（登录、任务首页、Request、离线队列骨架）+ child-api 评估任务接口 + 评估任务页</p></td><td><p>AC-05</p></td></tr>
+<tr><td><p>T14</p></td><td><p>S3</p></td><td><p>IepPlan 聚合（草稿、目标、服务、提交、审核、签字、revise、close）+ 版本服务 + 4 个页面</p></td><td><p>AC-06、AC-07、AC-08</p></td></tr>
+<tr><td><p>T15</p></td><td><p>S3</p></td><td><p>TeamMeeting + StageReview 聚合 + 事件 + 评量页面 + 计划到期任务</p></td><td><p>AC-09</p></td></tr>
+<tr><td><p>T16</p></td><td><p>S3</p></td><td><p>目标库、模板配置接口 + 页面（含强制字段保护）</p></td><td><p>V12</p></td></tr>
+<tr><td><p>T17</p></td><td><p>S4</p></td><td><p>TrainingPlanItem 聚合 + 训练计划页面 + 排课考勤页面</p></td><td><p>V10</p></td></tr>
+<tr><td><p>T18</p></td><td><p>S4</p></td><td><p>TrainingSession 聚合 + 开始 / 完成 / 中止 / 离线幂等 / 更正 + child-api 训练接口</p></td><td><p>AC-14、AC-20</p></td></tr>
+<tr><td><p>T19</p></td><td><p>S4</p></td><td><p>儿童端训练页（准备 / 进行中 / 完成 / 离线待同步）+ 关卡库 / 离线组件</p></td><td><p>V10、AC-14</p></td></tr>
+<tr><td><p>T20</p></td><td><p>S4</p></td><td><p>Observation 聚合 + 观察记录页面 + 训练记录页面 + 周月聚合</p></td><td><p>V10</p></td></tr>
+<tr><td><p>T21</p></td><td><p>S5</p></td><td><p>Report 聚合 + ReportSnapshotService + 生成 / 审核 / 签发 / 作废 + 详情页</p></td><td><p>AC-10</p></td></tr>
+<tr><td><p>T22</p></td><td><p>S5</p></td><td><p>报告导出（标准版 / 家长版，水印）、报告趋势、档案包导出完善</p></td><td><p>V11</p></td></tr>
+<tr><td><p>T23</p></td><td><p>S6</p></td><td><p>P1：Rescue 聚合三页面；Dashboard 两页面；AI 辅助与留痕；家长端接口预留</p></td><td><p>V15</p></td></tr>
+<tr><td><p>T24</p></td><td><p>收尾</p></td><td><p>全量验收脚本执行（AC-01–AC-25 中 P0 项）、权限 / 隔离渗透自测、部署手册核对、文档索引更新</p></td><td><p>验收报告</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">附录：关键设计口径速查</h1>
+<table>
+<colgroup><col width="200"/><col width="380"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>问题</p></th><th background-color="light-gray"><p>口径</p></th></tr></thead>
+<tbody>
+<tr><td><p>菜单 component 与文件</p></td><td><p>component = views 下相对路径去掉 .vue，例：focus/child/detail → src/views/focus/child/detail.vue</p></td></tr>
+<tr><td><p>隐藏页怎么进</p></td><td><p>visible='1' 的 C 类型菜单 + router.push({ path, query })，不显示在侧栏</p></td></tr>
+<tr><td><p>新增菜单后租户看不到</p></td><td><p>把新 menu_id 追加进 sys_tenant_package.menu_ids 并执行同步套餐</p></td></tr>
+<tr><td><p>字典改了租户没变</p></td><td><p>改 000000 母版后执行同步租户字典</p></td></tr>
+<tr><td><p>跨租户授权表忘了 exclude</p></td><td><p>查不到或误带租户条件；确认 tenant.excludes 含 focus_data_grant，并在 SQL 日志确认无 tenant_id 注入</p></td></tr>
+<tr><td><p>训练场次重复</p></td><td><p>session_id 为端侧 UUID；唯一索引 (tenant_id, session_id)；重复上传返回 duplicated</p></td></tr>
+<tr><td><p>报告快照怎么改</p></td><td><p>不能改；作废后重新生成（新编号带 -C1，origin_report_id 指向旧报告）</p></td></tr>
+<tr><td><p>评估没复核能不能引用</p></td><td><p>不能，referenceable 只返回 status=3</p></td></tr>
+<tr><td><p>试点演示数据</p></td><td><p>仅 full 脚本；生产 base 脚本无演示租户；接口层对 data_source=3 拒收</p></td></tr>
+</tbody>
+</table>
+
+<h1 seq="auto">附录：F 需求 → 任务 / 切片 追溯总表（88 项全覆盖）</h1>
+<p>本表确保 PRD v1.1 的全部 F 编号在 SDD 中有明确研发任务与交付切片；「不实现（P2）」项为 PRD 中标注 P2 的功能，v1.0 试点不做。</p>
+<table>
+<colgroup><col width="60"/><col width="240"/><col width="180"/><col width="60"/></colgroup>
+<thead><tr><th background-color="light-gray"><p>F 编号</p></th><th background-color="light-gray"><p>需求名称</p></th><th background-color="light-gray"><p>任务号（SDD 第 10 章）</p></th><th background-color="light-gray"><p>切片</p></th></tr></thead>
+<tbody>
+<tr><td><p>F0.1</p></td><td><p>机构租户开通</p></td><td><p>T03</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F0.2</p></td><td><p>租户套餐与菜单授权</p></td><td><p>T02、T05</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F0.3</p></td><td><p>租户初始化</p></td><td><p>T03</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F0.4</p></td><td><p>跨机构只读授权</p></td><td><p>T08</p></td><td><p>S1</p></td></tr>
+<tr><td><p>F0.5</p></td><td><p>租户到期、停用与同步运维</p></td><td><p>T05</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F1.1</p></td><td><p>机构资料与定点信息</p></td><td><p>T05</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F1.2</p></td><td><p>部门与班级</p></td><td><p>T03（初始化建部门）+ 系统内置部门页</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F1.3</p></td><td><p>用户与角色</p></td><td><p>T03（默认业务角色）+ 系统内置用户/角色页</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F1.4</p></td><td><p>权限与数据范围</p></td><td><p>T06</p></td><td><p>S1</p></td></tr>
+<tr><td><p>F1.5</p></td><td><p>审计日志</p></td><td><p>T04</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F1.6</p></td><td><p>登录安全</p></td><td><p>T04（沿用框架登录安全）</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F1.7</p></td><td><p>角色工作台</p></td><td><p>T09</p></td><td><p>S1</p></td></tr>
+<tr><td><p>F2.1</p></td><td><p>儿童主档</p></td><td><p>T06</p></td><td><p>S1</p></td></tr>
+<tr><td><p>F2.2</p></td><td><p>知情同意管理</p></td><td><p>T07</p></td><td><p>S1</p></td></tr>
+<tr><td><p>F2.3</p></td><td><p>身份与救助信息</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F2.4</p></td><td><p>转介与安置</p></td><td><p>T08</p></td><td><p>S1</p></td></tr>
+<tr><td><p>F2.5</p></td><td><p>结案与归档</p></td><td><p>T06</p></td><td><p>S1</p></td></tr>
+<tr><td><p>F2.6</p></td><td><p>档案导出</p></td><td><p>T06</p></td><td><p>S1</p></td></tr>
+<tr><td><p>F2.7</p></td><td><p>监护人权利入口</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F3.1</p></td><td><p>评估框架</p></td><td><p>T10</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F3.2</p></td><td><p>评估发起</p></td><td><p>T11</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F3.3</p></td><td><p>评估任务执行</p></td><td><p>T11</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F3.4</p></td><td><p>专业观察记录</p></td><td><p>T11</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F3.5</p></td><td><p>计分与汇总</p></td><td><p>T11</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F3.6</p></td><td><p>评估复核</p></td><td><p>T11</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F3.7</p></td><td><p>评估报告</p></td><td><p>T12</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F3.8</p></td><td><p>复评对比</p></td><td><p>T12</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F3.9</p></td><td><p>评估配置</p></td><td><p>T10</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F3.10</p></td><td><p>外部量表接入</p></td><td><p>不实现（P2，待定）</p></td><td><p>—</p></td></tr>
+<tr><td><p>F3.11</p></td><td><p>评估执行（儿童端）</p></td><td><p>T13</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F4.1</p></td><td><p>计划类型与周期</p></td><td><p>T14</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.2</p></td><td><p>计划要素与模板</p></td><td><p>T14</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.3</p></td><td><p>评估数据带入</p></td><td><p>T14</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.4</p></td><td><p>目标库与 SMART 校验</p></td><td><p>T14（目标库 T16）</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.5</p></td><td><p>团队会议</p></td><td><p>T15</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.6</p></td><td><p>审核、签字与生效</p></td><td><p>T14</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.7</p></td><td><p>修订与版本</p></td><td><p>T14</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.8</p></td><td><p>阶段评量</p></td><td><p>T15</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.9</p></td><td><p>执行看板</p></td><td><p>T14</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.10</p></td><td><p>到期提醒</p></td><td><p>T15</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.11</p></td><td><p>结案与转衔</p></td><td><p>T14</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F4.12</p></td><td><p>模板配置</p></td><td><p>T16</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F5.1</p></td><td><p>训练计划生成</p></td><td><p>T17</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F5.2</p></td><td><p>排课与考勤</p></td><td><p>T17</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F5.3</p></td><td><p>计划调整联动</p></td><td><p>T17</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F5.4</p></td><td><p>家庭训练任务</p></td><td><p>T23（家长端预留）</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F6.1</p></td><td><p>关卡库</p></td><td><p>T17、T19</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F6.2</p></td><td><p>训练启动</p></td><td><p>T18</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F6.3</p></td><td><p>训练数据采集</p></td><td><p>T18</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F6.4</p></td><td><p>游戏化反馈</p></td><td><p>T19</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F6.5</p></td><td><p>安全守护</p></td><td><p>T18、T19</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F6.6</p></td><td><p>离线模式</p></td><td><p>T18、T19</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F6.7</p></td><td><p>眼动 / 摄像头</p></td><td><p>T23（P1 预留）</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F6.8</p></td><td><p>内容合规审查</p></td><td><p>T19</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F6.9</p></td><td><p>儿童端入口与设备会话</p></td><td><p>T13、T19</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F7.1</p></td><td><p>训练场次归档</p></td><td><p>T18</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F7.2</p></td><td><p>观察记录</p></td><td><p>T20</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F7.3</p></td><td><p>周报 / 月报聚合</p></td><td><p>T20</p></td><td><p>S4</p></td></tr>
+<tr><td><p>F7.4</p></td><td><p>异常事件记录</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F8.1</p></td><td><p>阶段报告生成</p></td><td><p>T21</p></td><td><p>S5</p></td></tr>
+<tr><td><p>F8.2</p></td><td><p>报告审核与签发</p></td><td><p>T21</p></td><td><p>S5</p></td></tr>
+<tr><td><p>F8.3</p></td><td><p>报告导出</p></td><td><p>T22</p></td><td><p>S5</p></td></tr>
+<tr><td><p>F8.4</p></td><td><p>家长版报告</p></td><td><p>T22</p></td><td><p>S5</p></td></tr>
+<tr><td><p>F8.5</p></td><td><p>历史报告对比</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F9.1</p></td><td><p>救助对象登记</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F9.2</p></td><td><p>服务项目与频次</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F9.3</p></td><td><p>月度结算单</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F9.4</p></td><td><p>档案完整性检查</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F9.5</p></td><td><p>期限与专家评估提醒</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F9.6</p></td><td><p>数据导出 / 上报</p></td><td><p>不实现（P2，待定）</p></td><td><p>—</p></td></tr>
+<tr><td><p>F10.1</p></td><td><p>个案团队</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F10.2</p></td><td><p>监护人端</p></td><td><p>T23（仅接口与家长版导出预留）</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F10.3</p></td><td><p>通知提醒</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F10.4</p></td><td><p>会议管理</p></td><td><p>T15、T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F11.1</p></td><td><p>机构看板</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F11.2</p></td><td><p>教师工作量</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F11.3</p></td><td><p>区域看板</p></td><td><p>不实现（P2）</p></td><td><p>—</p></td></tr>
+<tr><td><p>F11.4</p></td><td><p>数据上报导出</p></td><td><p>不实现（P2）</p></td><td><p>—</p></td></tr>
+<tr><td><p>F12.1</p></td><td><p>维度与任务配置</p></td><td><p>T10</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F12.2</p></td><td><p>计分与阈值版本</p></td><td><p>T10</p></td><td><p>S2</p></td></tr>
+<tr><td><p>F12.3</p></td><td><p>模板配置</p></td><td><p>T16</p></td><td><p>S3</p></td></tr>
+<tr><td><p>F12.4</p></td><td><p>字典管理</p></td><td><p>T02、T05</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F12.5</p></td><td><p>系统参数</p></td><td><p>T02</p></td><td><p>S0</p></td></tr>
+<tr><td><p>F13.1</p></td><td><p>AI 生成 IEP / IRP 草案建议</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F13.2</p></td><td><p>AI 报告解读 / 训练建议</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F13.3</p></td><td><p>政策知识库问答</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F13.4</p></td><td><p>AI 使用留痕</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+<tr><td><p>F13.5</p></td><td><p>内容标识与总开关</p></td><td><p>T23</p></td><td><p>S6</p></td></tr>
+</tbody>
+</table>

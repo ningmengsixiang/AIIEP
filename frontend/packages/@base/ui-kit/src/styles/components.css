@@ -1,0 +1,867 @@
+/**
+ * 封装组件与页面模板样式(class 前缀 base-,BEM 命名)
+ * 只消费 --base-* 变量;覆盖框架工具类时用双类选择器提权(避免 !important)。
+ */
+
+/* ===== 可访问性:仅读屏可见文本(颜色之外的第二通道) ===== */
+.base-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+/* ===== BaseStatusTag 业务状态标签(对应 ui-spec 01 章功能色 + 08 章状态列) ===== */
+.base-status-tag {
+  display: inline-flex;
+  gap: var(--base-space-1);
+  align-items: center;
+  padding: 2px 10px;
+  font-size: var(--base-font-size-sm);
+  line-height: 20px;
+  border: 1px solid;
+  border-radius: var(--base-radius-sm);
+}
+
+.base-status-tag__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+}
+
+/* ===== BasePage 标准页面容器(对应 ui-spec「内容区」章) ===== */
+
+/* 覆盖 vben Page 的 bg-card/border-b:内容区统一白底由 main 卡片承载,
+   顶部辅助信息区(extra)透明、无边框,不渲染页面标题 */
+.base-page__header.base-page__header {
+  align-items: center;
+  padding: var(--base-space-4) var(--base-space-4) 0;
+  background: transparent;
+  border-bottom: none;
+}
+
+/* 覆盖 vben Page 的 p-4:内容区四边留白统一 16px(与左侧一致) */
+.base-page__content.base-page__content {
+  padding: var(--base-space-4);
+}
+
+/* 当表格卡片是内容区直接子元素时,纵向流式布局:标题/统计/工具栏之外的剩余高度全给表格,
+   避免 h-full 叠加兄弟元素后撑出内容区产生整页滚动 */
+.base-page__content.base-page__content:has(> .base-search-table-page__grid) {
+  display: flex;
+  flex-direction: column;
+}
+
+.base-page__content.base-page__content > .base-search-table-page__grid {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* 页签卡片(婚检结果/建档审核等 Tabs 页):占满内容区剩余高度,面板内表格铺满 */
+.base-page__content.base-page__content:has(> .base-tabs-card) {
+  display: flex;
+  flex-direction: column;
+}
+
+.base-tabs-card {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.base-tabs-card > .ant-tabs {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.base-tabs-card > .ant-tabs > .ant-tabs-content-holder {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.base-tabs-card .ant-tabs-content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.base-tabs-card .ant-tabs-tabpane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.base-tabs-card .ant-tabs-tabpane > .base-search-table-page__grid {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* ===== BaseSearchTablePage 搜索表单页(对应 ui-spec 04-A/06/08 章) ===== */
+
+/* 覆盖 vben Grid 容器的 rounded-md:查询区 + 表格区整体为一张圆角 xl 卡片,
+   白底 + 细边框,与内容区白底统一(不再使用玻璃半透效果) */
+.base-search-table-page__grid.base-search-table-page__grid {
+  background: hsl(var(--card));
+  border: 1px solid var(--base-line);
+  border-radius: var(--base-radius-xl);
+}
+
+/* ===== 紧凑行内查询(页签内容顶部 / 内容区) =====
+   查询表单不再作为整块卡片占用内容高度:嵌套页签时作为表格上方的一行筛选条;
+   筛选区为固定 8 列网格——普通字段占 1 块,时间范围占 2 块,查询/重置/展开
+   按钮组固定占第 8 块(首行右侧);超出首行容量的筛选项默认折叠,可展开查看。 */
+
+.base-inline-search {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--base-space-2);
+  min-height: 0;
+}
+
+.base-inline-search__bar {
+  display: flex;
+  gap: var(--base-space-2);
+  align-items: center;
+}
+
+/* 双类提权,覆盖 vben form 自带的 flex/flex-wrap 工具类 */
+.base-inline-search__fields.base-inline-search__fields {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--base-space-2);
+  align-items: center;
+}
+
+.base-inline-search__fields .base-inline-search__item {
+  min-width: 0;
+  padding-bottom: 0;
+}
+
+.base-inline-search__fields .base-inline-search__item:has(.ant-picker-range) {
+  grid-column: span 2;
+}
+
+/* 操作块:查询 + 重置 + 展开/收起共用第 8 块,始终固定在首行 */
+.base-inline-search__actions {
+  display: flex;
+  grid-row: 1;
+  grid-column: 8 / 9;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.base-inline-search__actions .ant-btn {
+  height: 30px;
+  padding: 0 6px;
+  font-size: var(--base-font-size-sm);
+}
+
+.base-inline-search__actions .ant-btn-link {
+  padding: 0;
+}
+
+/* 超出首行的筛选项默认折叠 */
+.base-inline-search:not(.base-inline-search--expanded)
+  .base-inline-search__fields
+  .base-inline-search__item--overflow {
+  display: none;
+}
+
+.base-inline-search__fields .base-inline-search__item > .flex-auto {
+  width: 100%;
+}
+
+.base-inline-search__fields .ant-input,
+.base-inline-search__fields .ant-input-affix-wrapper,
+.base-inline-search__fields .ant-picker {
+  height: 30px;
+  font-size: var(--base-font-size-sm);
+}
+
+/* 30px 高度只作用于控件外壳:allowClear/前后缀包裹层的内层 input 恢复自适应,
+   否则内层撑破包裹层内容区,文字偏下且聚焦时浏览器回滚出现纵向跳动 */
+.base-inline-search__fields .ant-input-affix-wrapper .ant-input {
+  height: auto;
+}
+
+.base-inline-search__fields .ant-select-single,
+.base-inline-search__fields .ant-select-single .ant-select-selector {
+  height: 30px;
+}
+
+.base-inline-search__fields .ant-select-single .ant-select-selection-item,
+.base-inline-search__fields
+  .ant-select-single
+  .ant-select-selection-placeholder {
+  line-height: 28px;
+}
+
+/* 嵌套在 BasePage 内容区(统计卡片等兄弟元素之后)时,筛选条 + 表格填满剩余高度 */
+.base-page__content.base-page__content:has(> .base-inline-search) {
+  display: flex;
+  flex-direction: column;
+}
+
+.base-page__content.base-page__content > .base-inline-search {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.base-page__content.base-page__content
+  > .base-inline-search
+  > .base-search-table-page__grid {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* 页签内的筛选条 + 表格同样填满页签剩余高度 */
+.base-tabs-card .ant-tabs-tabpane > .base-inline-search {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.base-tabs-card
+  .ant-tabs-tabpane
+  > .base-inline-search
+  > .base-search-table-page__grid {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* 页签内自定义内容容器(筛选行 + 表格):保持表格填满剩余高度 */
+.base-tabs-card .ant-tabs-tabpane > .base-tab-pane-body {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.base-tabs-card
+  .ant-tabs-tabpane
+  > .base-tab-pane-body
+  > .base-search-table-page__grid {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* 页签内表单卡片(儿童建档/建档建册/在园体检申请等纯表单页):纯白卡片承载表单,
+   不直接铺在页面渐变底色上;占满页签剩余高度,内容超出时卡片内滚动(保存按钮可达) */
+.base-form-card.base-form-card {
+  padding: var(--base-space-5);
+  overflow: auto;
+  background: hsl(var(--card));
+  border: 1px solid var(--base-line);
+  border-radius: var(--base-radius-xl);
+  box-shadow: var(--base-shadow-card);
+}
+
+.base-tabs-card .ant-tabs-tabpane > .base-form-card,
+.base-page__content
+  > .ant-tabs
+  > .ant-tabs-content-holder
+  > .ant-tabs-content
+  > .ant-tabs-tabpane
+  > .base-form-card {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+/* ===== 内容区卡片统一白底 =====
+   内容区(main)已是统一白底卡片,内部卡片一律实底白 + 细边框,
+   不使用半透玻璃效果,避免局部透出页面渐变底色。 */
+.base-card-page__card.base-card-page__card,
+.base-list-page__item.base-list-page__item {
+  background: hsl(var(--card));
+  border-color: var(--base-line);
+}
+
+/* ===== BaseCardPage 卡片页(对应 ui-spec 04-B 章) ===== */
+.base-card-page__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--base-card-cols-xs, 1), minmax(0, 1fr));
+  gap: var(--base-space-6);
+}
+
+@media (min-width: 640px) {
+  .base-card-page__grid {
+    grid-template-columns: repeat(var(--base-card-cols-sm, 2), minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .base-card-page__grid {
+    grid-template-columns: repeat(var(--base-card-cols-lg, 3), minmax(0, 1fr));
+    gap: var(--base-space-4);
+  }
+}
+
+@media (min-width: 1280px) {
+  .base-card-page__grid {
+    grid-template-columns: repeat(var(--base-card-cols-xl, 4), minmax(0, 1fr));
+    gap: var(--base-space-6);
+  }
+}
+
+/* 默认卡片:白底圆角 xl,hover 上浮 4px + 上浮阴影 */
+.base-card-page__card {
+  height: 100%;
+  padding: var(--base-space-5);
+  background: hsl(var(--card));
+  border: 1px solid var(--base-line);
+  border-radius: var(--base-radius-xl);
+  box-shadow: var(--base-shadow-card);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.base-card-page__card:hover {
+  box-shadow: var(--base-shadow-card-hover);
+  transform: translateY(-4px);
+}
+
+/* 卡片标题 18px semibold(04-B 章) */
+.base-card-page__card-title {
+  font-size: var(--base-font-size-lg);
+  font-weight: 600;
+  color: var(--base-ink);
+}
+
+/* 卡片描述 13px neutral-500 */
+.base-card-page__card-desc {
+  margin-top: var(--base-space-2);
+  font-size: var(--base-font-size-sm);
+  color: var(--base-neutral-500);
+}
+
+.base-card-page__pagination,
+.base-list-page__pagination {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--base-space-6);
+}
+
+/* ===== BaseListPage 普通列表页(对应 ui-spec 04-C 章) ===== */
+
+/* 列表项间距 16px(spacing.4) */
+.base-list-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-space-4);
+}
+
+/* 列表项:白底卡片行(标题 + 描述 + 右侧操作位) */
+.base-list-page__item {
+  display: flex;
+  gap: var(--base-space-4);
+  align-items: center;
+  padding: var(--base-space-4) var(--base-space-5);
+  background: hsl(var(--card));
+  border: 1px solid var(--base-line);
+  border-radius: var(--base-radius-xl);
+  box-shadow: var(--base-shadow-card);
+}
+
+.base-list-page__item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.base-list-page__item-title {
+  font-size: var(--base-font-size-base);
+  font-weight: 600;
+  color: var(--base-ink);
+}
+
+.base-list-page__item-desc {
+  margin-top: var(--base-space-1);
+  font-size: var(--base-font-size-sm);
+  color: var(--base-muted);
+}
+
+.base-list-page__item-actions {
+  display: flex;
+  flex: none;
+  gap: var(--base-space-2);
+  align-items: center;
+}
+
+/* 右侧抽屉:标题栏操作按钮组(保存/关闭固定顶部,内容区独立滚动) */
+.base-drawer-actions {
+  display: flex;
+  gap: var(--base-space-2);
+  align-items: center;
+}
+
+.base-drawer-actions .ant-btn {
+  margin-left: 0;
+}
+
+/* ===== 业务抽屉宽度规范(全局统一) =====
+   抽屉仅用于快捷审批类场景(编辑/详情一律用弹窗,见下方弹窗分档与 frontend/docs/UI规范.md)。
+   宽度按屏宽 62.5% 自适应:下限 1000px,上限 1200px;
+   低于 1000px 的极窄屏由 max-width 兜底,避免横向溢出。
+   AntDV Drawer 以行内 style 设置宽度,需 !important 覆盖;
+   Vben 偏好设置抽屉使用自研 popup-ui,不使用 .ant-drawer,不受影响。 */
+.ant-drawer-content-wrapper {
+  width: clamp(1000px, 62.5vw, 1200px) !important;
+  max-width: 100vw !important;
+}
+
+/* ===== 业务弹窗尺寸分档(全局统一,规范见 frontend/docs/UI规范.md) =====
+   简单编辑/详情弹窗按字段数归档:sm(≤6 字段,1 列)/md(7–14 字段,2 列)/lg(15–27 字段,3 列);
+   ≥28 字段、或业务需 URL 访问、或数据量大时用独立详情页,其余尽量弹窗。业务弹窗以 wrapClassName="base-modal-sm|md|lg" 归档。
+   AntDV Modal 以行内 style 设置 width/top,需 !important 覆盖(同抽屉先例);
+   Modal.confirm/info/success(.ant-modal-confirm)与 wrapClassName="base-modal-raw" 豁免;
+   Vben 偏好设置使用自研 popup-ui,不使用 .ant-modal,不受影响。 */
+
+/* 通用:标题与底部按钮固定,只滚动中间内容区,高度上限 80vh */
+.ant-modal-wrap:not(.base-modal-raw)
+  .ant-modal:not(.ant-modal-confirm)
+  .ant-modal-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+}
+
+.ant-modal-wrap:not(.base-modal-raw)
+  .ant-modal:not(.ant-modal-confirm)
+  .ant-modal-header,
+.ant-modal-wrap:not(.base-modal-raw)
+  .ant-modal:not(.ant-modal-confirm)
+  .ant-modal-footer {
+  flex: none;
+}
+
+.ant-modal-wrap:not(.base-modal-raw)
+  .ant-modal:not(.ant-modal-confirm)
+  .ant-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* sm 档:≤6 字段,1 列,高度自适应 */
+.ant-modal-wrap.base-modal-sm .ant-modal {
+  width: 640px !important;
+}
+
+/* md 档:7–14 字段,2 列,高度自适应 */
+.ant-modal-wrap.base-modal-md .ant-modal {
+  width: 1040px !important;
+}
+
+/* lg 档:15–27 字段,3 列,固定 80vh;宽度上限 1680px 防超宽屏单列过宽 */
+.ant-modal-wrap.base-modal-lg .ant-modal {
+  top: 10vh !important;
+  width: clamp(1280px, 90vw, 1680px) !important;
+  max-width: calc(100vw - 32px) !important;
+  padding-bottom: 0;
+}
+
+.ant-modal-wrap.base-modal-lg .ant-modal-content {
+  height: 80vh;
+}
+
+/* ===== 标准表单网格(弹窗/详情页表单布局,规范见 frontend/docs/UI规范.md) =====
+   列数与弹窗档位联动:sm→1 列,md→2 列,lg→3 列,详情页→4 列;
+   textarea/富文本/整行字段用 base-col-span-full 跨整行。 */
+.base-form-grid-1,
+.base-form-grid-2,
+.base-form-grid-3,
+.base-form-grid-4 {
+  display: grid;
+  column-gap: var(--base-space-4);
+}
+
+.base-form-grid-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.base-form-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.base-form-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.base-form-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.base-col-span-2 {
+  grid-column: span 2;
+}
+
+.base-col-span-3 {
+  grid-column: span 3;
+}
+
+.base-col-span-full {
+  grid-column: 1 / -1;
+}
+
+/* 窄屏 3/4 列降为 2 列,避免字段过挤 */
+@media (max-width: 1280px) {
+  .base-form-grid-3,
+  .base-form-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ===== 操作条统计胶囊(全局强制) =====
+   列表页统计指标一律经 #extra 放入操作条右侧(.base-action-bar__right),与页面级操作
+   按钮同一行;BasePage 独立使用时仍支持标题区右侧。页面内保留旧 .stat-card 样式也不影响:
+   此处选择器优先级更高。 */
+:is(.base-page__header, .base-action-bar) .stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base-space-2);
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 0;
+}
+
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 3px 12px;
+  background: #fff;
+  border: 1px solid var(--base-line, #e6ecf5);
+  border-radius: 9999px;
+  box-shadow: var(--base-shadow-sm);
+}
+
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__label {
+  font-size: 12px;
+  color: var(--base-muted);
+}
+
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__value {
+  display: inline-flex;
+  gap: 2px;
+  align-items: baseline;
+  margin-top: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__value small {
+  margin-left: 0;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--base-muted);
+}
+
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__value em {
+  margin-left: 2px;
+  font-size: 11px;
+  font-style: normal;
+  color: var(--base-muted);
+}
+
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__value--danger,
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__value--risk {
+  color: var(--base-error);
+}
+
+:is(.base-page__header, .base-action-bar)
+  .stat-row
+  .stat-card__value--attention,
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__value--warn {
+  color: var(--base-warning);
+}
+
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__value--accent {
+  color: var(--base-primary);
+}
+
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__sub,
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__extra,
+:is(.base-page__header, .base-action-bar) .stat-row .stat-card__tips {
+  display: none;
+}
+
+@media (max-width: 1440px) {
+  :is(.base-page__header, .base-action-bar) .stat-row .stat-card {
+    padding: 2px 10px;
+  }
+
+  :is(.base-page__header, .base-action-bar) .stat-row .stat-card__label {
+    font-size: 11px;
+  }
+}
+
+/* ===== 列表页内容区高度链 =====
+   表格 height:'auto' 需要父级有确定高度;让 Tabs/表格容器作为内容区 flex 子项参与高度分配,
+   避免 vxe 高度反馈循环把分页器顶到视口之外。 */
+.base-page__content:has(> .ant-tabs),
+.base-page__content:has(> .h-full) {
+  display: flex;
+  flex-direction: column;
+}
+
+.base-page__content > .h-full {
+  flex: 1 1 auto;
+  height: auto !important;
+  min-height: 0;
+}
+
+.base-page__content > .ant-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: auto;
+  min-height: 0;
+}
+
+/* 筛选式页签(仅作切换开关,内容面板为空、表格作为兄弟节点):
+   不参与剩余高度分配,避免空面板撑出大片留白;表格紧跟页签下方 */
+.base-page__content > .ant-tabs.base-tabs-filter {
+  flex: none;
+}
+
+.base-page__content > .ant-tabs.base-tabs-filter > .ant-tabs-nav {
+  margin-bottom: var(--base-space-2);
+}
+
+.base-page__content > .ant-tabs.base-tabs-filter > .ant-tabs-content-holder {
+  display: none;
+}
+
+.base-page__content > .ant-tabs > .ant-tabs-content-holder {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.base-page__content > .ant-tabs > .ant-tabs-content-holder > .ant-tabs-content {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.base-page__content
+  > .ant-tabs
+  > .ant-tabs-content-holder
+  > .ant-tabs-content
+  > .ant-tabs-tabpane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.base-page__content
+  > .ant-tabs
+  > .ant-tabs-content-holder
+  > .ant-tabs-content
+  > .ant-tabs-tabpane
+  > .h-full {
+  flex: 1 1 auto;
+  height: auto !important;
+  min-height: 0;
+}
+
+/* 普通页签内自定义容器(操作条/筛选行 + 表格):撑满页签剩余高度,分页器贴底可见 */
+.base-page__content
+  > .ant-tabs
+  > .ant-tabs-content-holder
+  > .ant-tabs-content
+  > .ant-tabs-tabpane
+  > .base-tab-pane-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.base-page__content
+  > .ant-tabs
+  > .ant-tabs-content-holder
+  > .ant-tabs-content
+  > .ant-tabs-tabpane
+  > .base-tab-pane-body
+  > .base-search-table-page__grid {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+/* 页签内多个区块时:操作条/筛选行/小标题不参与收缩,表格平分剩余高度 */
+.base-tab-pane-body > .toolbar-row,
+.base-tab-pane-body > .card-title,
+.base-tab-pane-body > .auto-tip,
+.base-tab-pane-body > .tab-hint {
+  flex: none;
+}
+
+.base-tab-pane-body > .vxe-grid,
+.base-tab-pane-body > .base-tab-pane-body__grid {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* ===== 列表页操作条 =====
+   页面级操作(新增/导出/批量等)统一位于页签下方、查询条上方,左对齐;
+   右侧可选放置页面级辅助控件(.base-action-bar__right)。 */
+.base-action-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--base-space-2);
+  align-items: center;
+  margin-bottom: var(--base-space-3);
+}
+
+.base-action-bar__right {
+  display: flex;
+  gap: var(--base-space-2);
+  align-items: center;
+  margin-left: auto;
+}
+
+.base-action-bar__tip {
+  margin-left: auto;
+  font-size: var(--base-font-size-sm);
+  color: var(--base-muted);
+}
+
+/* ===== BaseServiceFrame 外部服务内嵌页 =====
+   顶部状态条 + 全幅 iframe;服务未启动时降级卡片居中,不留白屏。 */
+.base-service-frame {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-space-2);
+  min-height: 0;
+}
+
+.base-service-frame__bar {
+  display: flex;
+  flex: none;
+  gap: var(--base-space-2);
+  align-items: center;
+}
+
+.base-service-frame__url {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--base-font-size-sm);
+  color: var(--base-muted);
+  white-space: nowrap;
+}
+
+.base-service-frame__actions {
+  display: flex;
+  flex: none;
+  gap: var(--base-space-2);
+  margin-left: auto;
+}
+
+.base-service-frame__body {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: hsl(var(--card));
+  border: 1px solid var(--base-line);
+  border-radius: var(--base-radius-xl);
+}
+
+.base-service-frame__spin {
+  margin: auto;
+}
+
+.base-service-frame__iframe {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  border: none;
+}
+
+.base-service-frame__offline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-space-2);
+  align-items: center;
+  justify-content: center;
+  padding: var(--base-space-6);
+  margin: auto;
+  text-align: center;
+}
+
+.base-service-frame__offline-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  color: var(--base-warning);
+  background: var(--base-warning-bg);
+  border-radius: 9999px;
+}
+
+.base-service-frame__offline-title {
+  font-size: var(--base-font-size-lg);
+  font-weight: 600;
+  color: var(--base-ink);
+}
+
+.base-service-frame__offline-desc {
+  max-width: 420px;
+  margin: 0;
+  font-size: var(--base-font-size-sm);
+  color: var(--base-ink-2);
+}
+
+.base-service-frame__offline-addr {
+  padding: 4px 14px;
+  margin: 0;
+  font-family: Consolas, Menlo, monospace;
+  font-size: var(--base-font-size-sm);
+  color: var(--base-primary-700);
+  background: var(--base-primary-50);
+  border: 1px solid var(--base-primary-100);
+  border-radius: 9999px;
+}
+
+.base-service-frame__offline-hint {
+  margin: 0;
+  font-size: var(--base-font-size-sm);
+  color: var(--base-muted);
+}
+
+.base-service-frame__offline-actions {
+  display: flex;
+  gap: var(--base-space-2);
+  margin-top: var(--base-space-2);
+}

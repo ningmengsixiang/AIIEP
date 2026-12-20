@@ -1,0 +1,51 @@
+package org.dromara.focus.constant;
+
+import lombok.Getter;
+import org.dromara.common.core.exception.ServiceException;
+
+/**
+ * 业务错误码（模块码 4 开头，对应 SDD v1.0 第 4.2 节错误码表）
+ *
+ * @author aiep-focus
+ */
+@Getter
+public enum FocusErrorCode {
+
+    MEMBER_KEEP_PRIMARY(40011, "必须保留至少一名主责教师或治疗师"),
+    GOAL_QUANTIFY_MISSING(40021, "短期目标量化字段缺失：{}"),
+    TEXT_FORBIDDEN_WORD(40022, "文本包含禁用词：{}"),
+    DEMO_DATA_FORBIDDEN(40030, "生产环境不允许写入模拟数据"),
+    CONSENT_REQUIRED(40301, "该儿童尚无有效知情同意，请先完成签署"),
+    CONSENT_SCOPE_MISSING(40302, "监护人未勾选该项同意，无法使用该功能"),
+    CHILD_SCOPE_DENIED(40303, "无权访问该儿童数据"),
+    DATA_GRANT_INVALID(40304, "跨机构授权无效或已过期"),
+    ASSESS_IN_PROGRESS(40901, "该儿童存在进行中或待复核的同类型评估"),
+    ASSESS_NOT_REVIEWED(40902, "引用的评估尚未完成复核"),
+    PLAN_RUNNING_EXISTS(40903, "该儿童已存在执行中的同类型计划"),
+    STATE_NOT_ALLOWED(40904, "当前状态不允许该操作"),
+    REVIEW_EXISTS_FOR_VERSION(40905, "该计划版本已存在有效阶段评量"),
+    GOAL_NOT_IN_RUNNING_PLAN(40906, "目标不属于当前执行中的计划版本"),
+    REPORT_DATA_INCOMPLETE(40907, "报告生成数据不齐备：{}"),
+    TIME_RANGE_INVALID(40908, "时间范围不合法（{}）"),
+    SESSION_DATA_INVALID(40909, "场次数据不合法（{}）"),
+    TENANT_PROVISION_FAILED(41001, "租户初始化失败：{}");
+
+    private final int code;
+    private final String message;
+
+    FocusErrorCode(int code, String message) {
+        this.code = code;
+        this.message = message;
+    }
+
+    /** 构造带错误码的业务异常（框架 ServiceException 即 SDD 所称 BizException） */
+    public ServiceException exception(Object... args) {
+        String msg = this.message;
+        if (args != null && args.length > 0) {
+            for (Object arg : args) {
+                msg = msg.replaceFirst("\\{\\}", java.util.regex.Matcher.quoteReplacement(String.valueOf(arg)));
+            }
+        }
+        return new ServiceException(msg, this.code);
+    }
+}

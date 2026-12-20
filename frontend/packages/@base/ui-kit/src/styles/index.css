@@ -1,0 +1,6 @@
+/**
+ * 样式体系聚合出口:先变量,后 antd 覆写,最后封装组件样式。
+ */
+@import './tokens.css';
+@import './antd.css';
+@import './components.css';
