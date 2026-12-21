@@ -62,4 +62,25 @@ public interface FocusConstants {
     long PACKAGE_HOSPITAL = 3002L;
     long PACKAGE_AGENCY = 3003L;
     long PACKAGE_PILOT_FULL = 3004L;
+
+    /** 跨机构只读授权范围位（与字典 focus_grant_scope 对齐：1 档案摘要 / 2 评估 / 4 计划 / 8 报告） */
+    int GRANT_SCOPE_SUMMARY = 1;
+    int GRANT_SCOPE_ASSESSMENT = 2;
+    int GRANT_SCOPE_PLAN = 4;
+    int GRANT_SCOPE_REPORT = 8;
+    int GRANT_SCOPE_ALL = GRANT_SCOPE_SUMMARY | GRANT_SCOPE_ASSESSMENT | GRANT_SCOPE_PLAN | GRANT_SCOPE_REPORT;
+
+    /** 授权状态（focus_data_grant.status：1 有效 2 已撤销 3 已过期） */
+    String GRANT_STATUS_VALID = "1";
+    String GRANT_STATUS_REVOKED = "2";
+    String GRANT_STATUS_EXPIRED = "3";
+
+    /** 转介方向（focus_referral.direction：1 转入 2 转出） */
+    String REFERRAL_DIRECTION_IN = "1";
+    String REFERRAL_DIRECTION_OUT = "2";
+
+    /** 转介状态（focus_referral.status：1 已登记 2 已完成 3 已取消） */
+    String REFERRAL_STATUS_REGISTERED = "1";
+    String REFERRAL_STATUS_COMPLETED = "2";
+    String REFERRAL_STATUS_CANCELLED = "3";
 }
