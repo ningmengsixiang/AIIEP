@@ -153,4 +153,32 @@ public interface FocusConstants {
     String REFERRAL_STATUS_REGISTERED = "1";
     String REFERRAL_STATUS_COMPLETED = "2";
     String REFERRAL_STATUS_CANCELLED = "3";
+
+    /** 关卡库状态（focus_level.status：1 上架 0 下架） */
+    String LEVEL_STATUS_ON = "1";
+    String LEVEL_STATUS_OFF = "0";
+
+    /** 训练计划项状态（focus_training_plan.status：1 生效 2 停用 3 已作废） */
+    String TRAINING_PLAN_STATUS_ACTIVE = "1";
+    String TRAINING_PLAN_STATUS_DISABLED = "2";
+    String TRAINING_PLAN_STATUS_VOID = "3";
+
+    /** 训练计划项执行状态（focus_training_plan.exec_status：0 未开始 1 进行中 2 已完成） */
+    String EXEC_STATUS_NOT_STARTED = "0";
+    String EXEC_STATUS_IN_PROGRESS = "1";
+    String EXEC_STATUS_COMPLETED = "2";
+
+    /** 目标变更待确认标记（focus_training_plan.change_flag：0 否 1 是） */
+    String CHANGE_FLAG_NO = "0";
+    String CHANGE_FLAG_YES = "1";
+
+    /** 排课考勤（focus_schedule.attendance：0 未到 1 到场 2 迟到 3 请假 4 缺勤） */
+    String ATTENDANCE_NOT_YET = "0";
+    String ATTENDANCE_PRESENT = "1";
+    String ATTENDANCE_LATE = "2";
+    String ATTENDANCE_LEAVE = "3";
+    String ATTENDANCE_ABSENT = "4";
+
+    /** 训练计划项编号前缀（TP-yymm-0001） */
+    String PREFIX_TRAINING_ITEM = "TP";
 }

@@ -62,7 +62,8 @@ public class BizNoGenerator {
         Map.entry(FocusConstants.PREFIX_REFERRAL, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_REPORT, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_RESCUE, new Rule(PERIOD_YYMM, 4)),
-        Map.entry(FocusConstants.PREFIX_SETTLEMENT, new Rule(PERIOD_YYMM, 4))
+        Map.entry(FocusConstants.PREFIX_SETTLEMENT, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_TRAINING_ITEM, new Rule(PERIOD_YYMM, 4))
     );
 
     private final FocusNumberSeqMapper numberSeqMapper;
@@ -127,6 +128,11 @@ public class BizNoGenerator {
     /** 结算编号：ST-yymm-0001 */
     public String nextSettlementNo() {
         return next(FocusConstants.PREFIX_SETTLEMENT);
+    }
+
+    /** 训练计划项编号：TP-yymm-0001 */
+    public String nextTrainingItemNo() {
+        return next(FocusConstants.PREFIX_TRAINING_ITEM);
     }
 
     /**

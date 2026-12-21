@@ -11,14 +11,18 @@ import org.dromara.common.web.core.BaseController;
 import org.dromara.focus.domain.bo.FocusAssessTaskBo;
 import org.dromara.focus.domain.bo.FocusDimensionBo;
 import org.dromara.focus.domain.bo.FocusGoalLibraryBo;
+import org.dromara.focus.domain.bo.FocusLevelBo;
+import org.dromara.focus.domain.bo.FocusLevelStatusBo;
 import org.dromara.focus.domain.bo.FocusTemplateBo;
 import org.dromara.focus.domain.bo.FocusThresholdVersionBo;
 import org.dromara.focus.domain.vo.FocusDimensionVo;
 import org.dromara.focus.domain.vo.FocusGoalLibraryVo;
+import org.dromara.focus.domain.vo.FocusLevelVo;
 import org.dromara.focus.domain.vo.FocusTemplateVo;
 import org.dromara.focus.domain.vo.FocusThresholdVersionVo;
 import org.dromara.focus.service.IFocusConfigService;
 import org.dromara.focus.service.IFocusGoalLibraryService;
+import org.dromara.focus.service.IFocusLevelService;
 import org.dromara.focus.service.IFocusTemplateService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -49,6 +53,7 @@ public class FocusConfigController extends BaseController {
     private final IFocusConfigService configService;
     private final IFocusGoalLibraryService goalLibraryService;
     private final IFocusTemplateService templateService;
+    private final IFocusLevelService levelService;
 
     /** 维度与评估任务配置树（可筛选关键字 / 维度状态） */
     @SaCheckPermission("focus:config:dimension")
@@ -191,6 +196,48 @@ public class FocusConfigController extends BaseController {
     @PutMapping("/template")
     public R<Void> editTemplate(@Valid @RequestBody FocusTemplateBo bo) {
         templateService.editTemplate(bo);
+        return R.ok();
+    }
+
+
+    // ==================== 关卡库（F12.3 / T17） ====================
+
+    /** 关卡库列表（关键字 / 难度 / 状态 / 形态筛选） */
+    @SaCheckPermission("focus:config:level")
+    @GetMapping("/level")
+    public R<List<FocusLevelVo>> levelList(@RequestParam(required = false) String keyword,
+                                           @RequestParam(required = false) String difficulty,
+                                           @RequestParam(required = false) String status,
+                                           @RequestParam(required = false) String gameType) {
+        return R.ok(levelService.queryLevelList(keyword, difficulty, status, gameType));
+    }
+
+    /** 新增关卡 */
+    @SaCheckPermission("focus:config:level:add")
+    @Log(title = "关卡库配置", businessType = BusinessType.INSERT)
+    @RepeatSubmit()
+    @PostMapping("/level")
+    public R<Long> addLevel(@Valid @RequestBody FocusLevelBo bo) {
+        return R.ok(levelService.addLevel(bo));
+    }
+
+    /** 修改关卡 */
+    @SaCheckPermission("focus:config:level:edit")
+    @Log(title = "关卡库配置", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PutMapping("/level")
+    public R<Void> editLevel(@Valid @RequestBody FocusLevelBo bo) {
+        levelService.editLevel(bo);
+        return R.ok();
+    }
+
+    /** 关卡上下架（1上架 0下架） */
+    @SaCheckPermission("focus:config:level:status")
+    @Log(title = "关卡库配置", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PutMapping("/level/{id}/status")
+    public R<Void> changeLevelStatus(@PathVariable Long id, @Valid @RequestBody FocusLevelStatusBo bo) {
+        levelService.changeStatus(id, bo);
         return R.ok();
     }
 }
