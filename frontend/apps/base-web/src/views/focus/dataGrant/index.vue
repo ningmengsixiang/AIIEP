@@ -13,6 +13,8 @@ import type { DictDataItem } from '#/api/system/dict';
 
 import { computed, onMounted, reactive, ref } from 'vue';
 
+import { useRoute } from 'vue-router';
+
 import { useAccessStore } from '@vben/stores';
 
 import { BaseSearchTablePage, BaseStatusTag } from '@base/ui-kit';
@@ -64,6 +66,7 @@ const SCOPE_LABELS: Record<number, string> = {
 };
 const SCOPE_ORDER = [1, 2, 4, 8];
 
+const route = useRoute();
 const accessStore = useAccessStore();
 function hasPerm(code: string) {
   const codes = accessStore.accessCodes ?? [];
@@ -72,8 +75,15 @@ function hasPerm(code: string) {
 const canAdd = computed(() => hasPerm('focus:dataGrant:add'));
 const canRevoke = computed(() => hasPerm('focus:dataGrant:revoke'));
 
+function queryText(key: string) {
+  const value = route.query[key];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
 const refreshKey = ref(0);
-const viewMode = ref<ViewMode>('sent');
+const viewMode = ref<ViewMode>(
+  queryText('view') === 'received' ? 'received' : 'sent',
+);
 const pageKey = computed(() => `${refreshKey.value}-${viewMode.value}`);
 
 const statusDict = ref<DictDataItem[]>([]);
@@ -122,12 +132,14 @@ const formOptions = computed<VbenFormProps>(() => {
         {
           component: 'Input',
           componentProps: { placeholder: '请输入授权编号' },
+          defaultValue: queryText('grantNo'),
           fieldName: 'grantNo',
           label: '授权编号',
         },
         {
           component: 'Input',
           componentProps: { placeholder: '请输入儿童ID' },
+          defaultValue: queryText('childId'),
           fieldName: 'childId',
           label: '儿童ID',
         },
@@ -152,6 +164,7 @@ const formOptions = computed<VbenFormProps>(() => {
       {
         component: 'Input',
         componentProps: { placeholder: '请输入授权编号' },
+        defaultValue: queryText('grantNo'),
         fieldName: 'grantNo',
         label: '授权编号',
       },

@@ -41,6 +41,14 @@ public interface FocusConstants {
     String CONFIG_CONSENT_REMIND_DAYS = "focus.consent.remind.days";
     int DEFAULT_CONSENT_REMIND_DAYS = 30;
 
+    /** 工作台期限提醒参数键与默认值（SDD 系统参数表） */
+    String CONFIG_PLAN_DUE_REMIND_DAYS = "focus.plan.due.remind.days";
+    int DEFAULT_PLAN_DUE_REMIND_DAYS = 14;
+    String CONFIG_AGREEMENT_REMIND_DAYS = "focus.agreement.remind.days";
+    int DEFAULT_AGREEMENT_REMIND_DAYS = 30;
+    String CONFIG_GRANT_REMIND_DAYS = "focus.grant.remind.days";
+    int DEFAULT_GRANT_REMIND_DAYS = 30;
+
     /** 业务编号前缀（BizNoGenerator） */
     String PREFIX_CHILD = "C";
     String PREFIX_ASSESSMENT = "AS";

@@ -13,6 +13,8 @@ import type { DictDataItem } from '#/api/system/dict';
 
 import { computed, onMounted, reactive, ref } from 'vue';
 
+import { useRoute } from 'vue-router';
+
 import { useAccessStore } from '@vben/stores';
 
 import { BaseSearchTablePage, BaseStatusTag } from '@base/ui-kit';
@@ -74,6 +76,7 @@ const SIGN_TYPE_OPTIONS = [
   { label: '纸质扫描', value: '2' },
 ];
 
+const route = useRoute();
 const accessStore = useAccessStore();
 function hasPerm(code: string) {
   const codes = accessStore.accessCodes ?? [];
@@ -118,17 +121,24 @@ function signTypeText(value?: string) {
   return SIGN_TYPE_LABELS[value ?? ''] || value || '-';
 }
 
+function queryText(key: string) {
+  const value = route.query[key];
+  return typeof value === 'string' && value.length > 0 ? value : undefined;
+}
+
 const formOptions = computed<VbenFormProps>(() => ({
   schema: [
     {
       component: 'Input',
       componentProps: { placeholder: '请输入儿童姓名' },
+      defaultValue: queryText('childName'),
       fieldName: 'childName',
       label: '儿童姓名',
     },
     {
       component: 'Input',
       componentProps: { placeholder: '请输入同意编号' },
+      defaultValue: queryText('consentNo'),
       fieldName: 'consentNo',
       label: '同意编号',
     },
@@ -149,6 +159,7 @@ const formOptions = computed<VbenFormProps>(() => ({
         options: recordStatusSelectOptions.value,
         placeholder: '全部',
       },
+      defaultValue: queryText('status'),
       fieldName: 'status',
       label: '记录状态',
     },
