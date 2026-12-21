@@ -186,7 +186,9 @@ function disabilityText(value?: string) {
     .join('、');
 }
 function memberRoleText(value?: string) {
-  return MEMBER_ROLE_OPTIONS.find((o) => o.value === value)?.label ?? value ?? '-';
+  return (
+    MEMBER_ROLE_OPTIONS.find((o) => o.value === value)?.label ?? value ?? '-'
+  );
 }
 function certTypeText(value?: string) {
   if (!value) return '-';
@@ -398,7 +400,7 @@ const actionMeta = computed(() =>
     : ACTION_META[actionKind.value],
 );
 
-function openAction(kind: ActionKind) {
+async function openAction(kind: ActionKind) {
   if (kind === 'resume') {
     Modal.confirm({
       content: `确认将「${detail.value?.name ?? ''}」恢复为在训状态？（需知情同意仍有效）`,
