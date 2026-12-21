@@ -243,9 +243,9 @@ const signForm = reactive<{
   consentType?: string;
   expireDate?: string;
   remark: string;
-  signTime?: string;
   signerName: string;
   signerRelation: string;
+  signTime?: string;
   signType: string;
 }>({
   attachmentId: '',
