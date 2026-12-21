@@ -526,11 +526,11 @@ onMounted(loadSummary);
 
 .wb-item__title {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
-  text-overflow: ellipsis;
   color: var(--base-ink);
-  white-space: nowrap;
 }
 
 .wb-item__sub {
@@ -542,8 +542,8 @@ onMounted(loadSummary);
 
 .wb-item__side {
   display: flex;
-  flex-direction: column;
   flex-shrink: 0;
+  flex-direction: column;
   gap: 4px;
   align-items: flex-end;
 }
