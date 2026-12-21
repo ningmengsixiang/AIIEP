@@ -527,10 +527,10 @@ onMounted(loadSummary);
 .wb-item__title {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   color: var(--base-ink);
+  white-space: nowrap;
 }
 
 .wb-item__sub {
