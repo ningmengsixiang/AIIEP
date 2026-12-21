@@ -40,7 +40,7 @@ function point(index: number, percent: number) {
   };
 }
 
-function toPoints(points: { x: number; y: number }[]) {
+function toPoints(points: { x: number | string; y: number | string }[]) {
   return points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
 }
 
