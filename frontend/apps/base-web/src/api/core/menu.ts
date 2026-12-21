@@ -119,10 +119,16 @@ function toPascalCase(input: string): string {
     .join('');
 }
 
-/** 页面组件是否存在于 views 目录(RuoYi component 如 system/user/index) */
-function hasPage(component: string): boolean {
-  const key = `../../views/${component.replace(/^\//, '')}.vue`;
-  return key in pageMap;
+/** 解析页面组件路径：支持 `a/b` 直指 `views/a/b.vue`，也兼容 `a/b` 指向 `views/a/b/index.vue`（返回带 /index 的组件路径） */
+function resolvePageComponent(component: string): null | string {
+  const normalized = component.replace(/^\//, '');
+  if (`../../views/${normalized}.vue` in pageMap) {
+    return normalized;
+  }
+  if (`../../views/${normalized}/index.vue` in pageMap) {
+    return `${normalized}/index`;
+  }
+  return null;
 }
 
 function convertRouter(
@@ -145,19 +151,22 @@ function convertRouter(
     router.component === 'ParentView' ||
     !router.component;
 
+  let resolvedComponent = '';
   if (isLayout) {
     // 布局/分组节点:没有可用子页面则丢弃
     if (children.length === 0) return null;
   } else {
-    // 页面节点:views 中没有对应组件则丢弃
-    if (!router.component || !hasPage(router.component)) return null;
+    // 页面节点:views 中没有对应组件则丢弃（支持目录 index.vue 自动解析）
+    const resolved = router.component ? resolvePageComponent(router.component) : null;
+    if (!resolved) return null;
+    resolvedComponent = resolved;
   }
 
   const route: RouteRecordStringComponent = {
     name,
     path: path.startsWith('/') ? path : path || '/',
     // 布局/分组节点无页面组件,空字符串让 convertRoutes 跳过组件解析
-    component: isLayout ? '' : (router.component ?? ''),
+    component: isLayout ? '' : resolvedComponent,
     meta: {
       icon: iconMap[router.meta?.icon ?? ''] ?? 'lucide:folder',
       title: router.meta?.title ?? name,

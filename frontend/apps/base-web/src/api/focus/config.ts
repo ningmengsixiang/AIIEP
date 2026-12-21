@@ -141,3 +141,126 @@ export async function addFocusThresholdApi(data: FocusThresholdForm) {
 export async function calibrateFocusThresholdApi(id: number | string) {
   return requestClient.post(`/focus/config/threshold/${id}/calibrate`);
 }
+
+/** 目标库条目（focus_goal_library，F4.4 / F12.3） */
+export interface FocusGoalLibrary {
+  ageRange: string;
+  baselineHint?: string;
+  createTime?: string;
+  difficulty: string;
+  dimensionCode: string;
+  /** 维度名称（后端关联填充，只读） */
+  dimensionName?: string;
+  goalDesc: string;
+  id: number | string;
+  measureFreq: string;
+  measureMethod: string;
+  sortOrder?: number;
+  status: string;
+  targetHint?: string;
+  updateTime?: string;
+}
+
+/** 目标库新增 / 修改入参 */
+export interface FocusGoalLibraryForm {
+  ageRange: string;
+  baselineHint?: string;
+  difficulty: string;
+  dimensionCode: string;
+  goalDesc: string;
+  id?: number | string;
+  measureFreq: string;
+  measureMethod: string;
+  sortOrder?: number;
+  status?: string;
+  targetHint?: string;
+}
+
+/** 模板配置（focus_template，F4.12 / F12.3） */
+export interface FocusTemplate {
+  contentJson: string;
+  createTime?: string;
+  id: number | string;
+  lockedFieldList?: string[];
+  /** 逗号分隔的强制字段（locked_fields） */
+  lockedFields?: string;
+  sectionCount?: number;
+  status: string;
+  tplName: string;
+  tplType: string;
+  tplTypeName?: string;
+  updateTime?: string;
+  version: string;
+}
+
+/** 模板新增 / 修改入参 */
+export interface FocusTemplateForm {
+  contentJson: string;
+  id?: number | string;
+  lockedFields?: string;
+  status?: string;
+  tplName: string;
+  tplType: string;
+  version: string;
+}
+
+/** 目标库列表 GET /focus/config/goal-library */
+export async function getFocusGoalLibraryListApi(params?: {
+  ageRange?: string;
+  difficulty?: string;
+  dimensionCode?: string;
+  keyword?: string;
+  status?: string;
+}) {
+  const res = await requestClient.get<{ data?: FocusGoalLibrary[] }>(
+    '/focus/config/goal-library',
+    { params },
+  );
+  return res.data ?? [];
+}
+
+/** 新增目标库条目 POST /focus/config/goal-library */
+export async function addFocusGoalLibraryApi(data: FocusGoalLibraryForm) {
+  const res = await requestClient.post<{ data?: number | string }>(
+    '/focus/config/goal-library',
+    data,
+  );
+  return res.data;
+}
+
+/** 修改目标库条目 PUT /focus/config/goal-library */
+export async function updateFocusGoalLibraryApi(data: FocusGoalLibraryForm) {
+  return requestClient.put('/focus/config/goal-library', data);
+}
+
+/** 删除目标库条目（逻辑删除） DELETE /focus/config/goal-library/{id} */
+export async function removeFocusGoalLibraryApi(id: number | string) {
+  return requestClient.delete(`/focus/config/goal-library/${id}`);
+}
+
+/** 模板列表 GET /focus/config/template */
+export async function getFocusTemplateListApi(params?: {
+  keyword?: string;
+  status?: string;
+  tplType?: string;
+}) {
+  const res = await requestClient.get<{ data?: FocusTemplate[] }>(
+    '/focus/config/template',
+    { params },
+  );
+  return res.data ?? [];
+}
+
+/** 新增模板 POST /focus/config/template（同类型版本唯一，强制字段不可缺失） */
+export async function addFocusTemplateApi(data: FocusTemplateForm) {
+  const res = await requestClient.post<{ data?: number | string }>(
+    '/focus/config/template',
+    data,
+  );
+  return res.data;
+}
+
+/** 修改模板 PUT /focus/config/template（类型/版本/强制字段不可改，章节须保留全部强制字段） */
+export async function updateFocusTemplateApi(data: FocusTemplateForm) {
+  return requestClient.put('/focus/config/template', data);
+}
