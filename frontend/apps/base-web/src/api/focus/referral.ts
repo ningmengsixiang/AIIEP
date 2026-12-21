@@ -97,7 +97,7 @@ export async function completeFocusReferralApi(
   id: number | string,
   data?: FocusReferralCompleteForm,
 ) {
-  const res = await requestClient.post<{ data?: number | string | null }>(
+  const res = await requestClient.post<{ data?: null | number | string }>(
     `/focus/referral/${id}/complete`,
     data ?? {},
   );

@@ -96,14 +96,12 @@ function bitsOf(row: FocusDataGrantRecord) {
   return SCOPE_ORDER.filter((bit) => (scopes & bit) === bit);
 }
 function scopeText(row: FocusDataGrantRecord) {
-  let labels: string[] = [];
-  if (row.scopeLabels && row.scopeLabels.length > 0) {
-    labels = row.scopeLabels;
-  } else {
-    labels = bitsOf(row)
-      .map((bit) => SCOPE_LABELS[bit])
-      .filter((label): label is string => Boolean(label));
-  }
+  const labels =
+    row.scopeLabels && row.scopeLabels.length > 0
+      ? row.scopeLabels
+      : bitsOf(row)
+          .map((bit) => SCOPE_LABELS[bit])
+          .filter(Boolean);
   return labels.length > 0 ? labels.join('、') : '-';
 }
 function revokeText(row: FocusDataGrantRecord) {
@@ -482,14 +480,23 @@ function prettyContent(item: ScopeReadItem) {
   const data = item.data;
   if (!data) return '—';
   let content: unknown;
-  if (item.bit === 1) {
-    content = data.summary;
-  } else if (item.bit === 2) {
-    content = data.assessments;
-  } else if (item.bit === 4) {
-    content = data.plans;
-  } else {
-    content = data.reports;
+  switch (item.bit) {
+    case 1: {
+      content = data.summary;
+      break;
+    }
+    case 2: {
+      content = data.assessments;
+      break;
+    }
+    case 4: {
+      content = data.plans;
+      break;
+    }
+    default: {
+      content = data.reports;
+      break;
+    }
   }
   if (content === null || content === undefined) return '（无数据）';
   if (Array.isArray(content) && content.length === 0) return '（暂无记录）';
@@ -709,12 +716,22 @@ onMounted(async () => {
           {{ item.label }}（scope={{ item.bit }}）
         </div>
         <Alert v-if="item.error" :message="item.error" show-icon type="error" />
-        <pre
-          v-else
-          class="max-h-60 overflow-auto whitespace-pre-wrap break-all rounded bg-gray-50 p-2 text-xs"
-          >{{ prettyContent(item) }}</pre
-        >
+        <pre v-else class="grant-code-block">{{ prettyContent(item) }}</pre>
       </div>
     </template>
   </Modal>
 </template>
+
+<style scoped>
+.grant-code-block {
+  max-height: 240px;
+  padding: 8px 12px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.6;
+  word-break: break-all;
+  white-space: pre-wrap;
+  background-color: rgb(0 0 0 / 4%);
+  border-radius: 6px;
+}
+</style>

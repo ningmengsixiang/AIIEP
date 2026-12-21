@@ -58,7 +58,7 @@ export interface FocusGrantRead {
   reports?: Record<string, any>[];
   scope?: number;
   scopeLabel?: string;
-  summary?: Record<string, any> | null;
+  summary?: null | Record<string, any>;
 }
 
 /** 授权方：本机构发出的授权列表 GET /focus/data-grant/list */
