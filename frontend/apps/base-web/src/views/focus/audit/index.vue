@@ -45,6 +45,7 @@ const ACTION_LABELS: Record<string, string> = {
   audit_query: '审计查询',
   close: '结案',
   edit: '修改',
+  expire: '到期失效',
   export: '导出',
   grant: '授权',
   invalidate: '作废',
@@ -58,6 +59,7 @@ const ACTION_LABELS: Record<string, string> = {
   sign: '签发',
   tenant_init: '租户初始化',
   view_field: '查看明文',
+  withdraw: '撤回同意',
 };
 
 const ACTION_TONES: Record<string, BaseTone> = {
@@ -66,6 +68,7 @@ const ACTION_TONES: Record<string, BaseTone> = {
   audit_query: 'brown',
   close: 'amber',
   edit: 'blue',
+  expire: 'orange',
   export: 'purple',
   grant: 'orange',
   invalidate: 'red',
@@ -79,6 +82,7 @@ const ACTION_TONES: Record<string, BaseTone> = {
   sign: 'teal',
   tenant_init: 'magenta',
   view_field: 'amber',
+  withdraw: 'red',
 };
 
 const ACTION_OPTIONS = Object.entries(ACTION_LABELS).map(([value, label]) => ({

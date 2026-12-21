@@ -19,11 +19,27 @@ public interface FocusConstants {
     String DEL_FLAG_NORMAL = "0";
     String DEL_FLAG_DELETED = "1";
 
-    /** 同意范围位（scope bits） */
-    int CONSENT_SCOPE_ASSESS = 1;
-    int CONSENT_SCOPE_TRAIN = 1 << 1;
-    int CONSENT_SCOPE_AI = 1 << 2;
-    int CONSENT_SCOPE_SHARE = 1 << 3;
+    /** 同意范围位（scope bits，与字典 focus_consent_scope 对齐：1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享） */
+    int CONSENT_SCOPE_ASSESS_TRAIN = 1;
+    int CONSENT_SCOPE_EYE = 2;
+    int CONSENT_SCOPE_SHARE = 4;
+    int CONSENT_SCOPE_ALL = CONSENT_SCOPE_ASSESS_TRAIN | CONSENT_SCOPE_EYE | CONSENT_SCOPE_SHARE;
+
+    /** 同意记录状态（focus_consent_record.status：1 有效 2 已撤回 3 已过期 4 已变更） */
+    String CONSENT_RECORD_VALID = "1";
+    String CONSENT_RECORD_WITHDRAWN = "2";
+    String CONSENT_RECORD_EXPIRED = "3";
+    String CONSENT_RECORD_CHANGED = "4";
+
+    /** 儿童同意状态（focus_child.consent_status：0 无 1 有效 2 已过期 3 已撤回） */
+    String CONSENT_STATUS_NONE = "0";
+    String CONSENT_STATUS_VALID = "1";
+    String CONSENT_STATUS_EXPIRED = "2";
+    String CONSENT_STATUS_WITHDRAWN = "3";
+
+    /** 同意书到期提醒天数参数键（默认 30 天） */
+    String CONFIG_CONSENT_REMIND_DAYS = "focus.consent.remind.days";
+    int DEFAULT_CONSENT_REMIND_DAYS = 30;
 
     /** 业务编号前缀（BizNoGenerator） */
     String PREFIX_CHILD = "C";
