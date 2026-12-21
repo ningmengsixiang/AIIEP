@@ -317,6 +317,9 @@ public class FocusChildApiServiceImpl implements IFocusChildApiService {
             scopeService.recordDenied(childId, "40303 儿童端仅可访问当前操作人负责儿童");
             throw FocusErrorCode.CHILD_SCOPE_DENIED.exception();
         }
+        if (!"1".equals(child.getStatus())) {
+            throw new ServiceException("仅「在训」儿童可执行儿童端评估", 40904);
+        }
         return child;
     }
 

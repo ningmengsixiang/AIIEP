@@ -115,11 +115,11 @@ class FocusChildApiServiceTest {
         insertMember(9900717003L, CHILD_D, OPERATOR, "1");
         insertMember(9900717004L, CHILD_B, OTHER_USER, "1");
 
-        // 同意：A/B 有效覆盖 bit1；C 已过期；D 已撤回
+        // 同意：A/B/D 有效覆盖 bit1；C 已过期；D 儿童已结案
         insertConsent(9900718001L, "CT-T13-A", CHILD_A, 1, "1", 30);
         insertConsent(9900718002L, "CT-T13-B", CHILD_B, 1, "1", 30);
         insertConsent(9900718003L, "CT-T13-C", CHILD_C, 1, "1", -1);
-        insertConsent(9900718004L, "CT-T13-D", CHILD_D, 1, "2", 30);
+        insertConsent(9900718004L, "CT-T13-D", CHILD_D, 1, "1", 30);
 
         jdbcTemplate.update("insert into focus_dimension (id, tenant_id, dimension_code, dimension_name, sort_order, "
             + "status, del_flag, create_time) values (9900715001, ?, 'T13-D1', '维度一', 1, '0', '0', now())", T);
@@ -314,6 +314,10 @@ class FocusChildApiServiceTest {
             () -> asUser(T, OPERATOR, false, () -> childApiService.assessDetail(ASSESS_C)));
         assertEquals(FocusErrorCode.CONSENT_REQUIRED.getCode(), noConsent.getCode());
 
+        ServiceException closedChild = assertThrows(ServiceException.class,
+            () -> asUser(T, OPERATOR, false, () -> childApiService.assessDetail(ASSESS_D)));
+        assertEquals(40904, closedChild.getCode());
+
         ServiceException cross = assertThrows(ServiceException.class,
             () -> asUser(T, OPERATOR, false, () -> childApiService.assessDetail(ASSESS_CROSS)));
         assertEquals(404, cross.getCode());
@@ -388,6 +392,10 @@ class FocusChildApiServiceTest {
         ServiceException noConsent = assertThrows(ServiceException.class,
             () -> asUser(T, OPERATOR, false, () -> childApiService.recordItem(ASSESS_C, itemBo(TASK1, "1"))));
         assertEquals(FocusErrorCode.CONSENT_REQUIRED.getCode(), noConsent.getCode());
+
+        ServiceException closedChild = assertThrows(ServiceException.class,
+            () -> asUser(T, OPERATOR, false, () -> childApiService.recordItem(ASSESS_D, itemBo(TASK1, "1"))));
+        assertEquals(40904, closedChild.getCode());
 
         ServiceException missingTask = assertThrows(ServiceException.class,
             () -> asUser(T, OPERATOR, false, () -> childApiService.recordItem(ASSESS_RUNNING, itemBo(9999999999L, "1"))));
