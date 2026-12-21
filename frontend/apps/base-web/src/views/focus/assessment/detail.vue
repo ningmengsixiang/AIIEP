@@ -171,9 +171,12 @@ function roundsText(item: FocusAssessmentItem) {
   if (item.rounds === undefined || item.rounds === null) return '-';
   return `${item.rounds} 轮`;
 }
-function displayValue(value?: number | string | null) {
+function displayValue(value?: null | number | string) {
   if (value === undefined || value === null || value === '') return '-';
   return String(value);
+}
+function weightText(value?: null | number | string) {
+  return `权重 ${displayValue(value)}`;
 }
 
 async function loadDetail() {
@@ -688,9 +691,9 @@ onMounted(async () => {
                   <span>{{ task.taskName }}</span>
                   <span class="assess-code">{{ task.taskCode }}</span>
                   <span class="assess-sub">v{{ task.version }}</span>
-                  <span class="assess-sub"
-                    >权重 {{ displayValue(task.weight) }}</span
-                  >
+                  <span class="assess-sub">
+                    {{ weightText(task.weight) }}
+                  </span>
                   <BaseStatusTag
                     v-if="task.status !== '1'"
                     text="已停用"
