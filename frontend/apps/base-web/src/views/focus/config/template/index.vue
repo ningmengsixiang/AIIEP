@@ -212,7 +212,9 @@ function templateLocked(tpl: FocusTemplate) {
     return [...tpl.lockedFieldList];
   }
   const parsed = splitLocked(tpl.lockedFields);
-  return parsed.length > 0 ? parsed : [...(BASE_LOCKED_FIELDS[tpl.tplType] ?? [])];
+  return parsed.length > 0
+    ? parsed
+    : [...(BASE_LOCKED_FIELDS[tpl.tplType] ?? [])];
 }
 
 function defaultSections(tplType: string, locked: string[]): SectionForm[] {
@@ -424,8 +426,7 @@ function validateForm(): string | undefined {
     return '模板章节不能超过 30 个';
   }
   const keys = new Set<string>();
-  for (let i = 0; i < sections.value.length; i += 1) {
-    const section = sections.value[i]!;
+  for (const [i, section] of sections.value.entries()) {
     const key = section.key.trim();
     const title = section.title.trim();
     if (!key) {
@@ -461,7 +462,9 @@ async function submitForm() {
     return;
   }
   const cleanSections = sections.value.map((section) => {
-    const fields = [...new Set(section.fields.map((f) => f.trim()).filter(Boolean))];
+    const fields = [
+      ...new Set(section.fields.map((f) => f.trim()).filter(Boolean)),
+    ];
     const item: Record<string, unknown> = {
       fields,
       key: section.key.trim(),
@@ -516,8 +519,8 @@ onMounted(loadTemplates);
         <div class="cfg-hero__main">
           <div class="cfg-hero__title">模板配置</div>
           <div class="cfg-hero__desc">
-            维护 IEP、阶段报告、评估表、知情同意书与家长版报告模板（F4.12
-            / F12.3）；可调整章节顺序与说明文字，强制字段不可删除或修改；同类型同版本唯一。
+            维护 IEP、阶段报告、评估表、知情同意书与家长版报告模板（F4.12 /
+            F12.3）；可调整章节顺序与说明文字，强制字段不可删除或修改；同类型同版本唯一。
           </div>
           <div class="cfg-hero__stats">
             <BaseStatusTag :text="`${templates.length} 个模板`" tone="blue" />
@@ -594,7 +597,11 @@ onMounted(loadTemplates);
                 <tr v-for="tpl in filteredTemplates" :key="tpl.id">
                   <td class="cfg-nowrap">
                     <BaseStatusTag
-                      :text="tpl.tplTypeName || TPL_TYPE_NAMES[tpl.tplType] || tpl.tplType"
+                      :text="
+                        tpl.tplTypeName ||
+                        TPL_TYPE_NAMES[tpl.tplType] ||
+                        tpl.tplType
+                      "
                       tone="blue"
                     />
                   </td>
@@ -650,9 +657,7 @@ onMounted(loadTemplates);
           <Empty
             :image="Empty.PRESENTED_IMAGE_SIMPLE"
             :description="
-              templates.length > 0
-                ? '没有符合筛选条件的模板'
-                : '暂无模板配置'
+              templates.length > 0 ? '没有符合筛选条件的模板' : '暂无模板配置'
             "
           />
         </div>
@@ -930,8 +935,8 @@ onMounted(loadTemplates);
 
 .cfg-table td {
   padding: var(--base-space-2) var(--base-space-3);
-  color: var(--base-ink);
   vertical-align: top;
+  color: var(--base-ink);
   border-bottom: 1px solid var(--base-line);
 }
 
@@ -971,9 +976,9 @@ onMounted(loadTemplates);
   max-width: 160px;
   padding: 1px 6px;
   overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 12px;
   color: var(--base-primary-700);
-  text-overflow: ellipsis;
   white-space: nowrap;
   background: var(--base-primary-50);
   border: 1px solid var(--base-primary-100);

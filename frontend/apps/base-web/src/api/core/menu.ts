@@ -157,7 +157,9 @@ function convertRouter(
     if (children.length === 0) return null;
   } else {
     // 页面节点:views 中没有对应组件则丢弃（支持目录 index.vue 自动解析）
-    const resolved = router.component ? resolvePageComponent(router.component) : null;
+    const resolved = router.component
+      ? resolvePageComponent(router.component)
+      : null;
     if (!resolved) return null;
     resolvedComponent = resolved;
   }

@@ -1,5 +1,9 @@
 <script lang="ts" setup>
-import type { FocusDimension, FocusGoalLibrary, FocusGoalLibraryForm } from '#/api/focus/config';
+import type {
+  FocusDimension,
+  FocusGoalLibrary,
+  FocusGoalLibraryForm,
+} from '#/api/focus/config';
 
 import { computed, onMounted, reactive, ref } from 'vue';
 
@@ -194,7 +198,8 @@ function openAdd() {
     return;
   }
   form.id = undefined;
-  form.dimensionCode = dimensions.value.find((d) => d.status === '0')?.dimensionCode ?? '';
+  form.dimensionCode =
+    dimensions.value.find((d) => d.status === '0')?.dimensionCode ?? '';
   form.ageRange = '4-6';
   form.difficulty = '1';
   form.goalDesc = '';
@@ -233,7 +238,9 @@ function validateForm(): string | undefined {
   if (!form.dimensionCode) {
     return '请选择所属维度';
   }
-  const dim = dimensions.value.find((d) => d.dimensionCode === form.dimensionCode);
+  const dim = dimensions.value.find(
+    (d) => d.dimensionCode === form.dimensionCode,
+  );
   if (dim && dim.status === '1') {
     const original = goals.value.find((g) => g.id === form.id);
     if (!isEdit.value || original?.dimensionCode !== form.dimensionCode) {
@@ -343,7 +350,10 @@ onMounted(loadData);
           <div class="cfg-hero__stats">
             <BaseStatusTag :text="`${goals.length} 条目标`" tone="blue" />
             <BaseStatusTag :text="`${activeCount} 条启用`" tone="green" />
-            <BaseStatusTag :text="`覆盖 ${dimensionCount} 个维度`" tone="purple" />
+            <BaseStatusTag
+              :text="`覆盖 ${dimensionCount} 个维度`"
+              tone="purple"
+            />
           </div>
         </div>
         <div class="cfg-hero__side">
@@ -446,7 +456,9 @@ onMounted(loadData);
                   </td>
                   <td class="cfg-nowrap">
                     <div class="cfg-method">
-                      {{ METHOD_LABELS[goal.measureMethod] || goal.measureMethod }}
+                      {{
+                        METHOD_LABELS[goal.measureMethod] || goal.measureMethod
+                      }}
                     </div>
                     <div class="cfg-muted">{{ goal.measureFreq }}</div>
                   </td>
@@ -486,9 +498,7 @@ onMounted(loadData);
           <Empty
             :image="Empty.PRESENTED_IMAGE_SIMPLE"
             :description="
-              goals.length > 0
-                ? '没有符合筛选条件的目标'
-                : '暂无目标库配置'
+              goals.length > 0 ? '没有符合筛选条件的目标' : '暂无目标库配置'
             "
           />
         </div>
@@ -695,8 +705,8 @@ onMounted(loadData);
 
 .cfg-table td {
   padding: var(--base-space-2) var(--base-space-3);
-  color: var(--base-ink);
   vertical-align: top;
+  color: var(--base-ink);
   border-bottom: 1px solid var(--base-line);
 }
 
