@@ -88,6 +88,7 @@ function hasPerm(code: string) {
   return codes.includes('*:*:*') || codes.includes(code);
 }
 const canStart = computed(() => hasPerm('focus:assessment:start'));
+const canCompare = computed(() => hasPerm('focus:assessment:compare'));
 
 const assessTypeDict = ref<DictDataItem[]>([]);
 const assessStatusDict = ref<DictDataItem[]>([]);
@@ -196,7 +197,7 @@ const gridOptions: VxeTableGridOptions = {
       fixed: 'right',
       slots: { default: 'action' },
       title: '操作',
-      width: 110,
+      width: 150,
     },
   ],
   height: 'auto',
@@ -261,6 +262,13 @@ function goDetail(row: FocusAssessment) {
   router.push({
     path: '/focus/assessment/detail',
     query: { id: String(row.id) },
+  });
+}
+
+function goCompare(row: FocusAssessment) {
+  router.push({
+    path: '/focus/assessment/compare',
+    query: { baseId: String(row.id), childId: String(row.childId ?? '') },
   });
 }
 
@@ -388,6 +396,14 @@ onMounted(async () => {
     </template>
     <template #action="{ row }">
       <Button size="small" type="link" @click="goDetail(row)">详情</Button>
+      <Button
+        v-if="canCompare && row.status === '3'"
+        size="small"
+        type="link"
+        @click="goCompare(row)"
+      >
+        复评对比
+      </Button>
     </template>
   </BaseSearchTablePage>
 

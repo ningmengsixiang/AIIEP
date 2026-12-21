@@ -116,6 +116,151 @@ export interface FocusAssessmentItemForm {
   taskId: number | string;
 }
 
+/** 评估报告维度得分（雷达 / 得分表，F3.7） */
+export interface FocusAssessmentReportDimension {
+  description?: string;
+  dimensionCode: string;
+  dimensionName: string;
+  failedCount?: number;
+  independentCount?: number;
+  itemCount?: number;
+  maxScore?: null | number | string;
+  notEvaluatedCount?: number;
+  promptedCount?: number;
+  ratio?: null | number | string;
+  score?: null | number | string;
+  sortOrder?: number;
+  evaluated?: boolean;
+}
+
+/** 评估报告专业观察记录 */
+export interface FocusAssessmentObservation {
+  dataSource?: string;
+  dataSourceLabel?: string;
+  dimensionCode?: string;
+  dimensionName?: string;
+  itemKey?: string;
+  itemName?: string;
+  recordTime?: string;
+  recorderName?: string;
+  remark?: string;
+  resultLevel?: string;
+}
+
+/** 评估报告数据 GET /focus/assessment/{id}/report */
+export interface FocusAssessmentReport {
+  assessDate?: string;
+  assessType?: string;
+  assessmentId: number | string;
+  assessmentNo?: string;
+  assessorName?: string;
+  childBirthDate?: string;
+  childGender?: string;
+  childId?: number | string;
+  childNameMask?: string;
+  childNo?: string;
+  concerns?: string;
+  dataSource?: string;
+  dataSourceLabel?: string;
+  dataSourceLegend?: string[];
+  dimensions: FocusAssessmentReportDimension[];
+  disclaimer?: string;
+  distributionLabel?: string;
+  frameworkVersion?: string;
+  generatedAt?: string;
+  gradeLabel?: string;
+  observationNote?: string;
+  observations?: FocusAssessmentObservation[];
+  reviewComment?: string;
+  reviewerName?: string;
+  reviewTime?: string;
+  status?: string;
+  strengths?: string;
+  submitTime?: string;
+  thresholdCalibrated?: string;
+  thresholdVersionCode?: string;
+  thresholdVersionId?: number | string;
+  thresholdVersionName?: string;
+  totalScore?: null | number | string;
+}
+
+/** 复评对比单侧评估摘要 */
+export interface FocusAssessmentCompareSide {
+  assessDate?: string;
+  assessType?: string;
+  assessmentNo?: string;
+  assessorId?: number | string;
+  assessorName?: string;
+  dataSource?: string;
+  dataSourceLabel?: string;
+  distributionLabel?: string;
+  frameworkVersion?: string;
+  gradeLabel?: string;
+  id: number | string;
+  reviewerId?: number | string;
+  reviewerName?: string;
+  reviewTime?: string;
+  thresholdCalibrated?: string;
+  thresholdVersionCode?: string;
+  thresholdVersionId?: number | string;
+  thresholdVersionName?: string;
+  totalScore?: null | number | string;
+}
+
+/** 复评对比维度差值行 */
+export interface FocusAssessmentCompareDimension {
+  baseEvaluated?: boolean;
+  baseScore?: null | number | string;
+  baseText?: string;
+  delta?: null | number | string;
+  deltaText?: string;
+  dimensionCode: string;
+  dimensionName: string;
+  maxScore?: null | number | string;
+  sortOrder?: number;
+  targetEvaluated?: boolean;
+  targetScore?: null | number | string;
+  targetText?: string;
+  trend?: string;
+}
+
+/** 复评对比汇总 */
+export interface FocusAssessmentCompareSummary {
+  baseTotalScore?: null | number | string;
+  declinedCount?: number;
+  dimensionCount?: number;
+  flatCount?: number;
+  improvedCount?: number;
+  notEvaluatedCount?: number;
+  targetTotalScore?: null | number | string;
+  totalDelta?: null | number | string;
+  totalTrend?: string;
+}
+
+/** 复评对比 GET /focus/assessment/compare */
+export interface FocusAssessmentCompare {
+  base: FocusAssessmentCompareSide;
+  childId?: number | string;
+  childNameMask?: string;
+  childNo?: string;
+  dimensions: FocusAssessmentCompareDimension[];
+  disclaimer?: string;
+  frameworkVersion?: string;
+  generatedAt?: string;
+  summary?: FocusAssessmentCompareSummary;
+  target: FocusAssessmentCompareSide;
+}
+
+/** 评估报告导出结果 GET /focus/assessment/{id}/report/export */
+export interface FocusAssessmentExport {
+  expireSeconds?: number;
+  exportedAt?: string;
+  fileName?: string;
+  ossId?: number | string;
+  url?: string;
+  watermark?: string;
+}
+
 /** 评估分页列表 GET /focus/assessment/list */
 export async function getFocusAssessmentListApi(
   page: PageQuery,
@@ -128,6 +273,7 @@ export async function getFocusAssessmentListApi(
         pageNum: page.currentPage,
         pageSize: page.pageSize,
         assessmentNo: formValues?.assessmentNo || undefined,
+        childId: formValues?.childId || undefined,
         childName: formValues?.childName || undefined,
         assessType: formValues?.assessType || undefined,
         status: formValues?.status || undefined,
@@ -193,4 +339,41 @@ export async function invalidateFocusAssessmentApi(
   data: { reason: string },
 ) {
   return requestClient.post(`/focus/assessment/${id}/invalidate`, data);
+}
+
+/** 评估报告数据 GET /focus/assessment/{id}/report */
+export async function getFocusAssessmentReportApi(id: number | string) {
+  const res = await requestClient.get<{ data?: FocusAssessmentReport }>(
+    `/focus/assessment/${id}/report`,
+  );
+  if (!res.data) {
+    throw new Error('评估报告不存在');
+  }
+  return res.data;
+}
+
+/** 复评对比 GET /focus/assessment/compare */
+export async function compareFocusAssessmentApi(params: {
+  baseId: number | string;
+  targetId: number | string;
+}) {
+  const res = await requestClient.get<{ data?: FocusAssessmentCompare }>(
+    '/focus/assessment/compare',
+    { params },
+  );
+  if (!res.data) {
+    throw new Error('复评对比数据为空');
+  }
+  return res.data;
+}
+
+/** 导出评估报告 GET /focus/assessment/{id}/report/export */
+export async function exportFocusAssessmentReportApi(id: number | string) {
+  const res = await requestClient.get<{ data?: FocusAssessmentExport }>(
+    `/focus/assessment/${id}/report/export`,
+  );
+  if (!res.data) {
+    throw new Error('评估报告导出失败');
+  }
+  return res.data;
 }

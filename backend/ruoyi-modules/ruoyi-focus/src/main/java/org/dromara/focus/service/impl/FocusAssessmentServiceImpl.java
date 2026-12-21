@@ -11,7 +11,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.common.core.domain.model.LoginUser;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.oss.factory.OssFactory;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.page.TableDataInfo;
 import org.dromara.common.satoken.utils.LoginHelper;
@@ -32,9 +34,17 @@ import org.dromara.focus.domain.bo.FocusAssessmentStartBo;
 import org.dromara.focus.domain.service.AssessmentScoringService;
 import org.dromara.focus.domain.service.ChildScopeService;
 import org.dromara.focus.domain.service.ConsentGuard;
+import org.dromara.focus.domain.vo.FocusAssessmentCompareDimensionVo;
+import org.dromara.focus.domain.vo.FocusAssessmentCompareSideVo;
+import org.dromara.focus.domain.vo.FocusAssessmentCompareSummaryVo;
+import org.dromara.focus.domain.vo.FocusAssessmentCompareVo;
 import org.dromara.focus.domain.vo.FocusAssessmentDetailVo;
 import org.dromara.focus.domain.vo.FocusAssessmentDimensionVo;
+import org.dromara.focus.domain.vo.FocusAssessmentExportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentItemVo;
+import org.dromara.focus.domain.vo.FocusAssessmentObservationVo;
+import org.dromara.focus.domain.vo.FocusAssessmentReportDimensionVo;
+import org.dromara.focus.domain.vo.FocusAssessmentReportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentVo;
 import org.dromara.focus.domain.vo.FocusAssessTaskVo;
 import org.dromara.focus.domain.vo.FocusDimensionVo;
@@ -48,15 +58,25 @@ import org.dromara.focus.service.AuditRecorder;
 import org.dromara.focus.service.BizNoGenerator;
 import org.dromara.focus.service.IFocusAssessmentService;
 import org.dromara.focus.service.IFocusConfigService;
+import org.dromara.focus.service.support.AssessmentReportPdfBuilder;
+import org.dromara.system.domain.vo.SysOssVo;
 import org.dromara.system.service.ISysConfigService;
+import org.dromara.system.service.ISysOssService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.File;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.file.Files;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -84,6 +104,10 @@ public class FocusAssessmentServiceImpl implements IFocusAssessmentService {
 
     private static final int AUDIT_JSON_MAX = 2000;
     private static final String OBJ_TYPE = "assessment";
+    private static final int EXPORT_URL_EXPIRE_SECONDS = 900;
+    private static final BigDecimal STRENGTH_RATIO = new BigDecimal("80");
+    private static final BigDecimal CONCERN_RATIO = new BigDecimal("60");
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final FocusAssessmentMapper baseMapper;
     private final FocusAssessmentItemMapper itemMapper;
@@ -98,6 +122,8 @@ public class FocusAssessmentServiceImpl implements IFocusAssessmentService {
     private final BizNoGenerator bizNoGenerator;
     private final AssessmentScoringService scoringService;
     private final ISysConfigService sysConfigService;
+    private final ISysOssService sysOssService;
+    private final AssessmentReportPdfBuilder reportPdfBuilder;
     private final JdbcTemplate jdbcTemplate;
 
     /** 演示数据开关（SDD：生产 false；AC-11 data_source=3 被拒 40030） */
@@ -528,6 +554,554 @@ public class FocusAssessmentServiceImpl implements IFocusAssessmentService {
         auditRecorder.record(tenantId, OBJ_TYPE, "invalidate", OBJ_TYPE, String.valueOf(a.getId()),
             StrUtil.subPre(a.getAssessmentNo(), 100), truncateJson(JSONUtil.toJsonStr(before)),
             truncateJson(JSONUtil.toJsonStr(after)), "1", null);
+    }
+
+    // ==================== 报告 / 复评对比 / 导出（T12，F3.7 / F3.8） ====================
+
+    @Override
+    public FocusAssessmentReportVo queryReport(Long id) {
+        FocusAssessment a = requireAssessment(id);
+        assertAccess(a);
+        assertDone(a, "仅「已完成」评估可查看评估报告");
+        return buildReport(a, tenantId());
+    }
+
+    @Override
+    public FocusAssessmentCompareVo compare(Long baseId, Long targetId) {
+        if (baseId == null || targetId == null) {
+            throw new ServiceException("请选择要对比的两次评估", 400);
+        }
+        if (Objects.equals(baseId, targetId)) {
+            throw new ServiceException("请选择两次不同的评估进行对比", 400);
+        }
+        FocusAssessment base = requireAssessment(baseId);
+        assertAccess(base);
+        FocusAssessment target = requireAssessment(targetId);
+        assertAccess(target);
+        if (!Objects.equals(base.getChildId(), target.getChildId())) {
+            throw new ServiceException("仅支持对比同一儿童的两次评估", 400);
+        }
+        if (!FocusConstants.ASSESS_STATUS_DONE.equals(base.getStatus())
+            || !FocusConstants.ASSESS_STATUS_DONE.equals(target.getStatus())) {
+            throw new ServiceException("仅「已完成」评估可参与复评对比", 40904);
+        }
+        String baseVersion = StrUtil.blankToDefault(base.getFrameworkVersion(), "v1");
+        String targetVersion = StrUtil.blankToDefault(target.getFrameworkVersion(), "v1");
+        if (!baseVersion.equals(targetVersion)) {
+            throw new ServiceException("仅支持同评估框架版本的两次评估对比", 400);
+        }
+        return buildCompare(base, target, baseVersion, tenantId());
+    }
+
+    @Override
+    public FocusAssessmentExportVo exportReport(Long id) {
+        FocusAssessment a = requireAssessment(id);
+        assertAccess(a);
+        assertDone(a, "仅「已完成」评估可导出评估报告");
+        String tenantId = tenantId();
+        FocusAssessmentReportVo report = buildReport(a, tenantId);
+        String exportedAt = LocalDateTime.now().format(DATE_TIME);
+        String operator = operatorName();
+        String watermark = buildReportWatermark(tenantId, operator, exportedAt);
+        File dir = null;
+        File pdfFile = null;
+        try {
+            byte[] pdf = reportPdfBuilder.buildPdf(report, watermark);
+            dir = Files.createTempDirectory("focus-assessment-report-").toFile();
+            pdfFile = new File(dir, "assessment-report-" + StrUtil.blankToDefault(a.getAssessmentNo(), String.valueOf(id)) + ".pdf");
+            Files.write(pdfFile.toPath(), pdf);
+            SysOssVo oss = sysOssService.upload(pdfFile);
+            String url = OssFactory.instance().createPresignedGetUrl(oss.getFileName(),
+                Duration.ofSeconds(EXPORT_URL_EXPIRE_SECONDS));
+            FocusAssessmentExportVo vo = new FocusAssessmentExportVo();
+            vo.setOssId(oss.getOssId());
+            vo.setFileName(oss.getOriginalName());
+            vo.setUrl(url);
+            vo.setExpireSeconds(EXPORT_URL_EXPIRE_SECONDS);
+            vo.setWatermark(watermark);
+            vo.setExportedAt(new Date());
+
+            Map<String, Object> after = new LinkedHashMap<>();
+            after.put("assessmentId", a.getId());
+            after.put("assessmentNo", a.getAssessmentNo());
+            after.put("ossId", oss.getOssId());
+            after.put("fileName", oss.getOriginalName());
+            after.put("watermark", watermark);
+            after.put("expireSeconds", EXPORT_URL_EXPIRE_SECONDS);
+            ChildInfo child = childMap(tenantId, List.of(a.getChildId())).get(a.getChildId());
+            auditRecorder.record(tenantId, OBJ_TYPE, "export", OBJ_TYPE, String.valueOf(a.getId()),
+                objectName(a.getAssessmentNo(), child == null ? null : child.name()), null,
+                truncateJson(JSONUtil.toJsonStr(after)), "1", null);
+            return vo;
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("评估报告导出失败 assessmentId={}", id, e);
+            throw new ServiceException("评估报告导出失败：" + e.getMessage());
+        } finally {
+            if (pdfFile != null && pdfFile.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                pdfFile.delete();
+            }
+            if (dir != null && dir.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                dir.delete();
+            }
+        }
+    }
+
+    private void assertDone(FocusAssessment a, String message) {
+        if (!FocusConstants.ASSESS_STATUS_DONE.equals(a.getStatus())) {
+            throw new ServiceException(message, 40904);
+        }
+    }
+
+    private FocusAssessmentReportVo buildReport(FocusAssessment a, String tenantId) {
+        List<FocusDimension> dimensions = loadDimensions(tenantId);
+        List<FocusAssessTask> tasks = loadTasks(tenantId);
+        List<FocusAssessmentItem> items = loadItems(a.getId());
+        Map<String, BigDecimal> scores = parseDimScores(a.getDimScoresJson());
+        Map<String, List<FocusAssessTask>> tasksByDim = tasks.stream()
+            .filter(t -> StrUtil.isNotBlank(t.getDimensionCode()))
+            .collect(Collectors.groupingBy(FocusAssessTask::getDimensionCode));
+        Map<Long, String> recorderNames = userNames(tenantId, items.stream()
+            .map(FocusAssessmentItem::getRecorderId).filter(Objects::nonNull).collect(Collectors.toSet()));
+
+        FocusAssessmentReportVo vo = new FocusAssessmentReportVo();
+        vo.setAssessmentId(a.getId());
+        vo.setAssessmentNo(a.getAssessmentNo());
+        vo.setAssessType(a.getAssessType());
+        vo.setAssessDate(a.getAssessDate());
+        vo.setFrameworkVersion(StrUtil.blankToDefault(a.getFrameworkVersion(), "v1"));
+        vo.setStatus(a.getStatus());
+        vo.setSubmitTime(a.getSubmitTime());
+        vo.setReviewTime(a.getReviewTime());
+        vo.setReviewComment(a.getReviewComment());
+
+        ChildInfo child = childMap(tenantId, List.of(a.getChildId())).get(a.getChildId());
+        if (child != null) {
+            vo.setChildId(child.id());
+            vo.setChildNo(child.childNo());
+            vo.setChildNameMask(maskName(child.name()));
+            vo.setChildGender(child.gender());
+            vo.setChildBirthDate(child.birthDate());
+        } else {
+            vo.setChildId(a.getChildId());
+        }
+        Set<Long> userIds = new LinkedHashSet<>();
+        if (a.getAssessorId() != null) {
+            userIds.add(a.getAssessorId());
+        }
+        if (a.getReviewerId() != null) {
+            userIds.add(a.getReviewerId());
+        }
+        Map<Long, String> users = userNames(tenantId, userIds);
+        vo.setAssessorName(users.get(a.getAssessorId()));
+        vo.setReviewerName(users.get(a.getReviewerId()));
+
+        FocusThresholdVersion threshold = a.getThresholdVersionId() == null ? null
+            : thresholdVersionMapper.selectById(a.getThresholdVersionId());
+        vo.setThresholdVersionId(a.getThresholdVersionId());
+        if (threshold != null) {
+            vo.setThresholdVersionCode(threshold.getVersionCode());
+            vo.setThresholdVersionName(threshold.getVersionName());
+            vo.setThresholdCalibrated("1".equals(threshold.getCalibrated()) ? "1" : "0");
+        } else {
+            vo.setThresholdCalibrated("0");
+        }
+        AssessmentScoringService.ScoreResult scoreResult = scoringService.score(a, items);
+        vo.setTotalScore(a.getTotalScore() == null ? scoreResult.totalScore() : a.getTotalScore());
+        vo.setDistributionLabel(scoreResult.distributionLabel());
+        vo.setGradeLabel(scoreResult.calibrated() ? scoreResult.distributionLabel() : null);
+
+        Map<String, String> dimNames = new LinkedHashMap<>();
+        for (FocusDimension d : dimensions) {
+            dimNames.put(d.getDimensionCode(), d.getDimensionName());
+        }
+        List<FocusAssessmentReportDimensionVo> dimVos = new ArrayList<>();
+        for (FocusDimension dim : dimensions) {
+            dimVos.add(buildReportDimension(dim.getDimensionCode(), dim.getDimensionName(), dim.getDescription(),
+                dim.getSortOrder(), scores, tasksByDim.get(dim.getDimensionCode()), items));
+        }
+        int extraOrder = dimensions.size();
+        Set<String> seen = new LinkedHashSet<>(dimNames.keySet());
+        Set<String> extraCodes = new LinkedHashSet<>();
+        extraCodes.addAll(scores.keySet());
+        for (FocusAssessmentItem item : items) {
+            if (StrUtil.isNotBlank(item.getDimensionCode())) {
+                extraCodes.add(item.getDimensionCode());
+            }
+        }
+        for (String code : extraCodes) {
+            if (seen.add(code)) {
+                extraOrder++;
+                dimVos.add(buildReportDimension(code, code, null, extraOrder, scores, tasksByDim.get(code), items));
+            }
+        }
+        vo.setDimensions(dimVos);
+
+        vo.setStrengths(StrUtil.isNotBlank(a.getStrengths()) ? a.getStrengths().trim() : deriveStrengths(dimVos));
+        vo.setConcerns(StrUtil.isNotBlank(a.getConcerns()) ? a.getConcerns().trim() : deriveConcerns(dimVos));
+        vo.setObservationNote(StrUtil.isBlank(a.getObservationNote()) ? null : a.getObservationNote().trim());
+
+        List<FocusAssessmentObservationVo> observations = new ArrayList<>();
+        for (FocusAssessmentItem item : items) {
+            if (StrUtil.isBlank(item.getRemark())) {
+                continue;
+            }
+            FocusAssessmentObservationVo obs = new FocusAssessmentObservationVo();
+            obs.setDimensionCode(item.getDimensionCode());
+            obs.setDimensionName(dimNames.getOrDefault(item.getDimensionCode(), item.getDimensionCode()));
+            obs.setItemKey(item.getItemKey());
+            obs.setItemName(item.getItemName());
+            obs.setResultLevel(item.getResultLevel());
+            obs.setDataSource(item.getDataSource());
+            obs.setDataSourceLabel(dataSourceLabel(item.getDataSource()));
+            obs.setRemark(item.getRemark().trim());
+            obs.setRecorderName(recorderNames.get(item.getRecorderId()));
+            obs.setRecordTime(item.getRecordTime());
+            observations.add(obs);
+        }
+        vo.setObservations(observations);
+
+        vo.setDataSource(a.getDataSource());
+        vo.setDataSourceLabel(dataSourceLabel(a.getDataSource()));
+        Set<String> legend = new LinkedHashSet<>();
+        if (StrUtil.isNotBlank(a.getDataSource())) {
+            legend.add(dataSourceLabel(a.getDataSource()));
+        }
+        for (FocusAssessmentItem item : items) {
+            if (StrUtil.isNotBlank(item.getDataSource())) {
+                legend.add(dataSourceLabel(item.getDataSource()));
+            }
+        }
+        vo.setDataSourceLegend(new ArrayList<>(legend));
+        vo.setDisclaimer(FocusConstants.ASSESS_DISCLAIMER);
+        vo.setGeneratedAt(new Date());
+        return vo;
+    }
+
+    private FocusAssessmentReportDimensionVo buildReportDimension(String code, String name, String description,
+                                                                   Integer sortOrder, Map<String, BigDecimal> scores,
+                                                                   List<FocusAssessTask> dimTasks,
+                                                                   List<FocusAssessmentItem> items) {
+        FocusAssessmentReportDimensionVo d = new FocusAssessmentReportDimensionVo();
+        d.setDimensionCode(code);
+        d.setDimensionName(name);
+        d.setDescription(description);
+        d.setSortOrder(sortOrder);
+        BigDecimal maxScore = BigDecimal.ZERO;
+        if (dimTasks != null) {
+            for (FocusAssessTask task : dimTasks) {
+                if (task.getWeight() != null) {
+                    maxScore = maxScore.add(task.getWeight());
+                }
+            }
+        }
+        maxScore = maxScore.setScale(2, RoundingMode.HALF_UP);
+        d.setMaxScore(maxScore);
+        BigDecimal score = scores.get(code);
+        d.setScore(score);
+        boolean evaluated = score != null;
+        d.setEvaluated(evaluated);
+        if (evaluated && maxScore.signum() > 0) {
+            d.setRatio(score.multiply(new BigDecimal("100")).divide(maxScore, 2, RoundingMode.HALF_UP));
+        }
+        int itemCount = 0;
+        int independent = 0;
+        int prompted = 0;
+        int failed = 0;
+        int notEvaluated = 0;
+        for (FocusAssessmentItem item : items) {
+            if (!Objects.equals(code, item.getDimensionCode())) {
+                continue;
+            }
+            itemCount++;
+            if ("1".equals(item.getResultLevel())) {
+                independent++;
+            } else if ("2".equals(item.getResultLevel())) {
+                prompted++;
+            } else if ("3".equals(item.getResultLevel())) {
+                failed++;
+            } else if ("4".equals(item.getResultLevel())) {
+                notEvaluated++;
+            }
+        }
+        d.setItemCount(itemCount);
+        d.setIndependentCount(independent);
+        d.setPromptedCount(prompted);
+        d.setFailedCount(failed);
+        d.setNotEvaluatedCount(notEvaluated);
+        return d;
+    }
+
+    private String deriveStrengths(List<FocusAssessmentReportDimensionVo> dims) {
+        List<FocusAssessmentReportDimensionVo> stable = dims.stream()
+            .filter(d -> Boolean.TRUE.equals(d.getEvaluated()) && d.getRatio() != null
+                && d.getRatio().compareTo(STRENGTH_RATIO) >= 0)
+            .sorted(Comparator.comparing(FocusAssessmentReportDimensionVo::getRatio).reversed())
+            .limit(3).collect(Collectors.toList());
+        if (stable.isEmpty()) {
+            return "暂未识别相对稳定维度，建议结合专业观察综合判断";
+        }
+        return "相对稳定维度：" + stable.stream().map(this::dimScoreText).collect(Collectors.joining("、"));
+    }
+
+    private String deriveConcerns(List<FocusAssessmentReportDimensionVo> dims) {
+        List<FocusAssessmentReportDimensionVo> support = dims.stream()
+            .filter(d -> Boolean.TRUE.equals(d.getEvaluated()) && d.getRatio() != null
+                && d.getRatio().compareTo(CONCERN_RATIO) < 0)
+            .sorted(Comparator.comparing(FocusAssessmentReportDimensionVo::getRatio))
+            .limit(3).collect(Collectors.toList());
+        if (support.isEmpty()) {
+            return "暂未识别需重点关注维度，建议持续观察";
+        }
+        return "建议关注维度：" + support.stream().map(this::dimScoreText).collect(Collectors.joining("、"));
+    }
+
+    private String dimScoreText(FocusAssessmentReportDimensionVo d) {
+        return d.getDimensionName() + "（" + d.getScore().setScale(2, RoundingMode.HALF_UP).toPlainString()
+            + "/" + d.getMaxScore().toPlainString() + "）";
+    }
+
+    private FocusAssessmentCompareVo buildCompare(FocusAssessment base, FocusAssessment target,
+                                                   String frameworkVersion, String tenantId) {
+        List<FocusDimension> dimensions = loadDimensions(tenantId);
+        List<FocusAssessTask> tasks = loadTasks(tenantId);
+        List<FocusAssessmentItem> baseItems = loadItems(base.getId());
+        List<FocusAssessmentItem> targetItems = loadItems(target.getId());
+        Map<String, BigDecimal> baseScores = parseDimScores(base.getDimScoresJson());
+        Map<String, BigDecimal> targetScores = parseDimScores(target.getDimScoresJson());
+
+        Map<String, BigDecimal> maxScoreMap = new HashMap<>();
+        for (FocusAssessTask task : tasks) {
+            if (StrUtil.isBlank(task.getDimensionCode())) {
+                continue;
+            }
+            BigDecimal w = task.getWeight() == null ? BigDecimal.ZERO : task.getWeight();
+            maxScoreMap.merge(task.getDimensionCode(), w, BigDecimal::add);
+        }
+        FocusAssessmentCompareVo vo = new FocusAssessmentCompareVo();
+        ChildInfo child = childMap(tenantId, List.of(base.getChildId())).get(base.getChildId());
+        if (child != null) {
+            vo.setChildId(child.id());
+            vo.setChildNo(child.childNo());
+            vo.setChildNameMask(maskName(child.name()));
+        } else {
+            vo.setChildId(base.getChildId());
+        }
+        vo.setFrameworkVersion(frameworkVersion);
+        vo.setBase(buildCompareSide(base, baseItems, tenantId));
+        vo.setTarget(buildCompareSide(target, targetItems, tenantId));
+
+        List<FocusAssessmentCompareDimensionVo> rows = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (FocusDimension dim : dimensions) {
+            seen.add(dim.getDimensionCode());
+            rows.add(buildCompareDimension(dim.getDimensionCode(), dim.getDimensionName(), dim.getSortOrder(),
+                baseScores, targetScores, maxScoreMap));
+        }
+        int extraOrder = dimensions.size();
+        Set<String> extraCodes = new LinkedHashSet<>();
+        extraCodes.addAll(baseScores.keySet());
+        extraCodes.addAll(targetScores.keySet());
+        for (String code : extraCodes) {
+            if (seen.add(code)) {
+                extraOrder++;
+                rows.add(buildCompareDimension(code, code, extraOrder, baseScores, targetScores, maxScoreMap));
+            }
+        }
+        vo.setDimensions(rows);
+
+        FocusAssessmentCompareSummaryVo summary = new FocusAssessmentCompareSummaryVo();
+        int improved = 0;
+        int flat = 0;
+        int declined = 0;
+        int notEvaluated = 0;
+        for (FocusAssessmentCompareDimensionVo row : rows) {
+            if ("提高".equals(row.getTrend())) {
+                improved++;
+            } else if ("持平".equals(row.getTrend())) {
+                flat++;
+            } else if ("下降".equals(row.getTrend())) {
+                declined++;
+            } else {
+                notEvaluated++;
+            }
+        }
+        summary.setDimensionCount(rows.size());
+        summary.setImprovedCount(improved);
+        summary.setFlatCount(flat);
+        summary.setDeclinedCount(declined);
+        summary.setNotEvaluatedCount(notEvaluated);
+        summary.setBaseTotalScore(base.getTotalScore());
+        summary.setTargetTotalScore(target.getTotalScore());
+        if (base.getTotalScore() != null && target.getTotalScore() != null) {
+            BigDecimal totalDelta = target.getTotalScore().subtract(base.getTotalScore())
+                .setScale(2, RoundingMode.HALF_UP);
+            summary.setTotalDelta(totalDelta);
+            summary.setTotalTrend(trendOf(totalDelta));
+        } else {
+            summary.setTotalDelta(null);
+            summary.setTotalTrend("未评估");
+        }
+        vo.setSummary(summary);
+        vo.setDisclaimer(FocusConstants.ASSESS_DISCLAIMER);
+        vo.setGeneratedAt(new Date());
+        return vo;
+    }
+
+    private FocusAssessmentCompareDimensionVo buildCompareDimension(String code, String name, Integer sortOrder,
+                                                                    Map<String, BigDecimal> baseScores,
+                                                                    Map<String, BigDecimal> targetScores,
+                                                                    Map<String, BigDecimal> maxScoreMap) {
+        FocusAssessmentCompareDimensionVo row = new FocusAssessmentCompareDimensionVo();
+        row.setDimensionCode(code);
+        row.setDimensionName(name);
+        row.setSortOrder(sortOrder);
+        BigDecimal baseScore = baseScores.get(code);
+        BigDecimal targetScore = targetScores.get(code);
+        boolean baseEvaluated = baseScore != null;
+        boolean targetEvaluated = targetScore != null;
+        row.setBaseEvaluated(baseEvaluated);
+        row.setTargetEvaluated(targetEvaluated);
+        row.setBaseScore(baseEvaluated ? baseScore.setScale(2, RoundingMode.HALF_UP) : null);
+        row.setTargetScore(targetEvaluated ? targetScore.setScale(2, RoundingMode.HALF_UP) : null);
+        BigDecimal maxScore = maxScoreMap.get(code);
+        row.setMaxScore(maxScore == null ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
+            : maxScore.setScale(2, RoundingMode.HALF_UP));
+        row.setBaseText(baseEvaluated ? baseScore.setScale(2, RoundingMode.HALF_UP).toPlainString() : "未评估");
+        row.setTargetText(targetEvaluated ? targetScore.setScale(2, RoundingMode.HALF_UP).toPlainString() : "未评估");
+        if (baseEvaluated && targetEvaluated) {
+            BigDecimal delta = targetScore.subtract(baseScore).setScale(2, RoundingMode.HALF_UP);
+            row.setDelta(delta);
+            row.setTrend(trendOf(delta));
+            row.setDeltaText(delta.signum() > 0 ? "+" + delta.toPlainString() : delta.toPlainString());
+        } else {
+            row.setDelta(null);
+            row.setTrend("未评估");
+            row.setDeltaText("未评估");
+        }
+        return row;
+    }
+
+    private FocusAssessmentCompareSideVo buildCompareSide(FocusAssessment a, List<FocusAssessmentItem> items,
+                                                           String tenantId) {
+        FocusAssessmentCompareSideVo side = new FocusAssessmentCompareSideVo();
+        side.setId(a.getId());
+        side.setAssessmentNo(a.getAssessmentNo());
+        side.setAssessType(a.getAssessType());
+        side.setAssessDate(a.getAssessDate());
+        side.setFrameworkVersion(StrUtil.blankToDefault(a.getFrameworkVersion(), "v1"));
+        side.setTotalScore(a.getTotalScore());
+        side.setAssessorId(a.getAssessorId());
+        side.setReviewerId(a.getReviewerId());
+        side.setReviewTime(a.getReviewTime());
+        side.setThresholdVersionId(a.getThresholdVersionId());
+        Set<Long> userIds = new LinkedHashSet<>();
+        if (a.getAssessorId() != null) {
+            userIds.add(a.getAssessorId());
+        }
+        if (a.getReviewerId() != null) {
+            userIds.add(a.getReviewerId());
+        }
+        Map<Long, String> users = userNames(tenantId, userIds);
+        side.setAssessorName(users.get(a.getAssessorId()));
+        side.setReviewerName(users.get(a.getReviewerId()));
+        FocusThresholdVersion threshold = a.getThresholdVersionId() == null ? null
+            : thresholdVersionMapper.selectById(a.getThresholdVersionId());
+        if (threshold != null) {
+            side.setThresholdVersionCode(threshold.getVersionCode());
+            side.setThresholdVersionName(threshold.getVersionName());
+            side.setThresholdCalibrated("1".equals(threshold.getCalibrated()) ? "1" : "0");
+        } else {
+            side.setThresholdCalibrated("0");
+        }
+        AssessmentScoringService.ScoreResult scoreResult = scoringService.score(a, items);
+        side.setDistributionLabel(scoreResult.distributionLabel());
+        side.setGradeLabel(scoreResult.calibrated() ? scoreResult.distributionLabel() : null);
+        side.setDataSource(a.getDataSource());
+        side.setDataSourceLabel(dataSourceLabel(a.getDataSource()));
+        return side;
+    }
+
+    private String trendOf(BigDecimal delta) {
+        if (delta == null) {
+            return "未评估";
+        }
+        int sign = delta.signum();
+        return sign > 0 ? "提高" : sign < 0 ? "下降" : "持平";
+    }
+
+    private String buildReportWatermark(String tenantId, String operator, String exportedAt) {
+        String orgName = jdbcTemplate.query(
+            "select org_name from focus_org_profile where tenant_id = ? limit 1",
+            rs -> rs.next() ? rs.getString(1) : null, tenantId);
+        String safeOrg = StrUtil.blankToDefault(orgName, "AI-IEP");
+        String template = null;
+        try {
+            template = sysConfigService.selectConfigByKey(FocusConstants.CONFIG_REPORT_WATERMARK);
+        } catch (Exception e) {
+            log.warn("读取参数 {} 失败，使用默认水印模板", FocusConstants.CONFIG_REPORT_WATERMARK, e);
+        }
+        String wm = StrUtil.blankToDefault(template, FocusConstants.DEFAULT_REPORT_WATERMARK)
+            .replace("{orgName}", safeOrg)
+            .replace("{operator}", StrUtil.blankToDefault(operator, "—"))
+            .replace("{date}", exportedAt);
+        if (!wm.contains("AI-IEP")) {
+            wm = wm + " | AI-IEP";
+        }
+        return wm;
+    }
+
+    private String operatorName() {
+        try {
+            LoginUser user = LoginHelper.getLoginUser();
+            if (user != null) {
+                return StrUtil.blankToDefault(user.getNickname(), user.getUsername());
+            }
+        } catch (Exception ignored) {
+            // 登录态缺失时使用占位
+        }
+        return "—";
+    }
+
+    private List<FocusDimension> loadDimensions(String tenantId) {
+        return dimensionMapper.selectList(Wrappers.<FocusDimension>lambdaQuery()
+            .eq(FocusDimension::getTenantId, tenantId)
+            .orderByAsc(FocusDimension::getSortOrder)
+            .orderByAsc(FocusDimension::getId));
+    }
+
+    private List<FocusAssessTask> loadTasks(String tenantId) {
+        return taskMapper.selectList(Wrappers.<FocusAssessTask>lambdaQuery()
+            .eq(FocusAssessTask::getTenantId, tenantId)
+            .orderByAsc(FocusAssessTask::getSortOrder)
+            .orderByAsc(FocusAssessTask::getId));
+    }
+
+    private String dataSourceLabel(String dataSource) {
+        if (dataSource == null) {
+            return null;
+        }
+        return switch (dataSource) {
+            case FocusConstants.DATA_SOURCE_REAL -> "设备采集";
+            case FocusConstants.DATA_SOURCE_MANUAL -> "专业观察";
+            case FocusConstants.DATA_SOURCE_DEMO -> "模拟数据";
+            default -> dataSource;
+        };
+    }
+
+    /** 姓名脱敏：保留首字，其余 *（与儿童档案一致） */
+    static String maskName(String v) {
+        if (StrUtil.isBlank(v)) {
+            return null;
+        }
+        int len = v.length();
+        if (len == 1) {
+            return "*";
+        }
+        return v.substring(0, 1) + "*".repeat(len - 1);
     }
 
     // ==================== 私有辅助 ====================

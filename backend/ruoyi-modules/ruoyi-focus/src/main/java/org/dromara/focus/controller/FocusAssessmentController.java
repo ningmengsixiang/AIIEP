@@ -14,8 +14,11 @@ import org.dromara.focus.domain.bo.FocusAssessmentInvalidateBo;
 import org.dromara.focus.domain.bo.FocusAssessmentItemBo;
 import org.dromara.focus.domain.bo.FocusAssessmentReviewBo;
 import org.dromara.focus.domain.bo.FocusAssessmentStartBo;
+import org.dromara.focus.domain.vo.FocusAssessmentCompareVo;
 import org.dromara.focus.domain.vo.FocusAssessmentDetailVo;
+import org.dromara.focus.domain.vo.FocusAssessmentExportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentItemVo;
+import org.dromara.focus.domain.vo.FocusAssessmentReportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentVo;
 import org.dromara.focus.service.IFocusAssessmentService;
 import org.springframework.validation.annotation.Validated;
@@ -25,6 +28,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -112,5 +116,28 @@ public class FocusAssessmentController extends BaseController {
                               @Validated @RequestBody FocusAssessmentInvalidateBo bo) {
         assessmentService.invalidate(id, bo);
         return R.ok();
+    }
+
+    /** 评估报告数据（仅已完成；儿童脱敏、雷达维度得分、优势关注、专业观察、来源与合规声明） */
+    @SaCheckPermission("focus:assessment:query")
+    @GetMapping("/{id}/report")
+    public R<FocusAssessmentReportVo> report(@PathVariable Long id) {
+        return R.ok(assessmentService.queryReport(id));
+    }
+
+    /** 复评对比（两次已完成且同框架版本的同儿童评估） */
+    @SaCheckPermission("focus:assessment:compare")
+    @GetMapping("/compare")
+    public R<FocusAssessmentCompareVo> compare(@RequestParam(required = false) Long baseId,
+                                               @RequestParam(required = false) Long targetId) {
+        return R.ok(assessmentService.compare(baseId, targetId));
+    }
+
+    /** 导出评估报告 PDF（水印 + 15 分钟 OSS 预签名链接 + export 审计） */
+    @SaCheckPermission("focus:assessment:export")
+    @Log(title = "评估报告导出", businessType = BusinessType.EXPORT)
+    @GetMapping("/{id}/report/export")
+    public R<FocusAssessmentExportVo> exportReport(@PathVariable Long id) {
+        return R.ok(assessmentService.exportReport(id));
     }
 }

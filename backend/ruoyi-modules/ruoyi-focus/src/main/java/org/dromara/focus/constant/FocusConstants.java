@@ -52,6 +52,13 @@ public interface FocusConstants {
     /** 评估自审开关参数（默认允许：true 允许评估人复核自己的评估；false 须不同人） */
     String CONFIG_REVIEW_SELF_ALLOW = "focus.review.self.allow";
 
+    /** 评估报告导出水印模板（默认机构名 / 操作人 / 日期，最终补齐 AI-IEP 标识） */
+    String CONFIG_REPORT_WATERMARK = "focus.report.watermark";
+    String DEFAULT_REPORT_WATERMARK = "{orgName} | {operator} | {date} | AI-IEP";
+
+    /** 评估报告固定合规声明（F3.1 / F3.7） */
+    String ASSESS_DISCLAIMER = "本评估为能力表现观察，不作为医学诊断依据";
+
     /** 评估状态（focus_assessment.status：0 待开始 1 进行中 2 待复核 3 已完成 4 已作废） */
     String ASSESS_STATUS_PENDING = "0";
     String ASSESS_STATUS_IN_PROGRESS = "1";

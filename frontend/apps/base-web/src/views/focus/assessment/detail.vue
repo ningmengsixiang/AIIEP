@@ -4,8 +4,11 @@ import type { BaseTone } from '@base/ui-kit';
 import type {
   FocusAssessmentDetail,
   FocusAssessmentDimension,
+  FocusAssessmentExport,
   FocusAssessmentItem,
   FocusAssessmentItemForm,
+  FocusAssessmentReport,
+  FocusAssessmentReportDimension,
 } from '#/api/focus/assessment';
 
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -33,12 +36,16 @@ import {
 
 import {
   deleteFocusAssessmentItemApi,
+  exportFocusAssessmentReportApi,
   getFocusAssessmentDetailApi,
+  getFocusAssessmentReportApi,
   invalidateFocusAssessmentApi,
   reviewFocusAssessmentApi,
   saveFocusAssessmentItemApi,
   submitFocusAssessmentApi,
 } from '#/api/focus/assessment';
+
+import AssessmentRadarChart from './components/AssessmentRadarChart.vue';
 
 defineOptions({ name: 'FocusAssessmentDetail' });
 
@@ -116,10 +123,14 @@ const canEdit = computed(() => hasPerm('focus:assessment:edit'));
 const canSubmit = computed(() => hasPerm('focus:assessment:submit'));
 const canReview = computed(() => hasPerm('focus:assessment:review'));
 const canInvalidate = computed(() => hasPerm('focus:assessment:invalidate'));
+const canCompare = computed(() => hasPerm('focus:assessment:compare'));
+const canExport = computed(() => hasPerm('focus:assessment:export'));
 
 const assessmentId = computed(() => String(route.query.id ?? ''));
 const loading = ref(false);
 const detail = ref<FocusAssessmentDetail>();
+const report = ref<FocusAssessmentReport>();
+const reportLoading = ref(false);
 
 const dimensions = computed<FocusAssessmentDimension[]>(
   () => detail.value?.dimensions ?? [],
@@ -179,6 +190,18 @@ function weightText(value?: null | number | string) {
   return `权重 ${displayValue(value)}`;
 }
 
+async function loadReport() {
+  if (!assessmentId.value) return;
+  reportLoading.value = true;
+  try {
+    report.value = await getFocusAssessmentReportApi(assessmentId.value);
+  } catch {
+    report.value = undefined;
+  } finally {
+    reportLoading.value = false;
+  }
+}
+
 async function loadDetail() {
   if (!assessmentId.value) {
     message.warning('缺少评估 ID');
@@ -187,11 +210,82 @@ async function loadDetail() {
   loading.value = true;
   try {
     detail.value = await getFocusAssessmentDetailApi(assessmentId.value);
+    if (detail.value?.status === '3') {
+      await loadReport();
+    } else {
+      report.value = undefined;
+    }
   } catch {
     detail.value = undefined;
+    report.value = undefined;
   } finally {
     loading.value = false;
   }
+}
+
+/* ===== 评估报告 / 导出 / 复评对比 ===== */
+const reportRadarLabels = computed(
+  () => report.value?.dimensions.map((dim) => dim.dimensionName) ?? [],
+);
+const reportRadarRawTexts = computed(() => [
+  (report.value?.dimensions ?? []).map((dim) =>
+    dim.evaluated === true
+      ? `${displayValue(dim.score)} / ${displayValue(dim.maxScore)}`
+      : '未评估',
+  ),
+]);
+const reportRadarSeries = computed(() => {
+  const values = (report.value?.dimensions ?? []).map((dim) => {
+    if (dim.evaluated !== true) return null;
+    const score = Number(dim.score);
+    const max = Number(dim.maxScore);
+    if (Number.isNaN(score) || Number.isNaN(max) || max <= 0) return null;
+    return (score / max) * 100;
+  });
+  return [{ color: '#2563eb', name: '维度得分率', values }];
+});
+
+function dimensionScoreText(dim: FocusAssessmentReportDimension) {
+  if (dim.evaluated !== true) return '未评估';
+  return `${displayValue(dim.score)} / ${displayValue(dim.maxScore)}`;
+}
+function dimensionRatioText(dim: FocusAssessmentReportDimension) {
+  if (dim.evaluated !== true || dim.ratio === null || dim.ratio === undefined) {
+    return '未评估';
+  }
+  const ratio = Number(dim.ratio);
+  if (Number.isNaN(ratio)) return '-';
+  return `${ratio.toFixed(1)}%`;
+}
+
+const exportOpen = ref(false);
+const exporting = ref(false);
+const exportResult = ref<FocusAssessmentExport>();
+
+async function doExportReport() {
+  exporting.value = true;
+  try {
+    exportResult.value = await exportFocusAssessmentReportApi(
+      assessmentId.value,
+    );
+    exportOpen.value = true;
+  } finally {
+    exporting.value = false;
+  }
+}
+
+function goCompare() {
+  if (!detail.value?.childId) {
+    message.warning('缺少儿童信息，无法进入复评对比');
+    return;
+  }
+  router.push({
+    path: '/focus/assessment/compare',
+    query: {
+      baseId: String(assessmentId.value),
+      childId: String(detail.value.childId),
+    },
+  });
 }
 
 /* ===== 表现项表格 ===== */
@@ -643,6 +737,169 @@ onMounted(async () => {
           </Descriptions>
         </div>
 
+        <div v-if="isDone" class="assess-card">
+          <div class="assess-card__head">
+            <div class="assess-report-title">
+              <h3 class="assess-card__title">评估报告</h3>
+              <span class="assess-sub">
+                报告数据取自已复核锁定评估，儿童姓名脱敏展示
+              </span>
+            </div>
+            <div class="assess-report-actions">
+              <Button v-if="canCompare" @click="goCompare">复评对比</Button>
+              <Button
+                v-if="canExport"
+                :loading="exporting"
+                type="primary"
+                @click="doExportReport"
+              >
+                导出报告 PDF
+              </Button>
+            </div>
+          </div>
+          <Spin :spinning="reportLoading">
+            <div v-if="report" class="assess-report">
+              <Alert :message="report.disclaimer" show-icon type="info" />
+              <Descriptions :column="3" bordered size="small">
+                <DescriptionsItem label="儿童信息">
+                  {{ report.childNameMask || '-' }}
+                  <span v-if="report.childNo" class="assess-sub">
+                    （{{ report.childNo }}）
+                  </span>
+                </DescriptionsItem>
+                <DescriptionsItem label="评估类型">
+                  {{ typeText(report.assessType) }}
+                </DescriptionsItem>
+                <DescriptionsItem label="评估日期">
+                  {{ report.assessDate ?? '-' }}
+                </DescriptionsItem>
+                <DescriptionsItem label="评估人">
+                  {{ report.assessorName || '-' }}
+                </DescriptionsItem>
+                <DescriptionsItem label="复核人">
+                  {{ report.reviewerName || '-' }}
+                </DescriptionsItem>
+                <DescriptionsItem label="复核时间">
+                  {{ report.reviewTime || '-' }}
+                </DescriptionsItem>
+                <DescriptionsItem label="阈值版本">
+                  {{
+                    report.thresholdVersionName ||
+                    report.thresholdVersionCode ||
+                    '-'
+                  }}
+                  <BaseStatusTag
+                    v-if="report.thresholdVersionId"
+                    class="ml-1"
+                    :text="
+                      report.thresholdCalibrated === '1' ? '已校准' : '未校准'
+                    "
+                    :tone="
+                      report.thresholdCalibrated === '1' ? 'green' : 'amber'
+                    "
+                  />
+                </DescriptionsItem>
+                <DescriptionsItem label="分级结论">
+                  {{ report.gradeLabel || '阈值未校准，不予分级' }}
+                </DescriptionsItem>
+                <DescriptionsItem label="数据来源">
+                  <BaseStatusTag
+                    v-for="src in report.dataSourceLegend ?? []"
+                    :key="src"
+                    :text="src"
+                    class="mr-1"
+                    tone="teal"
+                  />
+                </DescriptionsItem>
+              </Descriptions>
+
+              <div class="assess-report-body">
+                <div class="assess-report-radar">
+                  <AssessmentRadarChart
+                    :labels="reportRadarLabels"
+                    :raw-texts="reportRadarRawTexts"
+                    :series="reportRadarSeries"
+                  />
+                </div>
+                <div class="assess-report-dims">
+                  <div
+                    v-for="dim in report.dimensions"
+                    :key="dim.dimensionCode"
+                    class="assess-report-dim-row"
+                  >
+                    <div class="assess-report-dim-head">
+                      <span class="assess-code">
+                        {{ dim.dimensionCode }}
+                      </span>
+                      <span class="assess-report-dim-name">
+                        {{ dim.dimensionName }}
+                      </span>
+                      <span class="assess-report-dim-score">
+                        {{ dimensionScoreText(dim) }}
+                      </span>
+                    </div>
+                    <div class="assess-sub">
+                      得分率 {{ dimensionRatioText(dim) }} · 独立
+                      {{ dim.independentCount ?? 0 }} / 提示
+                      {{ dim.promptedCount ?? 0 }} / 未能完成
+                      {{ dim.failedCount ?? 0 }} / 未评估
+                      {{ dim.notEvaluatedCount ?? 0 }}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <Descriptions :column="1" bordered size="small">
+                <DescriptionsItem label="优势项（中性措辞）">
+                  {{ report.strengths || '-' }}
+                </DescriptionsItem>
+                <DescriptionsItem label="关注项（中性措辞）">
+                  {{ report.concerns || '-' }}
+                </DescriptionsItem>
+                <DescriptionsItem
+                  v-if="report.observationNote"
+                  label="专业观察补充"
+                >
+                  {{ report.observationNote }}
+                </DescriptionsItem>
+                <DescriptionsItem label="专业观察记录">
+                  <div
+                    v-if="(report.observations ?? []).length === 0"
+                    class="assess-sub"
+                  >
+                    本次评估未录入明细观察备注
+                  </div>
+                  <div
+                    v-for="obs in report.observations ?? []"
+                    :key="`${obs.dimensionCode}-${obs.itemKey}`"
+                    class="assess-obs-item"
+                  >
+                    <div class="assess-obs-meta">
+                      <BaseStatusTag
+                        :text="obs.dimensionName || '-'"
+                        tone="blue"
+                      />
+                      <span>{{ obs.itemName || '-' }}</span>
+                      <BaseStatusTag
+                        :text="obs.dataSourceLabel || '-'"
+                        tone="teal"
+                      />
+                      <span class="assess-sub">
+                        {{ obs.recorderName || '-' }} ·
+                        {{ obs.recordTime || '-' }}
+                      </span>
+                    </div>
+                    <div>{{ obs.remark || '-' }}</div>
+                  </div>
+                </DescriptionsItem>
+              </Descriptions>
+            </div>
+            <div v-else class="assess-empty">
+              评估报告暂不可用，请确认阈值版本与评估状态后刷新重试
+            </div>
+          </Spin>
+        </div>
+
         <div class="assess-section-head">
           <h3 class="assess-section-title">维度表现明细</h3>
           <span class="assess-section-hint">
@@ -944,6 +1201,38 @@ onMounted(async () => {
         </FormItem>
       </Form>
     </Modal>
+
+    <!-- 评估报告导出结果弹窗 -->
+    <Modal
+      v-model:open="exportOpen"
+      :footer="null"
+      title="评估报告已生成"
+      width="560px"
+    >
+      <Alert
+        class="mb-3"
+        message="导出已写入审计（action=export）；下载链接为临时预签名链接，15 分钟内有效，请勿转发。"
+        show-icon
+        type="success"
+      />
+      <div class="mb-2">
+        <span class="text-gray-500">文件名：</span>
+        {{ exportResult?.fileName }}
+      </div>
+      <div class="mb-2 break-all">
+        <span class="text-gray-500">水印：</span>
+        {{ exportResult?.watermark }}
+      </div>
+      <div class="mb-4"><span class="text-gray-500">有效期：</span>15 分钟</div>
+      <Button
+        v-if="exportResult?.url"
+        :href="exportResult.url"
+        target="_blank"
+        type="primary"
+      >
+        下载评估报告 PDF
+      </Button>
+    </Modal>
   </BasePage>
 </template>
 
@@ -1155,5 +1444,92 @@ onMounted(async () => {
   background: hsl(var(--card));
   border: 1px solid var(--base-line);
   border-radius: var(--base-radius-lg);
+}
+
+.assess-report-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base-space-2);
+  align-items: baseline;
+}
+
+.assess-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base-space-2);
+}
+
+.assess-report {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-space-3);
+}
+
+.assess-report-body {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.2fr);
+  gap: var(--base-space-4);
+  align-items: center;
+}
+
+.assess-report-dims {
+  display: flex;
+  flex-direction: column;
+  gap: var(--base-space-2);
+}
+
+.assess-report-dim-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--base-space-2) var(--base-space-3);
+  border: 1px solid var(--base-line);
+  border-radius: var(--base-radius-md);
+}
+
+.assess-report-dim-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base-space-2);
+  align-items: center;
+}
+
+.assess-report-dim-name {
+  flex: 1;
+  min-width: 80px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--base-ink);
+}
+
+.assess-report-dim-score {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--base-primary-700);
+}
+
+.assess-obs-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--base-line);
+}
+
+.assess-obs-item:last-child {
+  border-bottom: none;
+}
+
+.assess-obs-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--base-space-2);
+  align-items: center;
+}
+
+@media (max-width: 900px) {
+  .assess-report-body {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
