@@ -142,7 +142,10 @@ export async function getFocusAssessmentDetailApi(id: number | string) {
   const res = await requestClient.get<{ data?: FocusAssessmentDetail }>(
     `/focus/assessment/${id}`,
   );
-  return res.data!;
+  if (!res.data) {
+    throw new Error('评估详情不存在');
+  }
+  return res.data;
 }
 
 /** 发起评估 POST /focus/assessment/start */
