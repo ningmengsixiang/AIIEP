@@ -44,6 +44,8 @@ public interface FocusConstants {
     /** 工作台期限提醒参数键与默认值（SDD 系统参数表） */
     String CONFIG_PLAN_DUE_REMIND_DAYS = "focus.plan.due.remind.days";
     int DEFAULT_PLAN_DUE_REMIND_DAYS = 14;
+    String CONFIG_GOAL_DUE_REMIND_DAYS = "focus.goal.due.remind.days";
+    int DEFAULT_GOAL_DUE_REMIND_DAYS = 7;
     String CONFIG_AGREEMENT_REMIND_DAYS = "focus.agreement.remind.days";
     int DEFAULT_AGREEMENT_REMIND_DAYS = 30;
     String CONFIG_GRANT_REMIND_DAYS = "focus.grant.remind.days";
@@ -87,6 +89,27 @@ public interface FocusConstants {
 
     /** 目标状态（1 未开始 2 进行中 3 已达成 4 未达成 5 已调整 6 已取消） */
     String GOAL_STATUS_NOT_STARTED = "1";
+    String GOAL_STATUS_IN_PROGRESS = "2";
+    String GOAL_STATUS_ACHIEVED = "3";
+    String GOAL_STATUS_NOT_ACHIEVED = "4";
+    String GOAL_STATUS_ADJUSTED = "5";
+    String GOAL_STATUS_CANCELLED = "6";
+
+    /** 团队会议状态（focus_team_meeting.status：1 待补充纪要 2 已归档） */
+    String MEETING_STATUS_PENDING = "1";
+    String MEETING_STATUS_ARCHIVED = "2";
+
+    /** 阶段评量状态（focus_stage_review.status：0 待评 1 待复核 2 已确认 3 已作废） */
+    String REVIEW_STATUS_PENDING = "0";
+    String REVIEW_STATUS_REVIEWING = "1";
+    String REVIEW_STATUS_CONFIRMED = "2";
+    String REVIEW_STATUS_VOID = "3";
+
+    /** 阶段评量达成程度（focus_stage_review_item.achieve_level：1 达成 2 部分达成 3 未达成 4 不再适用） */
+    String ACHIEVE_LEVEL_ACHIEVED = "1";
+    String ACHIEVE_LEVEL_PARTIAL = "2";
+    String ACHIEVE_LEVEL_NOT_ACHIEVED = "3";
+    String ACHIEVE_LEVEL_NOT_APPLICABLE = "4";
 
     /** 业务编号前缀（BizNoGenerator） */
     String PREFIX_CHILD = "C";

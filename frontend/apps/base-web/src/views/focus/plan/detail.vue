@@ -137,6 +137,20 @@ const canReview = computed(() => hasPerm('focus:plan:review'));
 const canSign = computed(() => hasPerm('focus:plan:sign'));
 const canRevise = computed(() => hasPerm('focus:plan:revise'));
 const canClose = computed(() => hasPerm('focus:plan:close'));
+const canMeetingList = computed(() => hasPerm('focus:meeting:list'));
+const canMeetingAdd = computed(() => hasPerm('focus:meeting:add'));
+const canReviewList = computed(() => hasPerm('focus:stageReview:list'));
+const canReviewCreate = computed(() => hasPerm('focus:stageReview:create'));
+const MEETING_STATUS_TEXT: Record<string, string> = {
+  '1': '待归档',
+  '2': '已归档',
+};
+const REVIEW_STATUS_TEXT: Record<string, string> = {
+  '0': '待评',
+  '1': '待复核',
+  '2': '已确认',
+  '3': '已作废',
+};
 
 const planId = computed(() => String(route.query.id ?? ''));
 const loading = ref(false);
@@ -281,6 +295,31 @@ function goEdit() {
 function goVersion(id: number | string) {
   if (String(id) === planId.value) return;
   router.push({ path: '/focus/plan/detail', query: { id: String(id) } });
+}
+
+function goMeetings() {
+  router.push({
+    path: '/focus/plan/meeting',
+    query: { planId: planId.value },
+  });
+}
+
+function goMeetingCreate() {
+  router.push({
+    path: '/focus/plan/meeting',
+    query: { action: 'create', planId: planId.value },
+  });
+}
+
+function goReviews() {
+  router.push({ path: '/focus/plan/review', query: { planId: planId.value } });
+}
+
+function goReviewDetail(id: number | string) {
+  router.push({
+    path: '/focus/plan/review',
+    query: { id: String(id), planId: planId.value },
+  });
 }
 
 /* ===== 提交审议 ===== */
@@ -599,6 +638,12 @@ const boardStatusEntries = computed(() =>
 function completionRateText(value?: null | number | string) {
   if (value === null || value === undefined || value === '') return '-';
   return `${value}%`;
+}
+function meetingStatusText(value?: string) {
+  return MEETING_STATUS_TEXT[value ?? ''] || value || '-';
+}
+function reviewStatusText(value?: string) {
+  return REVIEW_STATUS_TEXT[value ?? ''] || value || '-';
 }
 function overdueDaysText(goal: FocusPlanGoal) {
   return goal.overdue ? `已超期 ${goal.overdueDays ?? 0} 天` : '正常';
@@ -1519,6 +1564,23 @@ onMounted(async () => {
                       {{ detail.meetings?.length ?? 0 }} 次
                     </span>
                   </h3>
+                  <div class="plan-card__actions">
+                    <Button
+                      v-if="canMeetingList"
+                      size="small"
+                      @click="goMeetings"
+                    >
+                      查看全部
+                    </Button>
+                    <Button
+                      v-if="canMeetingAdd && isActive && isCurrent"
+                      size="small"
+                      type="primary"
+                      @click="goMeetingCreate"
+                    >
+                      新建会议
+                    </Button>
+                  </div>
                 </div>
                 <div
                   v-if="(detail.meetings?.length ?? 0) === 0"
@@ -1550,7 +1612,7 @@ onMounted(async () => {
                             : '否 / 未记录'
                         }}
                       </span>
-                      <span>状态：{{ meeting.status ?? '-' }}</span>
+                      <span>状态：{{ meetingStatusText(meeting.status) }}</span>
                     </div>
                     <p v-if="meeting.decision" class="simple-item__desc">
                       会议决议：{{ meeting.decision }}
@@ -1567,6 +1629,20 @@ onMounted(async () => {
                       {{ detail.reviews?.length ?? 0 }} 次
                     </span>
                   </h3>
+                  <div class="plan-card__actions">
+                    <Button
+                      v-if="canReviewList || canReviewCreate"
+                      size="small"
+                      type="primary"
+                      @click="goReviews"
+                    >
+                      {{
+                        canReviewCreate && isActive && isCurrent
+                          ? '发起 / 查看评量'
+                          : '查看评量'
+                      }}
+                    </Button>
+                  </div>
                 </div>
                 <div
                   v-if="(detail.reviews?.length ?? 0) === 0"
@@ -1587,16 +1663,24 @@ onMounted(async () => {
                           review.planVersion ?? 1
                         }}
                       </span>
+                      <Button
+                        v-if="canReviewList"
+                        size="small"
+                        type="link"
+                        @click="goReviewDetail(review.id)"
+                      >
+                        进入评量
+                      </Button>
                     </div>
                     <div class="simple-item__meta">
                       <span>评量人：{{ review.reviewerName || '-' }}</span>
                       <span>
                         总体达成率：{{ completionRateText(review.overallRate) }}
                       </span>
-                      <span>状态：{{ review.status ?? '-' }}</span>
+                      <span>状态：{{ reviewStatusText(review.status) }}</span>
                     </div>
                     <p v-if="review.comment" class="simple-item__desc">
-                      复核意见：{{ review.comment }}
+                      整体说明：{{ review.comment }}
                     </p>
                   </div>
                 </div>
@@ -1769,6 +1853,13 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--base-space-3);
+}
+
+.plan-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 
 .plan-card__title {
