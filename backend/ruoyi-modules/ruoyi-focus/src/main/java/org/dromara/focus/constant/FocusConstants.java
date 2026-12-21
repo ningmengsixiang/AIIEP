@@ -49,6 +49,16 @@ public interface FocusConstants {
     String CONFIG_GRANT_REMIND_DAYS = "focus.grant.remind.days";
     int DEFAULT_GRANT_REMIND_DAYS = 30;
 
+    /** 评估自审开关参数（默认允许：true 允许评估人复核自己的评估；false 须不同人） */
+    String CONFIG_REVIEW_SELF_ALLOW = "focus.review.self.allow";
+
+    /** 评估状态（focus_assessment.status：0 待开始 1 进行中 2 待复核 3 已完成 4 已作废） */
+    String ASSESS_STATUS_PENDING = "0";
+    String ASSESS_STATUS_IN_PROGRESS = "1";
+    String ASSESS_STATUS_REVIEW = "2";
+    String ASSESS_STATUS_DONE = "3";
+    String ASSESS_STATUS_VOID = "4";
+
     /** 业务编号前缀（BizNoGenerator） */
     String PREFIX_CHILD = "C";
     String PREFIX_ASSESSMENT = "AS";
