@@ -153,14 +153,6 @@ function consentText(value?: string) {
 function genderText(value?: string) {
   return dictLabel(genderDict.value, value) || value || '-';
 }
-function disabilityText(value?: string) {
-  if (!value) return '-';
-  return value
-    .split(',')
-    .filter(Boolean)
-    .map((v) => dictLabel(disabilityDict.value, v))
-    .join('、');
-}
 
 const formOptions = computed<VbenFormProps>(() => ({
   schema: [
@@ -885,7 +877,7 @@ onMounted(async () => {
               ? actionKind === 'pause'
                 ? '暂停原因（必填）'
                 : '结案原因（必填）'
-              : actionMeta.title + '说明（选填）'
+              : `${actionMeta.title}说明（选填）`
           "
           :required="actionMeta.needReason"
         >

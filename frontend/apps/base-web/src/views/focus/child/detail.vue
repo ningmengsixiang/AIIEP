@@ -11,7 +11,7 @@ import type {
 } from '#/api/focus/child';
 import type { DictDataItem } from '#/api/system/dict';
 
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 import { useAccessStore } from '@vben/stores';
@@ -886,7 +886,7 @@ onMounted(async () => {
                 ? actionKind === 'pause'
                   ? '暂停原因（必填）'
                   : '结案原因（必填）'
-                : actionMeta.title + '说明（选填）'
+                : `${actionMeta.title}说明（选填）`
             "
             :required="actionMeta.needReason"
           >
