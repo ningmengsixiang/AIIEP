@@ -43,6 +43,8 @@ const STATUS_OPTIONS = [
   { label: '停用', value: '1' },
 ];
 const VERSION_CODE_PATTERN = /^[A-Za-z0-9._-]+$/;
+const RULES_PLACEHOLDER =
+  '{"bands":[],"weights":{},"thresholds":{},"calibrated":false}';
 const DEFAULT_RULES =
   '{\n  "bands": [\n    { "name": "需支持", "max": 40 },\n    { "name": "发展中", "max": 70 },\n    { "name": "较稳定", "max": 100 }\n  ],\n  "weights": {},\n  "thresholds": {},\n  "calibrated": false\n}';
 
@@ -308,7 +310,7 @@ onMounted(loadThresholds);
           <Textarea
             v-model:value="formState.rulesJson"
             :maxlength="10000"
-            placeholder='{"bands":[],"weights":{},"thresholds":{},"calibrated":false}'
+            :placeholder="RULES_PLACEHOLDER"
             :rows="12"
             show-count
           />

@@ -117,8 +117,8 @@ const filteredDimensions = computed<FocusDimension[]>(() => {
   return result;
 });
 
-const totalTaskCount = computed(() =>
-  dimensions.value.reduce((sum, dim) => sum + (dim.tasks?.length ?? 0), 0),
+const totalTaskCount = computed(
+  () => dimensions.value.flatMap((dim) => dim.tasks ?? []).length,
 );
 const dimensionOptions = computed(() =>
   dimensions.value.map((dim) => ({
@@ -152,12 +152,13 @@ const dimForm = reactive<DimensionFormState>({
 const isDimEdit = computed(() => Boolean(dimForm.id));
 
 function nextDimensionSort() {
-  return (
-    dimensions.value.reduce(
-      (max, dim) => Math.max(max, dim.sortOrder ?? 0),
-      0,
-    ) + 1
-  );
+  let max = 0;
+  for (const dim of dimensions.value) {
+    if ((dim.sortOrder ?? 0) > max) {
+      max = dim.sortOrder ?? 0;
+    }
+  }
+  return max + 1;
 }
 
 function openAddDimension() {
@@ -253,12 +254,13 @@ function nextTaskSort(dimensionCode: string) {
   const dim = dimensions.value.find(
     (item) => item.dimensionCode === dimensionCode,
   );
-  return (
-    (dim?.tasks ?? []).reduce(
-      (max, task) => Math.max(max, task.sortOrder ?? 0),
-      0,
-    ) + 1
-  );
+  let max = 0;
+  for (const task of dim?.tasks ?? []) {
+    if ((task.sortOrder ?? 0) > max) {
+      max = task.sortOrder ?? 0;
+    }
+  }
+  return max + 1;
 }
 
 function suggestNextVersion(version: string) {
