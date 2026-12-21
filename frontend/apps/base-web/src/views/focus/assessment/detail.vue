@@ -326,14 +326,15 @@ async function submitItem() {
 }
 
 function confirmDeleteItem(item: FocusAssessmentItem) {
-  if (item.id === undefined) return;
+  const itemId = item.id;
+  if (itemId === undefined) return;
   Modal.confirm({
     content: `确认删除表现项「${item.itemName ?? ''}」？删除后该维度覆盖情况会重新计算。`,
     okButtonProps: { danger: true },
     okText: '确认删除',
     title: '删除表现项',
     onOk: async () => {
-      await deleteFocusAssessmentItemApi(item.id);
+      await deleteFocusAssessmentItemApi(itemId);
       message.success('表现项已删除');
       await loadDetail();
     },
