@@ -7,7 +7,6 @@ import type {
 } from '#/api/focus/dashboard';
 
 import { computed, onMounted, ref } from 'vue';
-
 import { useRouter } from 'vue-router';
 
 import { BasePage, BaseStatusTag } from '@base/ui-kit';
@@ -23,7 +22,7 @@ const ROLE_LABELS: Record<string, string> = {
   focus_teacher: '教师',
   focus_therapist: '康复治疗师',
 };
-const VALID_TONES: BaseTone[] = ['blue', 'green', 'orange', 'red'];
+const VALID_TONES = new Set<BaseTone>(['blue', 'green', 'orange', 'red']);
 const MAX_CARD_ITEMS = 8;
 const REMINDER_GROUP = '到期提醒';
 
@@ -51,7 +50,7 @@ function roleText(role: string) {
   return ROLE_LABELS[role] ?? role;
 }
 function toneOf(tone?: string): BaseTone {
-  return VALID_TONES.includes(tone as BaseTone) ? (tone as BaseTone) : 'blue';
+  return VALID_TONES.has(tone as BaseTone) ? (tone as BaseTone) : 'blue';
 }
 function visibleItems(card: FocusWorkbenchCard) {
   return (card.items ?? []).slice(0, MAX_CARD_ITEMS);
