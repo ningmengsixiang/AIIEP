@@ -424,13 +424,13 @@ onMounted(loadSummary);
 }
 
 .wb-remind--orange {
-  border-left-color: var(--base-warning);
   background: var(--base-warning-bg);
+  border-left-color: var(--base-warning);
 }
 
 .wb-remind--red {
-  border-left-color: var(--base-error);
   background: var(--base-error-bg);
+  border-left-color: var(--base-error);
 }
 
 .wb-card__head {
@@ -528,8 +528,8 @@ onMounted(loadSummary);
   overflow: hidden;
   font-size: 13px;
   font-weight: 600;
-  color: var(--base-ink);
   text-overflow: ellipsis;
+  color: var(--base-ink);
   white-space: nowrap;
 }
 
@@ -537,15 +537,15 @@ onMounted(loadSummary);
   font-size: 12px;
   line-height: 1.5;
   color: var(--base-muted);
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .wb-item__side {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   gap: 4px;
   align-items: flex-end;
-  flex-shrink: 0;
 }
 
 .wb-item__date {
