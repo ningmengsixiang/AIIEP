@@ -41,7 +41,9 @@ function point(index: number, percent: number) {
 }
 
 function toPoints(points: { x: number | string; y: number | string }[]) {
-  return points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  return points
+    .map((p) => `${Number(p.x).toFixed(1)},${Number(p.y).toFixed(1)}`)
+    .join(' ');
 }
 
 const gridPolygons = computed(() =>
