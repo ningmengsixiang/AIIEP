@@ -1,0 +1,197 @@
+/* ============================================================================
+   云端同行 · 品牌设计系统 Token  V2.0（融合版）
+   ----------------------------------------------------------------------------
+   融合：AiIEP 专注力训练 · 品牌设计系统 V1.0（design-tokens.css）
+       × 云端同行 · 设计系统 V1.1（演示产品 Token）
+       × 第三方 UIKit 素材库 V0.1（素材层，无 Token）
+   结构：01–16 组核心 Token（品牌层）+ 演示产品兼容别名（原型 v0.2）
+   用法：页面样式只引用变量，不写死色值；变量命名一经发布不再改名。
+   ============================================================================ */
+:root {
+  /* ---------- 01 品牌主色 · 星云紫（专业面 / 品牌识别） ---------- */
+  --aiep-purple-700: #6725e8; /* 星云紫：主品牌、主操作、选中态 */
+  --aiep-purple-500: #8b4bf2; /* 星云紫·浅：渐变辅助、hover */
+  --aiep-purple-400: #a698f5; /* 韵律紫：专注韵律环、进度、柔和高亮 */
+  --aiep-purple-200: #e1d4ff; /* 薰衣草：积木 / 标签底 */
+  --aiep-purple-100: #efe7ff; /* 紫雾：浅底、选中背景 */
+
+  /* ---------- 02 糖果点缀色（训练分类 / 奖励 / 图表，面积 ≤10%） ---------- */
+  --aiep-candy-pink: #f02ad9;
+  --aiep-candy-yellow: #f0d900; /* 仅作图形点缀，不做文字 */
+  --aiep-candy-blue: #35a6ec;
+  --aiep-candy-orange: #ff9f18;
+
+  /* ---------- 03 天空色 · 云端飞行（儿童面场景） ---------- */
+  --sky-top: #9bcfff; /* 天穹顶 */
+  --sky-bg: #cce7ff; /* 儿童端页面底 */
+  --sky-mid: #dcebff; /* 天穹中段 */
+  --sky-mist: #ebf6ff; /* 校准层 / 雾白 */
+  --sky-horizon: #ffe8e2; /* 天际蜜桃 */
+  --sky-dusk: #f6e6ff; /* 云霞紫（天穹底） */
+  --cloud: #fffcf8; /* 云朵白：玻璃卡 / 胶囊底 */
+  --paper: #fffaf2; /* 纸感白：纸飞机 / 浅色面 */
+  --sun: #fff5e4; /* 暖阳：高光 */
+
+  /* ---------- 04 粉彩积木六色（训练标签 / 图表系列 / 奖励积木） ---------- */
+  --block-mint: #c7f2e3;
+  --block-mint-ink: #136b55;
+  --block-peach: #ffd8cc;
+  --block-peach-ink: #9c3b24;
+  --block-lavender: #e1d4ff;
+  --block-lavender-ink: #5b3bd0;
+  --block-cream: #fff1bf;
+  --block-cream-ink: #6f5400;
+  --block-sky: #c5e6ff;
+  --block-sky-ink: #0f5e96;
+  --block-blush: #ffd9eb;
+  --block-blush-ink: #96225c;
+
+  /* ---------- 05 云端同行 · 演示产品别名（兼容 V1.1 / 原型 v0.2） ---------- */
+  --sky-50: #edf5ff;
+  --sky-100: #d8f3ff;
+  --sky-200: #cfe8ff;
+  --sky-300: #9ed9ff;
+  --ink-1: #3f4f69;
+  --ink-2: #5c708e;
+  --ink-3: #7a8ca8;
+  --ink-4: #a3b2c8;
+  --cream: #fff5d6;
+  --peach: #ffd8cc;
+  --peach-d: #ffbea8;
+  --lav: var(--aiep-purple-200); /* V2.0 归并：#E5DCFF → #E1D4FF */
+  --violet: var(--aiep-purple-400); /* V2.0 同值归并：#A698F5 */
+  --violet-d: var(--aiep-purple-500); /* V2.0 收敛：#7C6BE0 → #8B4BF2 */
+  --mint: var(--block-mint); /* V2.0 同值归并：#C7F2E3 */
+  --mint-d: #3fa98c;
+
+  /* ---------- 06 文字与中性色 ---------- */
+  --ink-900: #211d29; /* 墨黑：专业端主文字 */
+  --ink-700: #46546b; /* 墨蓝：儿童端主文字 */
+  --ink-600: #4b607e; /* 次级标题 */
+  --ink-500: #5c708e; /* 次要说明 */
+  --ink-300: #898493; /* 专业端辅助文字 */
+  --ink-200: #7c8fad; /* 弱提示（仅 ≥18px 或非关键信息） */
+  --line-cool: #e6eef8; /* 儿童端分隔线 / 进度轨道 */
+  --line-purple: #ede7f5; /* 专业端描边 / 分隔线 */
+  --bg-pro: #f8f7fa; /* 专业端页面底 */
+  --bg-white: #fff;
+
+  /* ---------- 07 语义状态 ---------- */
+  --state-ok: #12703c;
+  --state-ok-bg: #e8f9ef;
+  --state-warn: #6e5c00;
+  --state-warn-bg: #fff4c2;
+  --state-info: #176fa9;
+  --state-info-bg: #dceffd;
+  --state-brand: #6725e8;
+  --state-brand-bg: #efe7ff;
+  --state-muted: #898493;
+  --state-muted-bg: #f1edf9;
+  --state-block: #a64e00; /* 系统级阻断（深橙，仅专业端，必须配文字） */
+  --state-coral: #d97757;
+  --state-coral-bg: #fff0e8; /* 替代错误红：珊瑚橙 */
+
+  /* ---------- 08 云端同行 · 语义别名（评估 / 康复演示） ---------- */
+  --sem-ok: #63c6a2;
+  --sem-ok-ink: #256b56;
+  --sem-info: #7fb6e8;
+  --sem-info-ink: #2f6e9e;
+  --sem-smart: #a698f5;
+  --sem-smart-ink: #5a49c9;
+  --sem-warn: #ffbea8;
+  --sem-warn-ink: #a85b42;
+
+  /* ---------- 09 数据可视化色板 ---------- */
+  --viz-baseline: #7fb6e8; /* 基线 */
+  --viz-review: #8e7bf0; /* 复评 */
+  --viz-sensory: #4e9edb; /* 感统 */
+  --viz-social: #e08a6c; /* 社交沟通 */
+  --viz-ok: #3fa98c; /* 达标 */
+  --viz-empty: #c3cfde; /* 未评估 */
+  --viz-grid: #dce7f4; /* 网格线 */
+
+  /* ---------- 10 渐变 ---------- */
+  --grad-cta: linear-gradient(135deg, #fff5d6 0%, #ffd8cc 50%, #e5dcff 100%);
+  --grad-progress: linear-gradient(
+    90deg,
+    #9ed9ff 0%,
+    #c6b8ff 55%,
+    #ffbeaa 100%
+  );
+  --grad-brand: linear-gradient(135deg, #6725e8 0%, #8b4bf2 100%);
+  --grad-cool: linear-gradient(135deg, #d8f3ff 0%, #e5dcff 100%);
+  --grad-sky: linear-gradient(160deg, #dff0ff 0%, #e9ecff 52%, #ffece6 100%);
+  --grad-sky-dome: linear-gradient(
+    180deg,
+    #9bcfff 0%,
+    #dcebff 42%,
+    #ffe8e2 78%,
+    #f6e6ff 100%
+  );
+  --grad-sunrise: var(
+    --grad-cta
+  ); /* V2.0 别名：#FFF5D6 → #FFD8CC → #E5DCFF · 135° */
+
+  /* ---------- 11 玻璃与投影 ---------- */
+  --glass-bg: rgb(255 252 248 / 86%);
+  --glass-border: rgb(255 255 255 / 95%);
+  --glass-blur: blur(8px);
+  --shadow-1: 0 4px 16px rgb(114 146 188 / 14%);
+  --shadow-2: 0 6px 20px rgb(114 146 188 / 16%);
+  --shadow-3: 0 8px 24px rgb(114 146 188 / 18%);
+  --shadow-pop:
+    0 10px 28px rgb(125 152 196 / 32%), inset 0 2px 6px rgb(255 255 255 / 85%);
+  --shadow-purple: 0 12px 28px rgb(103 37 232 / 22%);
+  --shadow-soft: 0 8px 24px rgb(108 142 186 / 14%);
+  --shadow-card: 0 12px 32px rgb(108 142 186 / 16%);
+  --shadow-lift: 0 18px 44px rgb(108 142 186 / 26%);
+
+  /* ---------- 12 圆角 ---------- */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-2xl: 36px;
+  --radius-pill: 999px;
+
+  /* ---------- 13 间距（4 基数 / 8 模数） ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ---------- 14 字体 ---------- */
+  --font-child:
+    'VarelaRound', 'Nunito', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC',
+    'Microsoft YaHei', sans-serif;
+  --font-pro:
+    'Nunito', 'PingFang SC', 'Noto Sans SC', 'Source Han Sans SC',
+    'Microsoft YaHei', sans-serif;
+  --font:
+    'Nunito', 'Varela Round', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+
+  /* ---------- 15 动效 ---------- */
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-soft: cubic-bezier(0.25, 0.6, 0.3, 1);
+  --dur-fast: 0.16s;
+  --dur-base: 0.25s;
+  --dur-slow: 0.35s;
+
+  /* ---------- 16 触控 / 眼动 / 焦点 ---------- */
+  --tap-min: 44px;
+  --tap-child: 56px;
+  --tap-child-lg: 64px;
+  --gaze-ring: #ffd59e;
+  --gaze-glow: 0 0 16px rgb(130 196 255 / 55%);
+  --gaze-glow-fix: 0 0 22px rgb(255 200 130 / 80%);
+  --gaze-dwell: 800ms;
+  --focus-ring: 0 0 0 3px rgb(103 37 232 / 22%);
+}
