@@ -43,6 +43,7 @@ import org.dromara.focus.domain.vo.FocusAssessmentDimensionVo;
 import org.dromara.focus.domain.vo.FocusAssessmentExportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentItemVo;
 import org.dromara.focus.domain.vo.FocusAssessmentObservationVo;
+import org.dromara.focus.domain.vo.FocusAssessmentReferenceVo;
 import org.dromara.focus.domain.vo.FocusAssessmentReportDimensionVo;
 import org.dromara.focus.domain.vo.FocusAssessmentReportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentVo;
@@ -258,6 +259,58 @@ public class FocusAssessmentServiceImpl implements IFocusAssessmentService {
             vo.setGradeLabel(null);
         }
         return vo;
+    }
+
+    // ==================== 可引用评估（T14 / R03 / AC-04） ====================
+
+    @Override
+    public List<FocusAssessmentReferenceVo> listReferenceable(Long childId) {
+        if (childId == null) {
+            throw new ServiceException("请选择儿童", 400);
+        }
+        String tenantId = tenantId();
+        FocusChild child = childMapper.selectOne(Wrappers.<FocusChild>lambdaQuery()
+            .eq(FocusChild::getTenantId, tenantId)
+            .eq(FocusChild::getId, childId));
+        if (child == null) {
+            scopeService.recordDenied(childId, "儿童档案不存在或跨租户访问被拒绝");
+            throw new ServiceException("儿童档案不存在", 404);
+        }
+        scopeService.assertAccess(child);
+        List<FocusAssessment> list = baseMapper.selectList(Wrappers.<FocusAssessment>lambdaQuery()
+            .eq(FocusAssessment::getTenantId, tenantId)
+            .eq(FocusAssessment::getChildId, childId)
+            .eq(FocusAssessment::getStatus, FocusConstants.ASSESS_STATUS_DONE)
+            .orderByDesc(FocusAssessment::getAssessDate)
+            .orderByDesc(FocusAssessment::getReviewTime)
+            .orderByDesc(FocusAssessment::getId));
+        if (CollUtil.isEmpty(list)) {
+            return new ArrayList<>();
+        }
+        Map<Long, String> assessorNames = userNames(tenantId, list.stream()
+            .map(FocusAssessment::getAssessorId).filter(Objects::nonNull).collect(Collectors.toSet()));
+        List<FocusAssessmentReferenceVo> result = new ArrayList<>();
+        for (FocusAssessment a : list) {
+            FocusAssessmentReferenceVo vo = new FocusAssessmentReferenceVo();
+            vo.setId(a.getId());
+            vo.setAssessmentNo(a.getAssessmentNo());
+            vo.setAssessType(a.getAssessType());
+            vo.setAssessDate(a.getAssessDate());
+            vo.setAssessorId(a.getAssessorId());
+            vo.setAssessorName(assessorNames.get(a.getAssessorId()));
+            vo.setTotalScore(a.getTotalScore());
+            vo.setStrengths(a.getStrengths());
+            vo.setConcerns(a.getConcerns());
+            vo.setDimScores(parseDimScores(a.getDimScoresJson()));
+            vo.setFrameworkVersion(a.getFrameworkVersion());
+            vo.setReviewComment(a.getReviewComment());
+            vo.setSubmitTime(a.getSubmitTime() == null ? null
+                : LocalDateTime.ofInstant(a.getSubmitTime().toInstant(), java.time.ZoneId.systemDefault()).format(DATE_TIME));
+            vo.setReviewTime(a.getReviewTime() == null ? null
+                : LocalDateTime.ofInstant(a.getReviewTime().toInstant(), java.time.ZoneId.systemDefault()).format(DATE_TIME));
+            result.add(vo);
+        }
+        return result;
     }
 
     // ==================== 发起评估 ====================

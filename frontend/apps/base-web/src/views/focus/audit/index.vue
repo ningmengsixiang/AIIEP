@@ -63,7 +63,7 @@ const ACTION_LABELS: Record<string, string> = {
   revoke: '撤销授权',
   scope_denied: '越权拦截',
   sign: '签发',
-  submit: '提交评估',
+  submit: '提交',
   tenant_init: '租户初始化',
   view_field: '查看明文',
   withdraw: '撤回同意',

@@ -18,9 +18,11 @@ import org.dromara.focus.domain.vo.FocusAssessmentCompareVo;
 import org.dromara.focus.domain.vo.FocusAssessmentDetailVo;
 import org.dromara.focus.domain.vo.FocusAssessmentExportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentItemVo;
+import org.dromara.focus.domain.vo.FocusAssessmentReferenceVo;
 import org.dromara.focus.domain.vo.FocusAssessmentReportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentVo;
 import org.dromara.focus.service.IFocusAssessmentService;
+import java.util.List;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,6 +51,13 @@ public class FocusAssessmentController extends BaseController {
     @GetMapping("/list")
     public TableDataInfo<FocusAssessmentVo> list(FocusAssessmentBo bo, PageQuery pageQuery) {
         return assessmentService.queryPageList(bo, pageQuery);
+    }
+
+    /** 可引用评估列表（仅 status=3 已完成，按儿童；待复核 / 进行中不可选，AC-04） */
+    @SaCheckPermission("focus:plan:add")
+    @GetMapping("/referenceable")
+    public R<List<FocusAssessmentReferenceVo>> referenceable(@RequestParam(required = false) Long childId) {
+        return R.ok(assessmentService.listReferenceable(childId));
     }
 
     /** 评估详情（9 维度任务配置、明细、得分、复核信息） */

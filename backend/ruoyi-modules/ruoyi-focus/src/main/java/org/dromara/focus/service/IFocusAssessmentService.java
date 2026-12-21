@@ -11,8 +11,11 @@ import org.dromara.focus.domain.vo.FocusAssessmentCompareVo;
 import org.dromara.focus.domain.vo.FocusAssessmentDetailVo;
 import org.dromara.focus.domain.vo.FocusAssessmentExportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentItemVo;
+import org.dromara.focus.domain.vo.FocusAssessmentReferenceVo;
 import org.dromara.focus.domain.vo.FocusAssessmentReportVo;
 import org.dromara.focus.domain.vo.FocusAssessmentVo;
+
+import java.util.List;
 
 /**
  * 评估服务接口（F3.1–F3.9，T11）
@@ -26,6 +29,9 @@ public interface IFocusAssessmentService {
 
     /** 评估详情（9 维度任务配置、明细、得分、复核信息） */
     FocusAssessmentDetailVo queryDetail(Long id);
+
+    /** 可引用评估列表（按儿童过滤且仅 status=3 已完成复核，R03 / AC-04，供计划引用） */
+    List<FocusAssessmentReferenceVo> listReferenceable(Long childId);
 
     /** 发起评估（校验同意、儿童在训、同类型进行中 / 待复核唯一） */
     Long start(FocusAssessmentStartBo bo);

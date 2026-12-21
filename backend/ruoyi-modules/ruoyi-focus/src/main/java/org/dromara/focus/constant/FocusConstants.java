@@ -66,6 +66,28 @@ public interface FocusConstants {
     String ASSESS_STATUS_DONE = "3";
     String ASSESS_STATUS_VOID = "4";
 
+    /** 计划类型（focus_iep_plan.plan_type：1 IEP 教育 2 IRP 康复 3 送教上门教育康复方案） */
+    String PLAN_TYPE_IEP = "1";
+    String PLAN_TYPE_IRP = "2";
+    String PLAN_TYPE_SJ = "3";
+
+    /** 计划状态（focus_iep_plan.status：0 草稿 1 待审议 2 待签字 3 已生效 4 执行中 5 待复评 6 已结案 7 已修订） */
+    String PLAN_STATUS_DRAFT = "0";
+    String PLAN_STATUS_REVIEW = "1";
+    String PLAN_STATUS_SIGN = "2";
+    String PLAN_STATUS_EFFECTIVE = "3";
+    String PLAN_STATUS_EXECUTING = "4";
+    String PLAN_STATUS_STAGE_REVIEW = "5";
+    String PLAN_STATUS_CLOSED = "6";
+    String PLAN_STATUS_REVISED = "7";
+
+    /** 目标类型（1 长期 2 短期） */
+    String GOAL_TYPE_LONG = "1";
+    String GOAL_TYPE_SHORT = "2";
+
+    /** 目标状态（1 未开始 2 进行中 3 已达成 4 未达成 5 已调整 6 已取消） */
+    String GOAL_STATUS_NOT_STARTED = "1";
+
     /** 业务编号前缀（BizNoGenerator） */
     String PREFIX_CHILD = "C";
     String PREFIX_ASSESSMENT = "AS";
