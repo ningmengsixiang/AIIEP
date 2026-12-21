@@ -57,8 +57,14 @@
             <artifactId>ruoyi-common-sensitive</artifactId>
         </dependency>
         <dependency>
-        <groupId>org.dromara</groupId>
-        <artifactId>ruoyi-system</artifactId>
-    </dependency>
+            <groupId>org.dromara</groupId>
+            <artifactId>ruoyi-system</artifactId>
+        </dependency>
+        <!-- 儿童档案包 PDF 生成（T06 / F2.6，中文字体走内置 CJK cmaps，不内嵌字体） -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>2.0.3</version>
+        </dependency>
     </dependencies>
 </project>
