@@ -200,4 +200,20 @@ public interface FocusConstants {
     String CONFIG_TRAINING_MAX_LIMIT = "focus.training.max.limit";
     int DEFAULT_TRAINING_MAX_MINUTES = 15;
     int DEFAULT_TRAINING_MAX_LIMIT = 30;
+
+    /** 观察记录场景（focus_observation.scene：1 课堂 2 训练 3 家庭） */
+    String OBS_SCENE_CLASS = "1";
+    String OBS_SCENE_TRAIN = "2";
+    String OBS_SCENE_FAMILY = "3";
+
+    /** 观察记录来源（focus_observation.data_source：1 设备 2 专业观察，3 演示模拟沿用全局 data_source 约定） */
+    String OBS_DATA_SOURCE_DEVICE = "1";
+    String OBS_DATA_SOURCE_PRO = "2";
+
+    /** 观察记录本人可编辑窗口（小时，DDD ObservationRecord.update：仅本人且 24 小时内） */
+    int OBS_EDIT_WINDOW_HOURS = 24;
+
+    /** 周月聚合周期类型（T20 F7.3） */
+    String PERIOD_TYPE_WEEK = "week";
+    String PERIOD_TYPE_MONTH = "month";
 }

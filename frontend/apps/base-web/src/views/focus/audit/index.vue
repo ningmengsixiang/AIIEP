@@ -31,6 +31,7 @@ const MODULE_LABELS: Record<string, string> = {
   consent: '知情同意',
   grant: '跨机构授权',
   meeting: '会议',
+  observation: '观察记录',
   org: '机构',
   plan: '计划',
   referral: '转介安置',

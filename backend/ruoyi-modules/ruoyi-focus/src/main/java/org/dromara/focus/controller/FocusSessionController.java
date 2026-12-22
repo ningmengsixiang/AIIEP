@@ -12,7 +12,9 @@ import org.dromara.focus.domain.bo.FocusSessionAbortBo;
 import org.dromara.focus.domain.bo.FocusSessionCorrectBo;
 import org.dromara.focus.domain.bo.FocusSessionFinishBo;
 import org.dromara.focus.domain.bo.FocusSessionStartBo;
+import org.dromara.focus.domain.service.TrainingDataAggregator;
 import org.dromara.focus.domain.vo.FocusSessionSummaryVo;
+import org.dromara.focus.domain.vo.FocusTrainingPeriodSummaryVo;
 import org.dromara.focus.domain.vo.FocusSessionVo;
 import org.dromara.focus.service.IFocusTrainingSessionService;
 import org.springframework.validation.annotation.Validated;
@@ -40,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class FocusSessionController extends BaseController {
 
     private final IFocusTrainingSessionService sessionService;
+    private final TrainingDataAggregator trainingDataAggregator;
 
     /** 训练记录分页列表 */
     @SaCheckPermission("focus:session:list")
@@ -65,6 +68,15 @@ public class FocusSessionController extends BaseController {
                                             @RequestParam(required = false) String from,
                                             @RequestParam(required = false) String to) {
         return R.ok(sessionService.summary(childId, from, to));
+    }
+
+    /** 训练周 / 月聚合（次数、时长、出勤率、维度占比、目标进度） */
+    @SaCheckPermission("focus:session:list")
+    @GetMapping("/period-summary")
+    public R<FocusTrainingPeriodSummaryVo> periodSummary(@RequestParam Long childId,
+                                                         @RequestParam String periodType,
+                                                         @RequestParam(required = false) String anchor) {
+        return R.ok(trainingDataAggregator.periodSummary(childId, periodType, anchor));
     }
 
     /** 场次详情（含更正申请留痕） */
