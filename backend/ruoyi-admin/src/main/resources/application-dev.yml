@@ -268,3 +268,9 @@ justauth:
       client-id: 10**********6
       client-secret: 1f7d08**********5b7**********29e
       redirect-uri: ${justauth.address}/social-callback?source=gitea
+
+--- # 家长端 H5 本地联调：验证码在接口返回 devCode（生产 application.yml 默认关闭）
+focus:
+  parent:
+    sms:
+      expose-code: true

@@ -81,6 +81,45 @@ public class AuditRecorder {
         return auditId;
     }
 
+    /**
+     * 家长端动作审计（无机构登录态，操作人统一记为「家长」，主体 ID 写入 afterJson）。
+     */
+    public Long recordParent(String tenantId, String module, String action, String objType, String objId,
+                             String objName, String beforeJson, String afterJson, String result,
+                             String errorMsg, String reason) {
+        try {
+            FocusAuditLog entry = new FocusAuditLog();
+            entry.setTenantId(tenantId);
+            entry.setModule(module);
+            entry.setAction(action);
+            entry.setObjType(objType);
+            entry.setObjId(objId);
+            entry.setObjName(StrUtil.subPre(objName, 200));
+            entry.setBeforeJson(beforeJson);
+            entry.setAfterJson(afterJson);
+            entry.setResult(result);
+            entry.setErrorMsg(errorMsg);
+            entry.setReason(StrUtil.subPre(reason, 500));
+            entry.setOpTime(new Date());
+            entry.setCreateTime(new Date());
+            entry.setUserName("家长");
+            entry.setRoleName("监护人");
+            HttpServletRequest request = ServletUtils.getRequest();
+            if (request != null) {
+                entry.setIp(ServletUtils.getClientIP(request));
+            }
+            if (StrUtil.isNotBlank(tenantId)) {
+                TenantHelper.dynamic(tenantId, () -> auditLogMapper.insert(entry));
+            } else {
+                TenantHelper.ignore(() -> auditLogMapper.insert(entry));
+            }
+            return entry.getId();
+        } catch (Exception e) {
+            log.warn("家长端审计日志写入失败 module={} action={} objId={}", module, action, objId, e);
+            return null;
+        }
+    }
+
     private LoginUser currentUser() {
         try {
             return LoginHelper.getLoginUser();

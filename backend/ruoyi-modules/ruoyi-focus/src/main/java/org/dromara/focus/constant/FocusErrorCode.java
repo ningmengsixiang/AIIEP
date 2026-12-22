@@ -19,6 +19,8 @@ public enum FocusErrorCode {
     CONSENT_SCOPE_MISSING(40302, "监护人未勾选该项同意，无法使用该功能"),
     CHILD_SCOPE_DENIED(40303, "无权访问该儿童数据"),
     DATA_GRANT_INVALID(40304, "跨机构授权无效或已过期"),
+    PARENT_ACCOUNT_INVALID(40305, "家长账号已注销，或与当前儿童绑定已解除"),
+    PARENT_NOT_PRIMARY(40306, "非主监护人，无权执行签字、授权、续期或注销"),
     ASSESS_IN_PROGRESS(40901, "该儿童存在进行中或待复核的同类型评估"),
     ASSESS_NOT_REVIEWED(40902, "引用的评估尚未完成复核"),
     PLAN_RUNNING_EXISTS(40903, "该儿童已存在执行中的同类型计划"),

@@ -115,6 +115,8 @@ security:
     - /error
     - /*/api-docs
     - /*/api-docs/**
+    # 家长端 H5 独立 token（由 ParentAuthInterceptor 校验 /api/parent/**）
+    - /api/parent/**
 
 # 多租户配置
 tenant:
@@ -284,3 +286,10 @@ flow:
 focus:
   global-index:
     hash-salt: ${FOCUS_GLOBAL_INDEX_HASH_SALT:AiepFocusGlobalIndexHmacSalt2026}
+  parent:
+    token:
+      ttl-hours: 168
+    bind:
+      expire-days: 7
+    sms:
+      expose-code: false
