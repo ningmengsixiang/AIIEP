@@ -11,6 +11,28 @@
     <link rel="icon" type="image/png" href="/aiiep-logo.png" />
   </head>
   <body>
+    <style>
+      .child-boot-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eaf5ff;
+      }
+
+      .child-boot-loading img {
+        display: block;
+        width: 104px;
+        height: 104px;
+        object-fit: contain;
+        border-radius: 26px;
+      }
+    </style>
+    <div class="child-boot-loading" id="__child-loading__">
+      <img src="/aiiep-logo.png" alt="AiIEP 智能成长教育" />
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

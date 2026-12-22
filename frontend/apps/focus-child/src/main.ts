@@ -28,3 +28,5 @@ setUnauthorizedHandler(() => {
 });
 
 app.mount('#app');
+
+document.querySelector('#__child-loading__')?.remove();

@@ -72,66 +72,21 @@ function onTransitionEnd() {
     "
     @transitionend="onTransitionEnd"
   >
-    <div
-      :class="{ paused: !renderSpinner }"
+    <img
       v-if="renderSpinner"
-      class="loader before:bg-primary/50 after:bg-primary relative size-12 before:absolute before:top-15 before:left-0 before:h-1.25 before:w-12 before:rounded-full before:content-[''] after:absolute after:top-0 after:left-0 after:h-full after:w-full after:rounded after:content-['']"
-    ></div>
+      class="loading-logo"
+      src="/home/logo.png"
+      alt="AiIEP 智能成长教育"
+    />
   </div>
 </template>
 
 <style scoped>
-.paused {
-  &::before {
-    animation-play-state: paused !important;
-  }
-
-  &::after {
-    animation-play-state: paused !important;
-  }
-}
-
-.loader {
-  &::before {
-    animation: loader-shadow-ani 0.5s linear infinite;
-  }
-
-  &::after {
-    animation: loader-jump-ani 0.5s linear infinite;
-  }
-}
-
-@keyframes loader-jump-ani {
-  15% {
-    border-bottom-right-radius: 3px;
-  }
-
-  25% {
-    transform: translateY(9px) rotate(22.5deg);
-  }
-
-  50% {
-    border-bottom-right-radius: 40px;
-    transform: translateY(18px) scale(1, 0.9) rotate(45deg);
-  }
-
-  75% {
-    transform: translateY(9px) rotate(67.5deg);
-  }
-
-  100% {
-    transform: translateY(0) rotate(90deg);
-  }
-}
-
-@keyframes loader-shadow-ani {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-
-  50% {
-    transform: scale(1.2, 1);
-  }
+.loading-logo {
+  display: block;
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+  border-radius: 20px;
 }
 </style>

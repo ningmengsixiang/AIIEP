@@ -79,13 +79,11 @@ function onTransitionEnd() {
     @transitionend="onTransitionEnd"
   >
     <slot name="icon" v-if="renderSpinner">
-      <span class="dot relative inline-block size-9 text-3xl">
-        <i
-          v-for="index in 4"
-          :key="index"
-          class="bg-primary absolute block size-4 origin-[50%_50%] scale-75 rounded-full opacity-30"
-        ></i>
-      </span>
+      <img
+        class="loading-logo"
+        src="/home/logo.png"
+        alt="AiIEP 智能成长教育"
+      />
     </slot>
 
     <div v-if="text" class="text-primary mt-4 text-xs">{{ text }}</div>
@@ -94,47 +92,11 @@ function onTransitionEnd() {
 </template>
 
 <style scoped>
-.dot {
-  transform: rotate(45deg);
-  animation: rotate-ani 1.2s infinite linear;
-}
-
-.dot i {
-  animation: spin-move-ani 1s infinite linear alternate;
-}
-
-.dot i:nth-child(1) {
-  top: 0;
-  left: 0;
-}
-
-.dot i:nth-child(2) {
-  top: 0;
-  right: 0;
-  animation-delay: 0.4s;
-}
-
-.dot i:nth-child(3) {
-  right: 0;
-  bottom: 0;
-  animation-delay: 0.8s;
-}
-
-.dot i:nth-child(4) {
-  bottom: 0;
-  left: 0;
-  animation-delay: 1.2s;
-}
-
-@keyframes rotate-ani {
-  to {
-    transform: rotate(405deg);
-  }
-}
-
-@keyframes spin-move-ani {
-  to {
-    opacity: 1;
-  }
+.loading-logo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border-radius: 16px;
 }
 </style>
