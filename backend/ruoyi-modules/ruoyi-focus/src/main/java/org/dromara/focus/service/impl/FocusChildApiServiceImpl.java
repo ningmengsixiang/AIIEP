@@ -16,6 +16,10 @@ import org.dromara.focus.domain.FocusChild;
 import org.dromara.focus.domain.FocusDimension;
 import org.dromara.focus.domain.bo.FocusAssessmentItemBo;
 import org.dromara.focus.domain.bo.FocusChildAssessmentItemBo;
+import org.dromara.focus.domain.bo.FocusChildSessionSyncBo;
+import org.dromara.focus.domain.bo.FocusSessionAbortBo;
+import org.dromara.focus.domain.bo.FocusSessionFinishBo;
+import org.dromara.focus.domain.bo.FocusSessionStartBo;
 import org.dromara.focus.domain.service.ChildScopeService;
 import org.dromara.focus.domain.service.ConsentGuard;
 import org.dromara.focus.domain.vo.FocusAssessmentItemVo;
@@ -26,6 +30,9 @@ import org.dromara.focus.domain.vo.FocusChildOperatorVo;
 import org.dromara.focus.domain.vo.FocusChildTaskItemVo;
 import org.dromara.focus.domain.vo.FocusChildTaskVo;
 import org.dromara.focus.domain.vo.FocusChildTasksVo;
+import org.dromara.focus.domain.vo.FocusChildTrainDetailVo;
+import org.dromara.focus.domain.vo.FocusSessionSyncResultVo;
+import org.dromara.focus.domain.vo.FocusSessionVo;
 import org.dromara.focus.mapper.FocusAssessTaskMapper;
 import org.dromara.focus.mapper.FocusAssessmentItemMapper;
 import org.dromara.focus.mapper.FocusAssessmentMapper;
@@ -33,6 +40,7 @@ import org.dromara.focus.mapper.FocusChildMapper;
 import org.dromara.focus.mapper.FocusDimensionMapper;
 import org.dromara.focus.service.IFocusAssessmentService;
 import org.dromara.focus.service.IFocusChildApiService;
+import org.dromara.focus.service.IFocusTrainingSessionService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -76,6 +84,7 @@ public class FocusChildApiServiceImpl implements IFocusChildApiService {
     private final ChildScopeService scopeService;
     private final ConsentGuard consentGuard;
     private final IFocusAssessmentService assessmentService;
+    private final IFocusTrainingSessionService trainingSessionService;
     private final JdbcTemplate jdbcTemplate;
 
     /** 儿童端功能开关（默认开启；平台母版租户 000000 始终关闭） */
@@ -115,11 +124,55 @@ public class FocusChildApiServiceImpl implements IFocusChildApiService {
             + "    where r.tenant_id = a.tenant_id and r.child_id = a.child_id and r.del_flag = '0' "
             + "      and r.status = '1' and r.expire_date >= curdate() and (r.scope & 1) = 1) "
             + "order by a.assess_date asc, a.id asc";
-        List<FocusChildTaskVo> tasks = jdbcTemplate.query(sql, (rs, rowNum) -> toTaskVo(rs), userId, tenantId);
+        List<FocusChildTaskVo> tasks = new ArrayList<>(
+            jdbcTemplate.query(sql, (rs, rowNum) -> toTaskVo(rs), userId, tenantId));
+        tasks.addAll(loadTrainTasks(tenantId, userId));
         FocusChildTasksVo vo = new FocusChildTasksVo();
         vo.setOperator(operatorVo(tenantId, userId));
-        vo.setTasks(tasks == null ? new ArrayList<>() : tasks);
+        vo.setTasks(tasks);
         return vo;
+    }
+
+    /**
+     * 生效训练计划项任务（T18）：同儿童合并展示，只返回负责儿童、在训、同意有效（bit 1）、
+     * 计划当前版本且 3已生效/4执行中、计划项生效且 change_flag=0、关卡上架的数据。
+     */
+    private List<FocusChildTaskVo> loadTrainTasks(String tenantId, Long userId) {
+        String sql = "select tp.id plan_item_id, tp.child_id, c.name child_name, tp.goal_id, tp.activity_desc, "
+            + "tp.minutes, l.level_code, l.level_name, g.goal_desc "
+            + "from focus_training_plan tp "
+            + "join focus_iep_plan p on p.id = tp.plan_id and p.tenant_id = tp.tenant_id "
+            + "  and p.del_flag = '0' and p.is_current = '1' and p.status in ('3', '4') "
+            + "join focus_child c on c.id = tp.child_id and c.tenant_id = tp.tenant_id "
+            + "  and c.del_flag = '0' and c.status = '1' "
+            + "join focus_level l on l.id = tp.level_id and l.tenant_id = tp.tenant_id "
+            + "  and l.del_flag = '0' and l.status = '1' "
+            + "left join focus_iep_goal g on g.id = tp.goal_id and g.tenant_id = tp.tenant_id and g.del_flag = '0' "
+            + "where tp.tenant_id = ? and tp.del_flag = '0' and tp.status = '1' and tp.change_flag = '0' "
+            + "  and exists (select 1 from focus_child_member m where m.tenant_id = tp.tenant_id "
+            + "    and m.child_id = tp.child_id and m.user_id = ? and m.del_flag = '0') "
+            + "  and exists (select 1 from focus_consent_record r where r.tenant_id = tp.tenant_id "
+            + "    and r.child_id = tp.child_id and r.del_flag = '0' and r.status = '1' "
+            + "    and r.expire_date >= curdate() and (r.scope & 1) = 1) "
+            + "order by tp.child_id asc, tp.id asc";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            FocusChildTaskVo vo = new FocusChildTaskVo();
+            vo.setTaskType("train");
+            long planItemId = rs.getLong("plan_item_id");
+            vo.setId(planItemId);
+            vo.setPlanItemId(planItemId);
+            vo.setChildId(rs.getLong("child_id"));
+            vo.setChildName(rs.getString("child_name"));
+            String levelName = rs.getString("level_name");
+            vo.setTitle(StrUtil.blankToDefault(levelName, "训练任务"));
+            vo.setLevelName(levelName);
+            vo.setLevelCode(rs.getString("level_code"));
+            vo.setMinutes(rs.getInt("minutes"));
+            long goalId = rs.getLong("goal_id");
+            vo.setGoalDesc(goalId > 0 ? rs.getString("goal_desc") : null);
+            vo.setActivityDesc(rs.getString("activity_desc"));
+            return vo;
+        }, tenantId, userId);
     }
 
     // ==================== 评估详情 ====================
@@ -248,6 +301,38 @@ public class FocusChildApiServiceImpl implements IFocusChildApiService {
         req.setDataSource("2");
         req.setRemark(StrUtil.trimToNull(bo.getRemark()));
         return assessmentService.recordItem(id, req);
+    }
+
+    // ==================== 训练任务（T18） ====================
+
+    @Override
+    public FocusChildTrainDetailVo trainDetail(Long planItemId) {
+        requireEnabled(tenantId());
+        return trainingSessionService.childTrainDetail(planItemId);
+    }
+
+    @Override
+    public FocusSessionVo startSession(FocusSessionStartBo bo) {
+        requireEnabled(tenantId());
+        return trainingSessionService.childStartSession(bo);
+    }
+
+    @Override
+    public FocusSessionVo finishSession(String sessionId, FocusSessionFinishBo bo) {
+        requireEnabled(tenantId());
+        return trainingSessionService.childFinishSession(sessionId, bo);
+    }
+
+    @Override
+    public FocusSessionVo abortSession(String sessionId, FocusSessionAbortBo bo) {
+        requireEnabled(tenantId());
+        return trainingSessionService.childAbortSession(sessionId, bo);
+    }
+
+    @Override
+    public List<FocusSessionSyncResultVo> syncSessions(FocusChildSessionSyncBo bo) {
+        requireEnabled(tenantId());
+        return trainingSessionService.syncOfflineSessions(bo);
     }
 
     // ==================== 私有辅助 ====================

@@ -80,4 +80,12 @@ public interface IFocusPlanService {
 
     /** 执行看板（目标状态、训练场次 / 时长、周计划完成率、超期提示） */
     FocusPlanBoardVo board(Long id);
+
+    /**
+     * 首个训练场次完成联动：当前版本计划 已生效(3) → 执行中(4)，写计划编辑审计。
+     *
+     * <p>内部领域联动方法，不做儿童范围校验（由事件触发方完成）；计划不在 3 或非当前版本时
+     * 保持原状态不报错，返回是否实际发生状态迁移。</p>
+     */
+    boolean markExecuting(Long planId);
 }

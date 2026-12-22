@@ -837,6 +837,46 @@ public class FocusPlanServiceImpl implements IFocusPlanService {
         return vo;
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean markExecuting(Long planId) {
+        if (planId == null) {
+            return false;
+        }
+        String tenantId = tenantId();
+        FocusIepPlan plan = baseMapper.selectOne(Wrappers.<FocusIepPlan>lambdaQuery()
+            .eq(FocusIepPlan::getId, planId)
+            .eq(FocusIepPlan::getTenantId, tenantId)
+            .eq(FocusIepPlan::getDelFlag, FocusConstants.DEL_FLAG_NORMAL));
+        if (plan == null) {
+            return false;
+        }
+        if (!FocusConstants.PLAN_STATUS_EFFECTIVE.equals(plan.getStatus())
+            || !"1".equals(plan.getIsCurrent())) {
+            return false;
+        }
+        Map<String, Object> before = planSnapshot(plan);
+        Date now = new Date();
+        LambdaUpdateWrapper<FocusIepPlan> uw = Wrappers.lambdaUpdate();
+        uw.eq(FocusIepPlan::getId, plan.getId())
+            .eq(FocusIepPlan::getTenantId, tenantId)
+            .eq(FocusIepPlan::getStatus, FocusConstants.PLAN_STATUS_EFFECTIVE)
+            .eq(FocusIepPlan::getIsCurrent, "1")
+            .eq(FocusIepPlan::getDelFlag, FocusConstants.DEL_FLAG_NORMAL)
+            .set(FocusIepPlan::getStatus, FocusConstants.PLAN_STATUS_EXECUTING)
+            .set(FocusIepPlan::getUpdateTime, now);
+        int rows = baseMapper.update(null, uw);
+        if (rows == 0) {
+            return false;
+        }
+        plan.setStatus(FocusConstants.PLAN_STATUS_EXECUTING);
+        plan.setUpdateTime(now);
+        Map<String, Object> after = planSnapshot(plan);
+        after.put("trigger", "training_session_completed");
+        auditSubEdit(plan, "mark_executing", before, after);
+        return true;
+    }
+
     // ==================== 私有辅助：数据访问与权限 ====================
 
     private FocusIepPlan requirePlanWithAccess(Long id) {

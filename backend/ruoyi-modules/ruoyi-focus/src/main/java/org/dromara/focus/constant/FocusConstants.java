@@ -181,4 +181,23 @@ public interface FocusConstants {
 
     /** 训练计划项编号前缀（TP-yymm-0001） */
     String PREFIX_TRAINING_ITEM = "TP";
+
+    /** 训练场次状态（focus_training_session.status：0 进行中 1 完成 2 中止） */
+    String SESSION_STATUS_IN_PROGRESS = "0";
+    String SESSION_STATUS_FINISHED = "1";
+    String SESSION_STATUS_ABORTED = "2";
+
+    /** 训练场次来源（focus_training_session.source：1 设备采集 2 治疗师旁记） */
+    String SESSION_SOURCE_DEVICE = "1";
+    String SESSION_SOURCE_MANUAL = "2";
+
+    /** 离线补传标记（focus_training_session.offline_flag：0 否 1 是） */
+    String OFFLINE_FLAG_NO = "0";
+    String OFFLINE_FLAG_YES = "1";
+
+    /** 单次训练时长守护参数（SDD 系统参数：默认 15 分钟，机构可配，硬上限 30 分钟） */
+    String CONFIG_TRAINING_MAX_MINUTES = "focus.training.max.minutes";
+    String CONFIG_TRAINING_MAX_LIMIT = "focus.training.max.limit";
+    int DEFAULT_TRAINING_MAX_MINUTES = 15;
+    int DEFAULT_TRAINING_MAX_LIMIT = 30;
 }
