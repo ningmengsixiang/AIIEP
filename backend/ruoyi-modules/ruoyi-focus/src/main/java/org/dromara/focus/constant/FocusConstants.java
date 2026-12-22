@@ -19,11 +19,26 @@ public interface FocusConstants {
     String DEL_FLAG_NORMAL = "0";
     String DEL_FLAG_DELETED = "1";
 
-    /** 同意范围位（scope bits，与字典 focus_consent_scope 对齐：1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享） */
+    /**
+     * 同意范围位（scope bits，与字典 focus_consent_scope 对齐）：
+     * 1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享 /
+     * 8 筛查视频 / 16 辅助检查数据 / 32 数字疗法与AI对话 / 64 家庭任务与打卡 /
+     * 128 课堂观察与融合教育 / 256 跨机构共享升级 / 512 远程督导
+     */
     int CONSENT_SCOPE_ASSESS_TRAIN = 1;
     int CONSENT_SCOPE_EYE = 2;
     int CONSENT_SCOPE_SHARE = 4;
-    int CONSENT_SCOPE_ALL = CONSENT_SCOPE_ASSESS_TRAIN | CONSENT_SCOPE_EYE | CONSENT_SCOPE_SHARE;
+    int CONSENT_SCOPE_SCREEN_VIDEO = 8;
+    int CONSENT_SCOPE_ASSIST_EXAM = 16;
+    int CONSENT_SCOPE_DTX_AI = 32;
+    int CONSENT_SCOPE_HOME_TASK = 64;
+    int CONSENT_SCOPE_CLASSROOM = 128;
+    int CONSENT_SCOPE_SHARE_UPGRADE = 256;
+    int CONSENT_SCOPE_SUPERVISION = 512;
+    int CONSENT_SCOPE_ALL = CONSENT_SCOPE_ASSESS_TRAIN | CONSENT_SCOPE_EYE | CONSENT_SCOPE_SHARE
+        | CONSENT_SCOPE_SCREEN_VIDEO | CONSENT_SCOPE_ASSIST_EXAM | CONSENT_SCOPE_DTX_AI
+        | CONSENT_SCOPE_HOME_TASK | CONSENT_SCOPE_CLASSROOM | CONSENT_SCOPE_SHARE_UPGRADE
+        | CONSENT_SCOPE_SUPERVISION;
 
     /** 同意记录状态（focus_consent_record.status：1 有效 2 已撤回 3 已过期 4 已变更） */
     String CONSENT_RECORD_VALID = "1";

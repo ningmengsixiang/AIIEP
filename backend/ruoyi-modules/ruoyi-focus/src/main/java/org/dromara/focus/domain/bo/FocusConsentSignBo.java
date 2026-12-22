@@ -27,7 +27,7 @@ public class FocusConsentSignBo implements Serializable {
     @NotNull(message = "儿童ID不能为空")
     private Long childId;
 
-    /** 同意范围位串（1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享） */
+    /** 同意范围位串（1 评估训练数据 / 2 影像眼动 / 4 对外共享 / 8 筛查视频 / 16 辅助检查 / 32 数疗与AI对话 / 64 家庭任务与打卡 / 128 课堂观察与融合教育 / 256 跨机构共享升级 / 512 远程督导） */
     @NotNull(message = "同意范围不能为空")
     @Min(value = 1, message = "至少勾选一项同意内容")
     private Integer scope;

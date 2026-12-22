@@ -20,7 +20,9 @@ import java.util.List;
  *
  * <ul>
  *   <li>有效同意 = 该儿童 {@code status='1'} 且 {@code expire_date >= 今天}（过期日期早于今日即失效，不依赖定时任务先行置状态）；</li>
- *   <li>范围位：1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享，逐位校验。</li>
+ *   <li>范围位（1–512，见 {@code ConsentScopes}）：1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享 /
+ *   8 筛查视频 / 16 辅助检查 / 32 数疗与AI对话 / 64 家庭任务与打卡 / 128 课堂观察与融合教育 /
+ *   256 跨机构共享升级 / 512 远程督导，逐位校验；单项撤回后对应位从掩码移除，其余位不受影响。</li>
  * </ul>
  *
  * @author aiep-focus
@@ -50,7 +52,7 @@ public class ConsentGuard {
      * 校验该儿童存在覆盖 scopeBit 的有效同意。
      *
      * @param childId  儿童ID
-     * @param scopeBit 需要校验的范围位（1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享；传 0 仅校验存在有效同意）
+     * @param scopeBit 需要校验的范围位（1–512；传 0 仅校验存在有效同意）
      * @return 命中的有效同意记录
      */
     public FocusConsentRecord check(Long childId, int scopeBit) {

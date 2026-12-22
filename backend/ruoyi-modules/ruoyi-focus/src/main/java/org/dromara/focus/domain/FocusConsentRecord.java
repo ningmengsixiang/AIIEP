@@ -39,8 +39,11 @@ public class FocusConsentRecord extends TenantEntity {
     /** 类型（1初始 2续签 3范围变更） */
     private String consentType;
 
-    /** 同意范围位串（1评估训练数据 2影像眼动 4对外共享） */
+    /** 同意范围位串（1–512，见 focus_consent_scope 字典） */
     private Integer scope;
+
+    /** 单项撤回记录 JSON（数组：scopeBit / scopeLabel / time / reason） */
+    private String scopeWithdrawJson;
 
     /** 同意书模板版本 */
     private String versionNo;

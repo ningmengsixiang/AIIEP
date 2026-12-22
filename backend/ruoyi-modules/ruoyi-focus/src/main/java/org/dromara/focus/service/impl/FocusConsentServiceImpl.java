@@ -3,6 +3,8 @@ package org.dromara.focus.service.impl;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONArray;
+import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -13,6 +15,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.page.TableDataInfo;
 import org.dromara.common.tenant.helper.TenantHelper;
+import org.dromara.focus.constant.ConsentScopes;
 import org.dromara.focus.constant.FocusConstants;
 import org.dromara.focus.constant.FocusErrorCode;
 import org.dromara.focus.domain.FocusChild;
@@ -21,6 +24,7 @@ import org.dromara.focus.domain.bo.FocusConsentBo;
 import org.dromara.focus.domain.bo.FocusConsentSignBo;
 import org.dromara.focus.domain.bo.FocusConsentWithdrawBo;
 import org.dromara.focus.domain.event.ConsentExpiredEvent;
+import org.dromara.focus.domain.event.ConsentScopeWithdrawnEvent;
 import org.dromara.focus.domain.event.ConsentSignedEvent;
 import org.dromara.focus.domain.event.ConsentWithdrawnEvent;
 import org.dromara.focus.domain.service.ChildScopeService;
@@ -68,11 +72,6 @@ public class FocusConsentServiceImpl implements IFocusConsentService {
     private static final int AUDIT_JSON_MAX = 2000;
     private static final List<String> CONSENT_TYPES = List.of("1", "2", "3");
     private static final List<String> SIGN_TYPES = List.of("1", "2");
-    private static final int[] SCOPE_BIT_ORDER = {1, 2, 4};
-    private static final Map<Integer, String> SCOPE_LABELS = Map.of(
-        FocusConstants.CONSENT_SCOPE_ASSESS_TRAIN, "评估与训练数据",
-        FocusConstants.CONSENT_SCOPE_EYE, "影像与眼动数据",
-        FocusConstants.CONSENT_SCOPE_SHARE, "向转介机构共享");
 
     private final FocusConsentRecordMapper consentMapper;
     private final FocusChildMapper childMapper;
@@ -178,7 +177,7 @@ public class FocusConsentServiceImpl implements IFocusConsentService {
     public FocusConsentValidVo checkConsent(Long childId, Integer scope) {
         int bit = scope == null ? FocusConstants.CONSENT_SCOPE_ASSESS_TRAIN : scope;
         if (bit <= 0 || (bit & ~FocusConstants.CONSENT_SCOPE_ALL) != 0) {
-            throw new ServiceException("同意范围位不合法（仅支持 1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享 的组合）", 400);
+            throw new ServiceException("同意范围位不合法（支持：" + ConsentScopes.describeAll() + " 的组合）", 400);
         }
         FocusChild child = requireChild(childId);
         scopeService.assertAccess(child);
@@ -198,7 +197,7 @@ public class FocusConsentServiceImpl implements IFocusConsentService {
 
         Integer scopeVal = bo.getScope();
         if (scopeVal == null || scopeVal <= 0 || (scopeVal & ~FocusConstants.CONSENT_SCOPE_ALL) != 0) {
-            throw new ServiceException("同意范围不合法（仅支持 1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享 的组合）", 400);
+            throw new ServiceException("同意范围不合法（支持：" + ConsentScopes.describeAll() + " 的组合）", 400);
         }
         String signType = StrUtil.isBlank(bo.getSignType()) ? "1" : StrUtil.trim(bo.getSignType());
         if (!SIGN_TYPES.contains(signType)) {
@@ -332,6 +331,76 @@ public class FocusConsentServiceImpl implements IFocusConsentService {
             throw new ServiceException("仅「有效」的同意记录可撤回", FocusErrorCode.STATE_NOT_ALLOWED.getCode());
         }
         Date now = new Date();
+        String nowText = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(now);
+        Integer scopeBit = bo.getScopeBit();
+
+        // ===== 单项撤回（2.0 扩展：按 scopeBit 撤回，其余同意项继续有效） =====
+        if (scopeBit != null) {
+            if (!ConsentScopes.isValidSingleBit(scopeBit)) {
+                throw new ServiceException("单项撤回范围位不合法（支持：" + ConsentScopes.describeAll() + "）", 400);
+            }
+            int currentScope = record.getScope() == null ? 0 : record.getScope();
+            if ((currentScope & scopeBit) != scopeBit) {
+                throw new ServiceException("当前有效同意不包含「" + ConsentScopes.label(scopeBit) + "」，无需撤回或已撤回", 400);
+            }
+            int newScope = currentScope & ~scopeBit;
+            boolean exhausted = newScope == 0;
+
+            JSONArray withdraws = parseWithdrawArray(record.getScopeWithdrawJson());
+            JSONObject item = new JSONObject();
+            item.set("scopeBit", scopeBit);
+            item.set("scopeLabel", ConsentScopes.label(scopeBit));
+            item.set("time", nowText);
+            item.set("reason", reason);
+            withdraws.add(item);
+
+            LambdaUpdateWrapper<FocusConsentRecord> uw = Wrappers.lambdaUpdate();
+            uw.eq(FocusConsentRecord::getId, id)
+                .eq(FocusConsentRecord::getTenantId, tenantId)
+                .eq(FocusConsentRecord::getStatus, FocusConstants.CONSENT_RECORD_VALID)
+                .eq(FocusConsentRecord::getScope, currentScope)
+                .set(FocusConsentRecord::getScope, newScope)
+                .set(FocusConsentRecord::getScopeWithdrawJson, withdraws.toString())
+                .set(FocusConsentRecord::getUpdateTime, now);
+            if (exhausted) {
+                uw.set(FocusConsentRecord::getStatus, FocusConstants.CONSENT_RECORD_WITHDRAWN)
+                    .set(FocusConsentRecord::getWithdrawReason, reason)
+                    .set(FocusConsentRecord::getWithdrawTime, now);
+            }
+            int rows = consentMapper.update(null, uw);
+            if (rows == 0) {
+                throw new ServiceException("同意记录状态已变化，请刷新后重试", FocusErrorCode.STATE_NOT_ALLOWED.getCode());
+            }
+
+            eventPublisher.publishEvent(
+                new ConsentScopeWithdrawnEvent(tenantId, child.getId(), record.getId(), scopeBit));
+
+            Map<String, Object> before = new LinkedHashMap<>();
+            before.put("status", FocusConstants.CONSENT_RECORD_VALID);
+            before.put("scope", currentScope);
+            before.put("scopeBit", scopeBit);
+            before.put("scopeLabel", ConsentScopes.label(scopeBit));
+            before.put("expireDate", str(record.getExpireDate()));
+            Map<String, Object> after = new LinkedHashMap<>();
+            after.put("childId", child.getId());
+            after.put("childNo", child.getChildNo());
+            after.put("childName", child.getName());
+            after.put("consentNo", record.getConsentNo());
+            after.put("scopeBit", scopeBit);
+            after.put("scopeLabel", ConsentScopes.label(scopeBit));
+            after.put("scope", newScope);
+            after.put("remainingScopeBits", ConsentScopes.bits(newScope));
+            after.put("remainingScopeLabels", ConsentScopes.labels(newScope));
+            after.put("recordStatus", exhausted ? FocusConstants.CONSENT_RECORD_WITHDRAWN : FocusConstants.CONSENT_RECORD_VALID);
+            after.put("reason", reason);
+            after.put("withdrawTime", nowText);
+            auditRecorder.record(tenantId, "consent", "withdraw_scope", "consent", String.valueOf(record.getId()),
+                record.getConsentNo(), truncateJson(JSONUtil.toJsonStr(before)),
+                truncateJson(JSONUtil.toJsonStr(after)), "1", null);
+            return;
+        }
+
+        // ===== 整条撤回（v1.0 兼容：scopeBit 为空） =====
         LambdaUpdateWrapper<FocusConsentRecord> uw = Wrappers.lambdaUpdate();
         uw.eq(FocusConsentRecord::getId, id)
             .eq(FocusConsentRecord::getTenantId, tenantId)
@@ -358,7 +427,7 @@ public class FocusConsentServiceImpl implements IFocusConsentService {
         after.put("consentNo", record.getConsentNo());
         after.put("status", FocusConstants.CONSENT_RECORD_WITHDRAWN);
         after.put("reason", reason);
-        after.put("withdrawTime", new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(now));
+        after.put("withdrawTime", nowText);
         auditRecorder.record(tenantId, "consent", "withdraw", "consent", String.valueOf(record.getId()),
             record.getConsentNo(), truncateJson(JSONUtil.toJsonStr(before)),
             truncateJson(JSONUtil.toJsonStr(after)), "1", null);
@@ -455,6 +524,8 @@ public class FocusConsentServiceImpl implements IFocusConsentService {
         }
         vo.setScopeBits(scopeBits(r.getScope()));
         vo.setScopeLabels(scopeLabels(r.getScope()));
+        vo.setScopeWithdrawJson(r.getScopeWithdrawJson());
+        vo.setScopeWithdraws(parseWithdraws(r.getScopeWithdrawJson()));
         long daysLeft = r.getExpireDate() == null ? 0 : ChronoUnit.DAYS.between(today, r.getExpireDate());
         vo.setDaysLeft(daysLeft);
         vo.setExpiringSoon(FocusConstants.CONSENT_RECORD_VALID.equals(r.getStatus())
@@ -473,6 +544,8 @@ public class FocusConsentServiceImpl implements IFocusConsentService {
         }
         vo.setScopeBits(scopeBits(r.getScope()));
         vo.setScopeLabels(scopeLabels(r.getScope()));
+        vo.setScopeWithdrawJson(r.getScopeWithdrawJson());
+        vo.setScopeWithdraws(parseWithdraws(r.getScopeWithdrawJson()));
         long daysLeft = r.getExpireDate() == null ? 0 : ChronoUnit.DAYS.between(LocalDate.now(), r.getExpireDate());
         vo.setDaysLeft(daysLeft);
         vo.setExpiringSoon(r.getExpireDate() != null && daysLeft >= 0 && daysLeft <= remindDays());
@@ -480,20 +553,38 @@ public class FocusConsentServiceImpl implements IFocusConsentService {
     }
 
     private List<Integer> scopeBits(Integer scope) {
-        List<Integer> bits = new ArrayList<>();
-        if (scope == null) {
-            return bits;
-        }
-        for (int bit : SCOPE_BIT_ORDER) {
-            if ((scope & bit) == bit) {
-                bits.add(bit);
-            }
-        }
-        return bits;
+        return ConsentScopes.bits(scope);
     }
 
     private List<String> scopeLabels(Integer scope) {
-        return scopeBits(scope).stream().map(SCOPE_LABELS::get).collect(Collectors.toList());
+        return ConsentScopes.labels(scope);
+    }
+
+    /** 解析 scope_withdraw_json；历史 null 或脏数据容错为空数组 */
+    private JSONArray parseWithdrawArray(String json) {
+        if (StrUtil.isBlank(json)) {
+            return new JSONArray();
+        }
+        try {
+            JSONArray arr = JSONUtil.parseArray(json);
+            return arr == null ? new JSONArray() : arr;
+        } catch (Exception e) {
+            log.warn("解析 scope_withdraw_json 失败，按空数组处理: {}", e.getMessage());
+            return new JSONArray();
+        }
+    }
+
+    private List<Map<String, Object>> parseWithdraws(String json) {
+        JSONArray arr = parseWithdrawArray(json);
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Object obj : arr) {
+            if (obj instanceof JSONObject jo) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.putAll(jo);
+                list.add(item);
+            }
+        }
+        return list;
     }
 
     private int remindDays() {

@@ -156,93 +156,7 @@ public class FocusDataGrantServiceImpl implements IFocusDataGrantService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long create(FocusDataGrantCreateBo bo) {
-        requireAdmin();
-        String tenantId = tenantId();
-        Integer scopes = bo.getScopes();
-        if (scopes == null || scopes <= 0 || (scopes & ~FocusConstants.GRANT_SCOPE_ALL) != 0) {
-            throw new ServiceException("授权范围不合法（仅支持 1 档案摘要 / 2 评估 / 4 计划 / 8 报告 的组合）", 400);
-        }
-        Integer days = bo.getDays();
-        if (days == null || days < 1 || days > 30) {
-            throw new ServiceException("授权天数须在 1–30 天之间", 400);
-        }
-        String toTenantId = StrUtil.trim(bo.getToTenantId());
-        if (StrUtil.isBlank(toTenantId)) {
-            throw new ServiceException("接收机构不能为空", 400);
-        }
-        if (tenantId.equals(toTenantId)) {
-            throw new ServiceException("接收机构不能为本机构", 400);
-        }
-        if (FocusConstants.MASTER_TENANT.equals(toTenantId)) {
-            throw new ServiceException("接收机构不能为平台租户", 400);
-        }
-        if (!tenantExists(toTenantId)) {
-            throw new ServiceException("接收机构不存在或已停用", 400);
-        }
-        FocusChild child = requireChild(bo.getChildId());
-        try {
-            consentGuard.check(child.getId(), FocusConstants.CONSENT_SCOPE_SHARE);
-        } catch (ServiceException e) {
-            if (e.getCode() == FocusErrorCode.CONSENT_SCOPE_MISSING.getCode()) {
-                throw new ServiceException("监护人未勾选「向转介机构共享」同意项，无法创建跨机构授权", 40302);
-            }
-            throw e;
-        }
-
-        // 入库列 datetime 精度为秒，先截断毫秒避免 MySQL 四舍五入导致 start_time 略晚于当前时间被误判「尚未生效」
-        long nowSec = (System.currentTimeMillis() / 1000) * 1000;
-        Date now = new Date(nowSec);
-        List<FocusDataGrant> actives = grantMapper.selectList(Wrappers.<FocusDataGrant>lambdaQuery()
-            .eq(FocusDataGrant::getChildId, child.getId())
-            .eq(FocusDataGrant::getToTenantId, toTenantId)
-            .eq(FocusDataGrant::getStatus, FocusConstants.GRANT_STATUS_VALID));
-        for (FocusDataGrant old : actives) {
-            boolean past = old.getExpireTime() != null && !old.getExpireTime().after(now);
-            if (!past) {
-                throw new ServiceException("该儿童对目标机构已存在有效授权（" + old.getGrantNo() + "），请先撤销原授权",
-                    FocusErrorCode.STATE_NOT_ALLOWED.getCode());
-            }
-            int rows = grantMapper.update(null, Wrappers.<FocusDataGrant>lambdaUpdate()
-                .eq(FocusDataGrant::getId, old.getId())
-                .eq(FocusDataGrant::getStatus, FocusConstants.GRANT_STATUS_VALID)
-                .set(FocusDataGrant::getStatus, FocusConstants.GRANT_STATUS_EXPIRED)
-                .set(FocusDataGrant::getUpdateTime, now));
-            if (rows > 0) {
-                old.setStatus(FocusConstants.GRANT_STATUS_EXPIRED);
-                auditExpired(old);
-            }
-        }
-
-        FocusDataGrant entity = new FocusDataGrant();
-        entity.setGrantNo(bizNoGenerator.nextGrantNo());
-        entity.setChildId(child.getId());
-        entity.setFromTenantId(tenantId);
-        entity.setToTenantId(toTenantId);
-        entity.setScopes(scopes);
-        entity.setStartTime(now);
-        entity.setExpireTime(new Date(now.getTime() + days * DAY_MILLIS));
-        entity.setStatus(FocusConstants.GRANT_STATUS_VALID);
-        entity.setReason(StrUtil.trimToNull(bo.getReason()));
-        entity.setDelFlag(FocusConstants.DEL_FLAG_NORMAL);
-        entity.setCreateTime(now);
-        entity.setCreateBy(currentUserId());
-        grantMapper.insert(entity);
-
-        Map<String, Object> after = new LinkedHashMap<>();
-        after.put("grantNo", entity.getGrantNo());
-        after.put("childId", child.getId());
-        after.put("childNo", child.getChildNo());
-        after.put("childName", child.getName());
-        after.put("toTenantId", toTenantId);
-        after.put("toTenantName", tenantName(toTenantId));
-        after.put("scopes", scopes);
-        after.put("scopeLabels", scopeLabels(scopes));
-        after.put("days", days);
-        after.put("expireTime", fmt(entity.getExpireTime()));
-        after.put("reason", entity.getReason());
-        auditRecorder.record(tenantId, "grant", "grant", "grant", String.valueOf(entity.getId()),
-            entity.getGrantNo(), null, truncateJson(JSONUtil.toJsonStr(after)), "1", null);
-        return entity.getId();
+        throw legacyReadOnly();
     }
 
     // ==================== 撤销授权 ====================
@@ -250,48 +164,12 @@ public class FocusDataGrantServiceImpl implements IFocusDataGrantService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void revoke(Long id, FocusDataGrantRevokeBo bo) {
-        requireAdmin();
-        String tenantId = tenantId();
-        if (id == null) {
-            throw new ServiceException("授权记录不存在", 404);
-        }
-        FocusDataGrant grant = grantMapper.selectById(id);
-        if (grant == null || !tenantId.equals(grant.getFromTenantId())) {
-            throw new ServiceException("授权记录不存在", 404);
-        }
-        String reason = bo == null ? null : StrUtil.trimToNull(bo.getReason());
-        if (reason == null) {
-            throw new ServiceException("撤销原因不能为空", 400);
-        }
-        if (!FocusConstants.GRANT_STATUS_VALID.equals(grant.getStatus())) {
-            throw new ServiceException("仅「有效」的授权可撤销", FocusErrorCode.STATE_NOT_ALLOWED.getCode());
-        }
-        Date now = new Date();
-        int rows = grantMapper.update(null, Wrappers.<FocusDataGrant>lambdaUpdate()
-            .eq(FocusDataGrant::getId, id)
-            .eq(FocusDataGrant::getFromTenantId, tenantId)
-            .eq(FocusDataGrant::getStatus, FocusConstants.GRANT_STATUS_VALID)
-            .set(FocusDataGrant::getStatus, FocusConstants.GRANT_STATUS_REVOKED)
-            .set(FocusDataGrant::getRevokeReason, reason)
-            .set(FocusDataGrant::getRevokeTime, now)
-            .set(FocusDataGrant::getUpdateTime, now));
-        if (rows == 0) {
-            throw new ServiceException("仅「有效」的授权可撤销", FocusErrorCode.STATE_NOT_ALLOWED.getCode());
-        }
-        Map<String, Object> before = new LinkedHashMap<>();
-        before.put("status", FocusConstants.GRANT_STATUS_VALID);
-        before.put("scopes", grant.getScopes());
-        before.put("expireTime", fmt(grant.getExpireTime()));
-        Map<String, Object> after = new LinkedHashMap<>();
-        after.put("grantNo", grant.getGrantNo());
-        after.put("childId", grant.getChildId());
-        after.put("toTenantId", grant.getToTenantId());
-        after.put("status", FocusConstants.GRANT_STATUS_REVOKED);
-        after.put("revokeReason", reason);
-        after.put("revokeTime", fmt(now));
-        auditRecorder.record(tenantId, "grant", "revoke", "grant", String.valueOf(grant.getId()),
-            grant.getGrantNo(), truncateJson(JSONUtil.toJsonStr(before)),
-            truncateJson(JSONUtil.toJsonStr(after)), "1", null);
+        throw legacyReadOnly();
+    }
+
+    /** 旧 v1.0 跨机构授权只读兼容提示（S8 下线新增写入入口，新业务走 2.0 共享授权） */
+    private ServiceException legacyReadOnly() {
+        return new ServiceException("v1.0 跨机构授权已只读，请使用 2.0 共享授权（/focus/share/grant）", 400);
     }
 
     // ==================== 跨租户只读（唯一放行点） ====================

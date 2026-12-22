@@ -44,16 +44,22 @@ import { dictLabel, getDictsApi, toOptions } from '#/api/system/dict';
 
 defineOptions({ name: 'FocusConsentList' });
 
-/** 同意范围位：1 评估与训练数据 / 2 影像与眼动数据 / 4 向转介机构共享 */
-const SCOPE_ASSESS_TRAIN = 1;
-const SCOPE_EYE = 2;
-const SCOPE_SHARE = 4;
-
-const SCOPE_FALLBACK: Record<number, string> = {
-  [SCOPE_ASSESS_TRAIN]: '评估与训练数据',
-  [SCOPE_EYE]: '影像与眼动数据',
-  [SCOPE_SHARE]: '向转介机构共享',
-};
+/** 同意范围位（2.0 扩展：1–512 共 10 类，与字典 focus_consent_scope 对齐） */
+const SCOPE_ITEMS = [
+  { bit: 1, label: '评估与训练数据', desc: '评估记录、训练计划与场次、观察记录等基础数据' },
+  { bit: 2, label: '影像与眼动数据', desc: '照片、音视频、眼动轨迹等', sensitive: true },
+  { bit: 4, label: '向转介机构共享', desc: '跨机构转介时共享必要资料' },
+  { bit: 8, label: '筛查视频', desc: '早期筛查视频采集与分析', sensitive: true },
+  { bit: 16, label: '辅助检查数据', desc: '眼动、脑电、行为标注等辅助检查', sensitive: true },
+  { bit: 32, label: '数字疗法与AI对话', desc: '数字疗法训练场次及 AI 对话记录', sensitive: true },
+  { bit: 64, label: '家庭任务与打卡', desc: '家庭训练任务、打卡与家庭观察' },
+  { bit: 128, label: '课堂观察与融合教育', desc: '学校课堂快评与融合教育观察', sensitive: true },
+  { bit: 256, label: '跨机构共享升级', desc: '2.0 跨机构共享授权与评估复用', sensitive: true },
+  { bit: 512, label: '远程督导', desc: '远程督导预约与线上沟通', sensitive: true },
+];
+const SCOPE_FALLBACK: Record<number, string> = Object.fromEntries(
+  SCOPE_ITEMS.map((item) => [item.bit, item.label]),
+);
 const RECORD_STATUS_FALLBACK: Record<string, string> = {
   '1': '有效',
   '2': '已撤回',
@@ -172,7 +178,8 @@ const gridOptions: VxeTableGridOptions = {
     { field: 'consentNo', title: '同意编号', width: 115 },
     { field: 'childName', title: '儿童姓名', width: 80 },
     { field: 'consentType', slots: { default: 'consentType' }, title: '同意类型', width: 75 },
-    { field: 'scope', slots: { default: 'scope' }, minWidth: 150, title: '同意范围' },
+    { field: 'scope', slots: { default: 'scope' }, minWidth: 190, title: '同意范围' },
+    { field: 'scopeWithdrawJson', slots: { default: 'scopeWithdraw' }, title: '单项撤回', width: 150 },
     { field: 'signerName', title: '签署人', width: 75 },
     { field: 'signerRelation', title: '与儿童关系', width: 80 },
     { field: 'signTime', title: '签署时间', width: 125 },
@@ -209,11 +216,7 @@ const childOptions = ref<{ label: string; value: number | string }[]>([]);
 const validConsent = ref<FocusConsentValid | null>(null);
 const validLoading = ref(false);
 
-const scopeFlags = reactive({
-  assessTrain: false,
-  eye: false,
-  share: false,
-});
+const scopeBits = ref<number[]>([]);
 
 const signForm = reactive<{
   attachmentId?: number | string;
@@ -237,13 +240,9 @@ const signForm = reactive<{
   signType: '1',
 });
 
-const selectedScope = computed(() => {
-  let scope = 0;
-  if (scopeFlags.assessTrain) scope += SCOPE_ASSESS_TRAIN;
-  if (scopeFlags.eye) scope += SCOPE_EYE;
-  if (scopeFlags.share) scope += SCOPE_SHARE;
-  return scope;
-});
+const selectedScope = computed(() =>
+  scopeBits.value.reduce((mask, bit) => mask | bit, 0),
+);
 
 const validAlertText = computed(() => {
   const valid = validConsent.value;
@@ -305,9 +304,7 @@ function resetSignForm() {
   signForm.signerName = '';
   signForm.signerRelation = '';
   signForm.signType = '1';
-  scopeFlags.assessTrain = false;
-  scopeFlags.eye = false;
-  scopeFlags.share = false;
+  scopeBits.value = [];
   validConsent.value = null;
 }
 
@@ -375,10 +372,21 @@ const withdrawOpen = ref(false);
 const withdrawSubmitting = ref(false);
 const withdrawRow = ref<FocusConsentRecord>();
 const withdrawReason = ref('');
+const withdrawScopeBit = ref<number | undefined>(undefined);
+const withdrawScopeOptions = computed(() => {
+  const row = withdrawRow.value;
+  if (!row) return [];
+  const bits = row.scopeBits ?? [];
+  return bits.map((bit, index) => ({
+    value: bit,
+    label: row.scopeLabels?.[index] || SCOPE_FALLBACK[bit] || `位 ${bit}`,
+  }));
+});
 
 function openWithdraw(row: FocusConsentRecord) {
   withdrawRow.value = row;
   withdrawReason.value = '';
+  withdrawScopeBit.value = undefined;
   withdrawOpen.value = true;
 }
 
@@ -392,8 +400,12 @@ async function submitWithdraw() {
   }
   withdrawSubmitting.value = true;
   try {
-    await withdrawFocusConsentApi(row.id, reason);
-    message.success('已撤回，撤回即时生效');
+    await withdrawFocusConsentApi(row.id, reason, withdrawScopeBit.value);
+    message.success(
+      withdrawScopeBit.value
+        ? '已撤回所选同意项，其余同意项继续有效，相关数据联动已生效'
+        : '已撤回，撤回即时生效',
+    );
     withdrawOpen.value = false;
     refreshKey.value++;
   } finally {
@@ -420,6 +432,19 @@ onMounted(async () => {
       {{ consentTypeText(row.consentType) }}
     </template>
     <template #scope="{ row }">{{ scopeText(row) }}</template>
+    <template #scopeWithdraw="{ row }">
+      <template v-if="row.scopeWithdraws?.length">
+        <Tag
+          v-for="(item, index) in row.scopeWithdraws"
+          :key="index"
+          class="mb-1"
+          color="volcano"
+        >
+          {{ item.scopeLabel || `位 ${item.scopeBit}` }} {{ item.time }}
+        </Tag>
+      </template>
+      <span v-else>—</span>
+    </template>
     <template #signType="{ row }">{{ signTypeText(row.signType) }}</template>
     <template #expireDate="{ row }">
       <span>{{ row.expireDate || '-' }}</span>
@@ -494,18 +519,12 @@ onMounted(async () => {
       </div>
 
       <FormItem label="同意范围（逐项单独勾选）" required>
-        <div class="flex flex-col gap-2">
-          <Checkbox v-model:checked="scopeFlags.assessTrain">
-            评估与训练数据（评估记录、训练计划与场次、观察记录等基础数据）
+        <Checkbox.Group v-model:value="scopeBits" class="flex flex-col gap-2">
+          <Checkbox v-for="item in SCOPE_ITEMS" :key="item.bit" :value="item.bit">
+            {{ item.label }}（{{ item.desc }}）
+            <Tag v-if="item.sensitive" class="ml-1" color="red">需单独同意</Tag>
           </Checkbox>
-          <Checkbox v-model:checked="scopeFlags.eye">
-            影像与眼动数据（照片、音视频、眼动轨迹等）
-            <Tag class="ml-1" color="red">需单独同意</Tag>
-          </Checkbox>
-          <Checkbox v-model:checked="scopeFlags.share">
-            向转介机构共享（跨机构转介时共享必要资料）
-          </Checkbox>
-        </div>
+        </Checkbox.Group>
       </FormItem>
 
       <div class="base-form-grid-4">
@@ -580,7 +599,7 @@ onMounted(async () => {
   >
     <Alert
       class="mb-3"
-      message="撤回即时生效：撤回后教师端将无法对该儿童新增评估/训练数据（已有记录保留可查），撤回时间与原因将留痕。"
+      message="撤回即时生效：整条撤回后教师端无法再新增该儿童数据；单项撤回仅移除所选同意项，其余同意项继续有效，并按位联动停采 / 停用 / 删除筛查视频 / 停任务 / 撤销相关共享授权。撤回时间与原因将留痕。"
       show-icon
       type="warning"
     />
@@ -590,6 +609,14 @@ onMounted(async () => {
       }}；范围：{{ scopeText(withdrawRow) }}
     </p>
     <Form layout="vertical">
+      <FormItem label="撤回范围">
+        <Select
+          v-model:value="withdrawScopeBit"
+          allow-clear
+          :options="withdrawScopeOptions"
+          placeholder="不选则整条撤回（全部同意项）"
+        />
+      </FormItem>
       <FormItem label="撤回原因" required>
         <Textarea
           v-model:value="withdrawReason"

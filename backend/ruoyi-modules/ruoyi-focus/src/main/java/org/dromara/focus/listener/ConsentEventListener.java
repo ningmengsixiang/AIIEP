@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.focus.constant.FocusConstants;
 import org.dromara.focus.domain.event.ConsentExpiredEvent;
+import org.dromara.focus.domain.event.ConsentScopeWithdrawnEvent;
 import org.dromara.focus.domain.event.ConsentSignedEvent;
 import org.dromara.focus.domain.event.ConsentWithdrawnEvent;
 import org.springframework.context.event.EventListener;
@@ -33,6 +34,11 @@ public class ConsentEventListener {
 
     @EventListener
     public void onWithdrawn(ConsentWithdrawnEvent event) {
+        syncChildConsentStatus(event.tenantId(), event.childId());
+    }
+
+    @EventListener
+    public void onScopeWithdrawn(ConsentScopeWithdrawnEvent event) {
         syncChildConsentStatus(event.tenantId(), event.childId());
     }
 

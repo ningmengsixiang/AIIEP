@@ -21,15 +21,16 @@ public interface IFocusDataGrantService {
     /** 接收方：本机构收到的有效授权列表 */
     TableDataInfo<FocusDataGrantVo> queryReceivedPageList(FocusDataGrantBo bo, PageQuery pageQuery);
 
-    /** 创建授权（仅授权方机构管理员；校验向转介机构共享同意位 4） */
+    /** 创建授权（v1.0 已只读：保留入口并返回迁移提示，新业务请使用 2.0 共享授权 /focus/share/grant） */
     Long create(FocusDataGrantCreateBo bo);
 
-    /** 撤销授权（立即生效） */
+    /** 撤销授权（v1.0 已只读：保留入口并返回迁移提示） */
     void revoke(Long id, FocusDataGrantRevokeBo bo);
 
-    /** 跨租户只读入口（唯一放行点，写 read_cross 审计） */
+    /** 跨租户只读入口（唯一放行点，写 read_cross 审计；旧数据只读兼容） */
     FocusGrantReadVo read(Long childId, Integer scope);
 
-    /** 到期任务：status=1 且 expire_time < now → 3，写审计；返回处理条数 */
+    /** 旧到期任务处理（S8 起旧任务执行器已下线，仅保留方法兼容历史调用与测试） */
+    @Deprecated
     int expireOverdue();
 }

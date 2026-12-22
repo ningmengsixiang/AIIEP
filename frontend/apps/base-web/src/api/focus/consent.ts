@@ -12,6 +12,14 @@ interface PageQuery {
   pageSize: number;
 }
 
+/** 单项撤回记录（scope_withdraw_json 数组元素） */
+export interface FocusConsentScopeWithdraw {
+  reason?: string;
+  scopeBit: number;
+  scopeLabel?: string;
+  time?: string;
+}
+
 /** 知情同意记录（focus_consent_record） */
 export interface FocusConsentRecord {
   attachmentId?: number | string;
@@ -29,6 +37,8 @@ export interface FocusConsentRecord {
   scope?: number;
   scopeBits?: number[];
   scopeLabels?: string[];
+  scopeWithdrawJson?: string;
+  scopeWithdraws?: FocusConsentScopeWithdraw[];
   signTime?: string;
   signType?: string;
   signerName?: string;
@@ -54,6 +64,8 @@ export interface FocusConsentValid {
   scope?: number;
   scopeBits?: number[];
   scopeLabels?: string[];
+  scopeWithdrawJson?: string;
+  scopeWithdraws?: FocusConsentScopeWithdraw[];
   signTime?: string;
   signType?: string;
   signerName?: string;
@@ -62,7 +74,7 @@ export interface FocusConsentValid {
   versionNo?: string;
 }
 
-/** 签署知情同意入参（scope 为位掩码：1 评估与训练数据 + 2 影像与眼动数据 + 4 向转介机构共享） */
+/** 签署知情同意入参（scope 为位掩码：1–512 共 10 类同意项，见 focus_consent_scope 字典） */
 export interface FocusConsentSignForm {
   attachmentId?: number | string;
   childId: number | string;
@@ -108,12 +120,19 @@ export async function signFocusConsentApi(data: FocusConsentSignForm) {
   return res.data;
 }
 
-/** 撤回知情同意 POST /focus/consent/{id}/withdraw（立即生效，需填写原因） */
+/**
+ * 撤回知情同意 POST /focus/consent/{id}/withdraw（立即生效，需填写原因）
+ * scopeBit 为空 → 整条撤回；传 scopeBit → 仅撤回该项并触发对应停采/停用/删视频/停任务联动
+ */
 export async function withdrawFocusConsentApi(
   id: number | string,
   reason: string,
+  scopeBit?: number,
 ) {
-  return requestClient.post(`/focus/consent/${id}/withdraw`, { reason });
+  return requestClient.post(`/focus/consent/${id}/withdraw`, {
+    reason,
+    ...(scopeBit ? { scopeBit } : {}),
+  });
 }
 
 /** 当前有效同意 GET /focus/consent/valid/{childId}（无有效同意返回 null） */

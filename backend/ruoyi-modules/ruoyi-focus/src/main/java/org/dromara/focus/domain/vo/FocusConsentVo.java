@@ -6,6 +6,7 @@ import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 知情同意记录列表 / 详情 VO（focus_consent_record，F2.2）
@@ -26,14 +27,20 @@ public class FocusConsentVo implements Serializable {
     /** 类型（1初始 2续签 3范围变更） */
     private String consentType;
 
-    /** 同意范围位串（1评估训练数据 2影像眼动 4对外共享） */
+    /** 同意范围位串（1–512） */
     private Integer scope;
 
-    /** 拆解后的范围位（1 / 2 / 4） */
+    /** 拆解后的范围位（1/2/4/8/16/32/64/128/256/512） */
     private List<Integer> scopeBits;
 
-    /** 拆解后的范围中文（评估与训练数据 / 影像与眼动数据 / 向转介机构共享） */
+    /** 拆解后的范围中文 */
     private List<String> scopeLabels;
+
+    /** 单项撤回原始记录 JSON（scope_withdraw_json） */
+    private String scopeWithdrawJson;
+
+    /** 单项撤回记录（解析后的数组：scopeBit / scopeLabel / time / reason） */
+    private List<Map<String, Object>> scopeWithdraws;
 
     /** 同意书模板版本 */
     private String versionNo;

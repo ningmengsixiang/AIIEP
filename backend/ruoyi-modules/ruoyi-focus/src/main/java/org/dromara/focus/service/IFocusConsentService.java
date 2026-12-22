@@ -21,7 +21,14 @@ public interface IFocusConsentService {
     /** 签署同意：旧的有效同意置为已变更，生成 consent_no，发布 ConsentSignedEvent 同步儿童 consent_status */
     Long sign(FocusConsentSignBo bo);
 
-    /** 撤回同意（立即生效）：发布 ConsentWithdrawnEvent 同步儿童 consent_status，记录撤回时间与原因 */
+    /**
+     * 撤回同意（立即生效）：
+     * <ul>
+     *   <li>scopeBit 为空 → 整条撤回（status=2），发布 ConsentWithdrawnEvent 同步儿童 consent_status；</li>
+     *   <li>scopeBit 非空 → 单项撤回（移除 scope 掩码该位，记录追加到 scope_withdraw_json），
+     *   剩余位仍有效；全部撤回完则整条置 status=2；发布 ConsentScopeWithdrawnEvent 按位联动停采 / 停用 / 删视频 / 停任务。</li>
+     * </ul>
+     */
     void withdraw(Long id, FocusConsentWithdrawBo bo);
 
     /** 当前有效同意（含 scope 位；无有效同意返回 null） */
