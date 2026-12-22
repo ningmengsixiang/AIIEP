@@ -38,9 +38,11 @@ import java.util.Set;
 public class BizNoGenerator {
 
     private static final String PERIOD_NONE = "0";
+    private static final String PERIOD_YYYY = "yyyy";
     private static final String PERIOD_YY = "yy";
     private static final String PERIOD_YYMM = "yymm";
 
+    private static final DateTimeFormatter FMT_YYYY = DateTimeFormatter.ofPattern("yyyy");
     private static final DateTimeFormatter FMT_YY = DateTimeFormatter.ofPattern("yy");
     private static final DateTimeFormatter FMT_YYMM = DateTimeFormatter.ofPattern("yyMM");
 
@@ -51,6 +53,7 @@ public class BizNoGenerator {
     /** prefix → 编号规则 */
     private static final Map<String, Rule> RULES = Map.ofEntries(
         Map.entry(FocusConstants.PREFIX_CHILD, new Rule(PERIOD_NONE, 6)),
+        Map.entry(FocusConstants.PREFIX_GLOBAL_INDEX, new Rule(PERIOD_YYYY, 6)),
         Map.entry(FocusConstants.PREFIX_ASSESSMENT, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_PLAN_IEP, new Rule(PERIOD_YY, 4)),
         Map.entry(FocusConstants.PREFIX_PLAN_IRP, new Rule(PERIOD_YY, 4)),
@@ -71,6 +74,11 @@ public class BizNoGenerator {
     /** 儿童编号：C-000001 */
     public String nextChildNo() {
         return next(FocusConstants.PREFIX_CHILD);
+    }
+
+    /** 2.0 全域主索引编号：GL-YYYY-######，固定平台租户 000000 按年重置 */
+    public String nextGlobalIndexNo() {
+        return next(FocusConstants.PREFIX_GLOBAL_INDEX, LocalDate.now(), FocusConstants.MASTER_TENANT);
     }
 
     /** 评估编号：AS-yymm-0001 */
@@ -164,11 +172,14 @@ public class BizNoGenerator {
      * 按前缀 + 指定日期生成编号（便于测试跨月 / 跨年切换周期）。
      */
     String next(String prefix, LocalDate date) {
+        return next(prefix, date, TenantHelper.getTenantId());
+    }
+
+    private String next(String prefix, LocalDate date, String tenantId) {
         Rule rule = StrUtil.isBlank(prefix) ? null : RULES.get(prefix);
         if (rule == null) {
             throw new ServiceException("不支持的业务编号前缀: " + prefix);
         }
-        String tenantId = TenantHelper.getTenantId();
         if (StrUtil.isBlank(tenantId)) {
             throw new ServiceException("无法获取当前租户，无法生成业务编号");
         }
@@ -192,6 +203,7 @@ public class BizNoGenerator {
 
         String period(LocalDate date) {
             return switch (periodType) {
+                case PERIOD_YYYY -> date.format(FMT_YYYY);
                 case PERIOD_YY -> date.format(FMT_YY);
                 case PERIOD_YYMM -> date.format(FMT_YYMM);
                 default -> PERIOD_NONE;

@@ -279,3 +279,8 @@ flowable:
 --- # 审批流程附件(本地磁盘存储, 相对路径入库)
 flow:
   attachment-path: ./data/flow-attachments
+
+--- # 2.0 全域儿童主索引匹配哈希盐值（HMAC-SHA256，生产通过环境变量覆盖）
+focus:
+  global-index:
+    hash-salt: ${FOCUS_GLOBAL_INDEX_HASH_SALT:AiepFocusGlobalIndexHmacSalt2026}

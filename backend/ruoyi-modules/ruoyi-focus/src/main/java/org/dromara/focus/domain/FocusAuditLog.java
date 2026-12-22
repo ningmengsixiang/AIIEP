@@ -39,6 +39,8 @@ public class FocusAuditLog implements Serializable {
     /** 结果（1成功 0失败） */
     private String result;
     private String errorMsg;
+    /** 操作原因（合并 / 拆分 / 回滚 / 作废等强制原因动作） */
+    private String reason;
     private Date opTime;
     private Long createDept;
     private Long createBy;

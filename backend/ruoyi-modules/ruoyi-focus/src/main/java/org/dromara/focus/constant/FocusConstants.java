@@ -127,6 +127,22 @@ public interface FocusConstants {
     String PREFIX_RESCUE = "RS";
     String PREFIX_SETTLEMENT = "ST";
 
+    /** 2.0 全域儿童主索引编号（GL-YYYY-######，平台级 000000，按年重置） */
+    String PREFIX_GLOBAL_INDEX = "GL";
+
+    /** 2.0 主索引状态（focus_child_global_index.status：1 正常 2 已合并 3 已停用） */
+    String GLOBAL_INDEX_STATUS_NORMAL = "1";
+    String GLOBAL_INDEX_STATUS_MERGED = "2";
+    String GLOBAL_INDEX_STATUS_DISABLED = "3";
+
+    /** 2.0 主索引挂接状态（focus_child_index_link.link_status：1 有效 2 已拆分 3 已回滚） */
+    String GLOBAL_INDEX_LINK_ACTIVE = "1";
+    String GLOBAL_INDEX_LINK_SPLIT = "2";
+    String GLOBAL_INDEX_LINK_ROLLED_BACK = "3";
+
+    /** 2.0 主索引辅助匹配键开关 */
+    String CONFIG_GLOBAL_INDEX_ASSIST_KEYS = "focus.global-index.assist-keys.enabled";
+
     /** 租户套餐：3001 特教学校版 3002 康复医院版 3003 定点康复机构版 3004 全功能试点版 */
     long PACKAGE_SCHOOL = 3001L;
     long PACKAGE_HOSPITAL = 3002L;

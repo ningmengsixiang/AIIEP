@@ -31,8 +31,17 @@ public class AuditRecorder {
 
     private final FocusAuditLogMapper auditLogMapper;
 
-    public void record(String tenantId, String module, String action, String objType, String objId, String objName,
+    public Long record(String tenantId, String module, String action, String objType, String objId, String objName,
                        String beforeJson, String afterJson, String result, String errorMsg) {
+        return record(tenantId, module, action, objType, objId, objName, beforeJson, afterJson, result, errorMsg, null);
+    }
+
+    /**
+     * 写入审计并记录强制原因（合并 / 拆分 / 回滚等），返回审计行ID供后续快照关联。
+     */
+    public Long record(String tenantId, String module, String action, String objType, String objId, String objName,
+                       String beforeJson, String afterJson, String result, String errorMsg, String reason) {
+        Long auditId = null;
         try {
             FocusAuditLog entry = new FocusAuditLog();
             entry.setTenantId(tenantId);
@@ -45,6 +54,7 @@ public class AuditRecorder {
             entry.setAfterJson(afterJson);
             entry.setResult(result);
             entry.setErrorMsg(errorMsg);
+            entry.setReason(StrUtil.subPre(reason, 500));
             entry.setOpTime(new Date());
             entry.setCreateTime(new Date());
             LoginUser user = currentUser();
@@ -64,9 +74,11 @@ public class AuditRecorder {
             } else {
                 auditLogMapper.insert(entry);
             }
+            auditId = entry.getId();
         } catch (Exception e) {
             log.warn("审计日志写入失败 module={} action={} objId={}", module, action, objId, e);
         }
+        return auditId;
     }
 
     private LoginUser currentUser() {

@@ -84,8 +84,17 @@ public class FocusChild extends TenantEntity {
     /** 入训日期 */
     private LocalDate intakeDate;
 
-    /** 来源（1机构登记 2转介转入） */
+    /** 来源（1机构登记 2转介转入，2.0 扩展 3筛查 4学校） */
     private String source;
+
+    /** 2.0 全域主索引ID（挂接后回填） */
+    private Long glId;
+
+    /** 2.0 主索引挂接状态（0未挂接 1已挂接） */
+    private String indexLinkStatus;
+
+    /** 2.0 主监护人ID */
+    private Long primaryGuardianId;
 
     /** 结案原因 */
     private String closeReason;
