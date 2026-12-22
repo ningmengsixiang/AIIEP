@@ -28,6 +28,9 @@ public class FocusWorkbenchSummaryVo implements Serializable {
     /** 是否机构管理员 / 平台超管视角 */
     private Boolean admin;
 
+    /** 核心指标（在册儿童、执行中计划、待完成评估、本周训练、待办 / 提醒汇总） */
+    private FocusWorkbenchKpiVo kpi = new FocusWorkbenchKpiVo();
+
     /** 待办与提醒卡片（含空数据卡片；到期提醒卡片 total=0 时由前端决定隐藏或展示空态） */
     private List<FocusWorkbenchCardVo> cards = new ArrayList<>();
 }

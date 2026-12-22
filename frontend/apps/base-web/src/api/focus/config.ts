@@ -264,3 +264,116 @@ export async function addFocusTemplateApi(data: FocusTemplateForm) {
 export async function updateFocusTemplateApi(data: FocusTemplateForm) {
   return requestClient.put('/focus/config/template', data);
 }
+
+/** 训练科目库（focus_subject） */
+export interface FocusSubject {
+  ageRange?: string;
+  category: string;
+  createTime?: string;
+  description?: string;
+  dimensionCodes?: string;
+  id: number | string;
+  sortOrder?: number;
+  status: string;
+  subjectCode: string;
+  subjectName: string;
+  updateTime?: string;
+}
+
+export interface FocusSubjectForm {
+  ageRange?: string;
+  category: string;
+  description?: string;
+  dimensionCodes?: string;
+  id?: number | string;
+  sortOrder?: number;
+  status?: string;
+  subjectCode: string;
+  subjectName: string;
+}
+
+/** 训练工具库（focus_train_tool） */
+export interface FocusTrainTool {
+  createTime?: string;
+  id: number | string;
+  playGuide?: string;
+  sortOrder?: number;
+  status: string;
+  subjectCode: string;
+  toolCode: string;
+  toolName: string;
+  trainHint?: string;
+  updateTime?: string;
+}
+
+export interface FocusTrainToolForm {
+  id?: number | string;
+  playGuide?: string;
+  sortOrder?: number;
+  status?: string;
+  subjectCode: string;
+  toolCode: string;
+  toolName: string;
+  trainHint?: string;
+}
+
+export async function getFocusSubjectListApi(params?: {
+  keyword?: string;
+  status?: string;
+}) {
+  const res = await requestClient.get<{ data?: FocusSubject[] }>(
+    '/focus/config/subject',
+    { params },
+  );
+  return res.data ?? [];
+}
+
+export async function addFocusSubjectApi(data: FocusSubjectForm) {
+  const res = await requestClient.post<{ data?: number | string }>(
+    '/focus/config/subject',
+    data,
+  );
+  return res.data;
+}
+
+export async function updateFocusSubjectApi(data: FocusSubjectForm) {
+  return requestClient.put('/focus/config/subject', data);
+}
+
+export async function changeFocusSubjectStatusApi(
+  id: number | string,
+  status: string,
+) {
+  return requestClient.put(`/focus/config/subject/${id}/status`, { status });
+}
+
+export async function getFocusTrainToolListApi(params?: {
+  keyword?: string;
+  status?: string;
+  subjectCode?: string;
+}) {
+  const res = await requestClient.get<{ data?: FocusTrainTool[] }>(
+    '/focus/config/tool',
+    { params },
+  );
+  return res.data ?? [];
+}
+
+export async function addFocusTrainToolApi(data: FocusTrainToolForm) {
+  const res = await requestClient.post<{ data?: number | string }>(
+    '/focus/config/tool',
+    data,
+  );
+  return res.data;
+}
+
+export async function updateFocusTrainToolApi(data: FocusTrainToolForm) {
+  return requestClient.put('/focus/config/tool', data);
+}
+
+export async function changeFocusTrainToolStatusApi(
+  id: number | string,
+  status: string,
+) {
+  return requestClient.put(`/focus/config/tool/${id}/status`, { status });
+}

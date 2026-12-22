@@ -21,7 +21,7 @@ export const overridesPreferences = defineOverridesPreferences({
   // overrides
   app: {
     accessMode: 'backend',
-    defaultAvatar: '/home/logo.png',
+    defaultAvatar: '/home/logo.png?v=rounded',
     defaultHomePath: '/focus/workbench',
     enablePreferences: false,
     enableRefreshToken: false,
@@ -32,7 +32,7 @@ export const overridesPreferences = defineOverridesPreferences({
     height: 64,
   },
   logo: {
-    source: '/home/logo.png',
+    source: '/home/logo.png?v=rounded',
   },
   copyright: {
     companyName: 'AiIEP 智能成长教育',

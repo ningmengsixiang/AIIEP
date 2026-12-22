@@ -201,6 +201,7 @@ async function startTrain(): Promise<void> {
     childName: data.childName,
     deviceId,
     difficulty: data.difficulty,
+    gameType: data.gameType,
     goalDesc: data.goalDesc ?? undefined,
     goalId: data.goalId,
     levelCode: data.levelCode,
@@ -212,6 +213,8 @@ async function startTrain(): Promise<void> {
     planItemId: data.planItemId,
     playDesc: data.playDesc,
     serverStarted: !offlineOrigin,
+    subjectName: data.subjectName ?? undefined,
+    toolName: data.toolName ?? undefined,
     sessionId,
     startedAt: formatLocalDateTime(now),
     startedAtMs: now.getTime(),
@@ -279,6 +282,9 @@ onMounted(() => {
           <span class="child-pill child-pill--mint">
             约 {{ detail.minutes || detail.maxMinutes }} 分钟
           </span>
+          <span v-if="detail.toolName" class="child-pill child-pill--peach">
+            {{ detail.toolName }}
+          </span>
         </div>
         <p class="prepare-hero__eyebrow">
           {{ detail.planNo }} · 第 {{ detail.planVersion }} 版 · 今天的小训练
@@ -286,6 +292,9 @@ onMounted(() => {
         <h2 class="prepare-hero__title">{{ detail.levelName }}</h2>
         <p class="prepare-hero__sub">
           {{ detail.levelCode }} · {{ difficultyText }}
+          <template v-if="detail.subjectName">
+            · {{ detail.subjectName }}科目
+          </template>
         </p>
         <div class="prepare-hero__adult" role="note">
           <span class="prepare-hero__adult-icon" aria-hidden="true">🤝</span>

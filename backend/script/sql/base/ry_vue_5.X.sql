@@ -3162,3 +3162,240 @@ insert into focus_template (id, tenant_id, tpl_type, tpl_name, version, content_
 alter table sys_menu auto_increment = 31000;
 
 -- ===================== focus 模块 SQL 结束 =====================
+
+-- ===== 2026-12-22 菜单模块拆分 / 训练科目库与工具库 / 14 关卡（同步自 upgrade 脚本） =====
+-- 2026-12-22 菜单拍平为两级：工作台作为一级菜单置顶；康教业务为一级大菜单，所有业务页面直接挂在 20000 下。
+-- 适用于已在运行的库；新库由 base/full SQL 直接初始化。
+
+UPDATE sys_menu SET parent_id = 0, path = '/focus/workbench', component = 'focus/workbench/index', order_num = 1 WHERE menu_id = 20001;
+UPDATE sys_menu SET order_num = 2 WHERE menu_id = 20000;
+UPDATE sys_menu SET parent_id = 20000, path = 'org', order_num = 999 WHERE menu_id = 20002;
+UPDATE sys_menu SET parent_id = 20000, path = 'child/index', order_num = 10 WHERE menu_id = 20011;
+UPDATE sys_menu SET parent_id = 20000, path = 'child/detail', order_num = 910 WHERE menu_id = 20012;
+UPDATE sys_menu SET parent_id = 20000, path = 'child/consent', order_num = 20 WHERE menu_id = 20013;
+UPDATE sys_menu SET parent_id = 20000, path = 'child/referral', order_num = 30 WHERE menu_id = 20014;
+UPDATE sys_menu SET parent_id = 20000, path = 'child/grant', order_num = 40 WHERE menu_id = 20015;
+UPDATE sys_menu SET parent_id = 20000, path = 'assessment/index', order_num = 110 WHERE menu_id = 20021;
+UPDATE sys_menu SET parent_id = 20000, path = 'assessment/detail', order_num = 920 WHERE menu_id = 20022;
+UPDATE sys_menu SET parent_id = 20000, path = 'assessment/compare', order_num = 921 WHERE menu_id = 20023;
+UPDATE sys_menu SET parent_id = 20000, path = 'plan/index', order_num = 210 WHERE menu_id = 20031;
+UPDATE sys_menu SET parent_id = 20000, path = 'plan/edit', order_num = 930 WHERE menu_id = 20032;
+UPDATE sys_menu SET parent_id = 20000, path = 'plan/detail', order_num = 931 WHERE menu_id = 20033;
+UPDATE sys_menu SET parent_id = 20000, path = 'plan/review', order_num = 220 WHERE menu_id = 20034;
+UPDATE sys_menu SET parent_id = 20000, path = 'plan/meeting', order_num = 230 WHERE menu_id = 20035;
+UPDATE sys_menu SET parent_id = 20000, path = 'train/plan', order_num = 310 WHERE menu_id = 20041;
+UPDATE sys_menu SET parent_id = 20000, path = 'train/schedule', order_num = 320 WHERE menu_id = 20042;
+UPDATE sys_menu SET parent_id = 20000, path = 'train/session', order_num = 330 WHERE menu_id = 20043;
+UPDATE sys_menu SET parent_id = 20000, path = 'train/observation', order_num = 340 WHERE menu_id = 20044;
+UPDATE sys_menu SET parent_id = 20000, path = 'report/index', order_num = 410 WHERE menu_id = 20051;
+UPDATE sys_menu SET parent_id = 20000, path = 'report/detail', order_num = 940 WHERE menu_id = 20052;
+UPDATE sys_menu SET parent_id = 20000, path = 'rescue/record', order_num = 510 WHERE menu_id = 20061;
+UPDATE sys_menu SET parent_id = 20000, path = 'rescue/serviceLog', order_num = 520 WHERE menu_id = 20062;
+UPDATE sys_menu SET parent_id = 20000, path = 'rescue/settlement', order_num = 530 WHERE menu_id = 20063;
+UPDATE sys_menu SET parent_id = 20000, path = 'dashboard/org', order_num = 610 WHERE menu_id = 20071;
+UPDATE sys_menu SET parent_id = 20000, path = 'dashboard/workload', order_num = 620 WHERE menu_id = 20072;
+UPDATE sys_menu SET parent_id = 20000, path = 'config/dimension', order_num = 710 WHERE menu_id = 20081;
+UPDATE sys_menu SET parent_id = 20000, path = 'config/threshold', order_num = 720 WHERE menu_id = 20082;
+UPDATE sys_menu SET parent_id = 20000, path = 'config/level', order_num = 730 WHERE menu_id = 20083;
+UPDATE sys_menu SET parent_id = 20000, path = 'config/goalLibrary', order_num = 740 WHERE menu_id = 20084;
+UPDATE sys_menu SET parent_id = 20000, path = 'config/template', order_num = 750 WHERE menu_id = 20085;
+UPDATE sys_menu SET parent_id = 20000, path = 'audit/index', order_num = 810 WHERE menu_id = 20091;
+UPDATE sys_menu SET parent_id = 20000, path = 'audit/ai', order_num = 820 WHERE menu_id = 20092;
+UPDATE sys_menu SET parent_id = 20000, path = 'audit/aiLog', order_num = 830 WHERE menu_id = 20093;
+
+-- 删除原分组菜单节点及其角色授权引用，并同步清理套餐菜单清单中的分组编号。
+DELETE FROM sys_role_menu WHERE menu_id IN (20010,20020,20030,20040,20050,20060,20070,20080,20090);
+DELETE FROM sys_menu WHERE menu_id IN (20010,20020,20030,20040,20050,20060,20070,20080,20090);
+UPDATE sys_tenant_package SET menu_ids = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(menu_ids, ',20010', ''), ',20020', ''), ',20030', ''), ',20040', ''), ',20050', ''), ',20060', ''), ',20070', ''), ',20080', ''), ',20090', '');
+
+-- 2026-12-22 康教业务菜单按模块拆分为一级模块 + 二级页面，并新增训练科目库 / 训练工具库菜单与按钮权限。
+-- 适用于已在运行的库；执行前请备份 sys_menu / sys_role_menu / sys_tenant_package。
+
+-- 1. 置顶工作台，修正隐藏的机构资料直达入口
+UPDATE sys_menu SET menu_name='工作台', parent_id=0, order_num=1, path='/focus/workbench', component='focus/workbench/index', menu_type='C', visible='0', status='0', icon='dashboard', perms='focus:workbench:view' WHERE menu_id=20001;
+UPDATE sys_menu SET parent_id=0, order_num=999, path='/focus/org', component='focus/org/index', menu_type='C', visible='1', status='0', icon='#' WHERE menu_id=20002;
+
+-- 2. 新增 9 个一级模块（替代原“康教业务”大菜单）
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20010,'儿童档案',0,2,'focus/child',NULL,'',1,0,'M','0','0','','focus-child',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=0,order_num=VALUES(order_num),path=VALUES(path),component=NULL,menu_type='M',visible='0',status='0',icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20020,'评估管理',0,3,'focus/assessment',NULL,'',1,0,'M','0','0','','focus-assess',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=0,order_num=VALUES(order_num),path=VALUES(path),component=NULL,menu_type='M',visible='0',status='0',icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20030,'计划管理',0,4,'focus/plan',NULL,'',1,0,'M','0','0','','focus-plan',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=0,order_num=VALUES(order_num),path=VALUES(path),component=NULL,menu_type='M',visible='0',status='0',icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20040,'训练管理',0,5,'focus/train',NULL,'',1,0,'M','0','0','','focus-train',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=0,order_num=VALUES(order_num),path=VALUES(path),component=NULL,menu_type='M',visible='0',status='0',icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20050,'报告管理',0,6,'focus/report',NULL,'',1,0,'M','0','0','','focus-report',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=0,order_num=VALUES(order_num),path=VALUES(path),component=NULL,menu_type='M',visible='0',status='0',icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20060,'救助与结算',0,7,'focus/rescue',NULL,'',1,0,'M','0','0','','focus-rescue',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=0,order_num=VALUES(order_num),path=VALUES(path),component=NULL,menu_type='M',visible='0',status='0',icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20070,'数据看板',0,8,'focus/dashboard',NULL,'',1,0,'M','0','0','','focus-dashboard',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=0,order_num=VALUES(order_num),path=VALUES(path),component=NULL,menu_type='M',visible='0',status='0',icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20080,'配置中心',0,9,'focus/config',NULL,'',1,0,'M','0','0','','focus-config',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=0,order_num=VALUES(order_num),path=VALUES(path),component=NULL,menu_type='M',visible='0',status='0',icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20090,'审计与 AI',0,10,'focus/audit',NULL,'',1,0,'M','0','0','','focus-audit',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=0,order_num=VALUES(order_num),path=VALUES(path),component=NULL,menu_type='M',visible='0',status='0',icon=VALUES(icon),update_time=NOW();
+
+-- 3. 二级页面挂到对应一级模块下，保留原 URL 结构
+UPDATE sys_menu SET menu_name='儿童档案', parent_id=20010, order_num=10, path='index', component='focus/child/index', menu_type='C', visible='0', status='0', icon='child-file', perms='focus:child:list' WHERE menu_id=20011;
+UPDATE sys_menu SET menu_name='儿童档案详情', parent_id=20010, order_num=90, path='detail', component='focus/child/detail', menu_type='C', visible='1', status='0', icon='#', perms='focus:child:query' WHERE menu_id=20012;
+UPDATE sys_menu SET menu_name='知情同意', parent_id=20010, order_num=20, path='consent', component='focus/consent/index', menu_type='C', visible='0', status='0', icon='consent', perms='focus:consent:list' WHERE menu_id=20013;
+UPDATE sys_menu SET menu_name='转介与安置', parent_id=20010, order_num=30, path='referral', component='focus/referral/index', menu_type='C', visible='0', status='0', icon='referral', perms='focus:referral:list' WHERE menu_id=20014;
+UPDATE sys_menu SET menu_name='跨机构授权', parent_id=20010, order_num=40, path='grant', component='focus/dataGrant/index', menu_type='C', visible='0', status='0', icon='grant', perms='focus:dataGrant:list' WHERE menu_id=20015;
+UPDATE sys_menu SET menu_name='评估列表', parent_id=20020, order_num=10, path='index', component='focus/assessment/index', menu_type='C', visible='0', status='0', icon='assessment-list', perms='focus:assessment:list' WHERE menu_id=20021;
+UPDATE sys_menu SET menu_name='评估详情', parent_id=20020, order_num=90, path='detail', component='focus/assessment/detail', menu_type='C', visible='1', status='0', icon='#', perms='focus:assessment:query' WHERE menu_id=20022;
+UPDATE sys_menu SET menu_name='复评对比', parent_id=20020, order_num=91, path='compare', component='focus/assessment/compare', menu_type='C', visible='1', status='0', icon='#', perms='focus:assessment:compare' WHERE menu_id=20023;
+UPDATE sys_menu SET menu_name='计划列表', parent_id=20030, order_num=10, path='index', component='focus/plan/index', menu_type='C', visible='0', status='0', icon='plan-list', perms='focus:plan:list' WHERE menu_id=20031;
+UPDATE sys_menu SET menu_name='计划编辑器', parent_id=20030, order_num=90, path='edit', component='focus/plan/edit', menu_type='C', visible='1', status='0', icon='#', perms='focus:plan:edit' WHERE menu_id=20032;
+UPDATE sys_menu SET menu_name='计划详情', parent_id=20030, order_num=91, path='detail', component='focus/plan/detail', menu_type='C', visible='1', status='0', icon='#', perms='focus:plan:query' WHERE menu_id=20033;
+UPDATE sys_menu SET menu_name='阶段评量', parent_id=20030, order_num=20, path='review', component='focus/plan/review', menu_type='C', visible='0', status='0', icon='stage-review', perms='focus:stageReview:list' WHERE menu_id=20034;
+UPDATE sys_menu SET menu_name='团队会议', parent_id=20030, order_num=30, path='meeting', component='focus/meeting/index', menu_type='C', visible='0', status='0', icon='meeting', perms='focus:meeting:list' WHERE menu_id=20035;
+UPDATE sys_menu SET menu_name='训练计划', parent_id=20040, order_num=10, path='plan', component='focus/trainPlan/index', menu_type='C', visible='0', status='0', icon='train-plan', perms='focus:trainPlan:list' WHERE menu_id=20041;
+UPDATE sys_menu SET menu_name='排课与考勤', parent_id=20040, order_num=20, path='schedule', component='focus/schedule/index', menu_type='C', visible='0', status='0', icon='schedule', perms='focus:schedule:list' WHERE menu_id=20042;
+UPDATE sys_menu SET menu_name='训练记录', parent_id=20040, order_num=30, path='session', component='focus/session/index', menu_type='C', visible='0', status='0', icon='session', perms='focus:session:list' WHERE menu_id=20043;
+UPDATE sys_menu SET menu_name='观察记录', parent_id=20040, order_num=40, path='observation', component='focus/observation/index', menu_type='C', visible='0', status='0', icon='observation', perms='focus:observation:list' WHERE menu_id=20044;
+UPDATE sys_menu SET menu_name='阶段报告', parent_id=20050, order_num=10, path='index', component='focus/report/index', menu_type='C', visible='0', status='0', icon='report-file', perms='focus:report:list' WHERE menu_id=20051;
+UPDATE sys_menu SET menu_name='报告详情', parent_id=20050, order_num=90, path='detail', component='focus/report/detail', menu_type='C', visible='1', status='0', icon='#', perms='focus:report:query' WHERE menu_id=20052;
+UPDATE sys_menu SET menu_name='救助对象', parent_id=20060, order_num=10, path='record', component='focus/rescue/record/index', menu_type='C', visible='0', status='0', icon='rescue-record', perms='focus:rescue:list' WHERE menu_id=20061;
+UPDATE sys_menu SET menu_name='服务记录', parent_id=20060, order_num=20, path='serviceLog', component='focus/rescue/serviceLog/index', menu_type='C', visible='0', status='0', icon='service-log', perms='focus:serviceLog:list' WHERE menu_id=20062;
+UPDATE sys_menu SET menu_name='月度结算', parent_id=20060, order_num=30, path='settlement', component='focus/rescue/settlement/index', menu_type='C', visible='0', status='0', icon='settlement', perms='focus:settlement:list' WHERE menu_id=20063;
+UPDATE sys_menu SET menu_name='机构看板', parent_id=20070, order_num=10, path='org', component='focus/dashboard/org', menu_type='C', visible='0', status='0', icon='org-dashboard', perms='focus:dashboard:org' WHERE menu_id=20071;
+UPDATE sys_menu SET menu_name='教师工作量', parent_id=20070, order_num=20, path='workload', component='focus/dashboard/workload', menu_type='C', visible='0', status='0', icon='workload', perms='focus:dashboard:workload' WHERE menu_id=20072;
+UPDATE sys_menu SET menu_name='维度与任务', parent_id=20080, order_num=10, path='dimension', component='focus/config/dimension', menu_type='C', visible='0', status='0', icon='dimension', perms='focus:config:dimension' WHERE menu_id=20081;
+UPDATE sys_menu SET menu_name='阈值版本', parent_id=20080, order_num=20, path='threshold', component='focus/config/threshold', menu_type='C', visible='0', status='0', icon='threshold', perms='focus:config:threshold' WHERE menu_id=20082;
+UPDATE sys_menu SET menu_name='关卡库', parent_id=20080, order_num=30, path='level', component='focus/config/level', menu_type='C', visible='0', status='0', icon='level', perms='focus:config:level' WHERE menu_id=20083;
+UPDATE sys_menu SET menu_name='目标库', parent_id=20080, order_num=40, path='goalLibrary', component='focus/config/goalLibrary', menu_type='C', visible='0', status='0', icon='goal', perms='focus:config:goal' WHERE menu_id=20084;
+UPDATE sys_menu SET menu_name='模板配置', parent_id=20080, order_num=50, path='template', component='focus/config/template', menu_type='C', visible='0', status='0', icon='template', perms='focus:config:template' WHERE menu_id=20085;
+UPDATE sys_menu SET menu_name='训练科目库', parent_id=20080, order_num=60, path='subject', component='focus/config/subject', menu_type='C', visible='0', status='0', icon='subject', perms='focus:config:subject' WHERE menu_id=20086;
+UPDATE sys_menu SET menu_name='训练工具库', parent_id=20080, order_num=70, path='tool', component='focus/config/tool', menu_type='C', visible='0', status='0', icon='toolbox', perms='focus:config:tool' WHERE menu_id=20087;
+UPDATE sys_menu SET menu_name='审计日志', parent_id=20090, order_num=10, path='index', component='focus/audit/index', menu_type='C', visible='0', status='0', icon='audit', perms='focus:audit:list' WHERE menu_id=20091;
+UPDATE sys_menu SET menu_name='AI 辅助', parent_id=20090, order_num=20, path='ai', component='focus/ai/index', menu_type='C', visible='0', status='0', icon='ai', perms='focus:ai:use' WHERE menu_id=20092;
+UPDATE sys_menu SET menu_name='AI 使用记录', parent_id=20090, order_num=30, path='aiLog', component='focus/ai/log', menu_type='C', visible='0', status='0', icon='ai-log', perms='focus:ai:log' WHERE menu_id=20093;
+
+-- 4. 新增训练科目库 / 训练工具库页面与按钮
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20086,'训练科目库',20080,60,'subject','focus/config/subject',NULL,1,0,'C','0','0','focus:config:subject','subject',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=VALUES(parent_id),order_num=VALUES(order_num),path=VALUES(path),component=VALUES(component),menu_type='C',visible='0',status='0',perms=VALUES(perms),icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (20087,'训练工具库',20080,70,'tool','focus/config/tool',NULL,1,0,'C','0','0','focus:config:tool','toolbox',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=VALUES(parent_id),order_num=VALUES(order_num),path=VALUES(path),component=VALUES(component),menu_type='C',visible='0',status='0',perms=VALUES(perms),icon=VALUES(icon),update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (30075,'新增科目',20086,1,'','',NULL,1,0,'F','0','0','focus:config:subject:add','#',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=VALUES(parent_id),perms=VALUES(perms),menu_type='F',status='0',update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (30076,'编辑科目',20086,2,'','',NULL,1,0,'F','0','0','focus:config:subject:edit','#',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=VALUES(parent_id),perms=VALUES(perms),menu_type='F',status='0',update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (30077,'启停科目',20086,3,'','',NULL,1,0,'F','0','0','focus:config:subject:status','#',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=VALUES(parent_id),perms=VALUES(perms),menu_type='F',status='0',update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (30078,'新增训练工具',20087,1,'','',NULL,1,0,'F','0','0','focus:config:tool:add','#',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=VALUES(parent_id),perms=VALUES(perms),menu_type='F',status='0',update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (30079,'编辑训练工具',20087,2,'','',NULL,1,0,'F','0','0','focus:config:tool:edit','#',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=VALUES(parent_id),perms=VALUES(perms),menu_type='F',status='0',update_time=NOW();
+INSERT INTO sys_menu (menu_id,menu_name,parent_id,order_num,path,component,query_param,is_frame,is_cache,menu_type,visible,status,perms,icon,create_dept,create_by,create_time,remark) VALUES (30080,'启停训练工具',20087,3,'','',NULL,1,0,'F','0','0','focus:config:tool:status','#',103,1,NOW(),'') ON DUPLICATE KEY UPDATE menu_name=VALUES(menu_name),parent_id=VALUES(parent_id),perms=VALUES(perms),menu_type='F',status='0',update_time=NOW();
+
+-- 5. 为已授权原大菜单下任一子页面的角色补齐新模块父节点授权
+INSERT IGNORE INTO sys_role_menu (role_id, menu_id)
+SELECT DISTINCT rm.role_id, m.parent_id FROM sys_role_menu rm
+JOIN (
+SELECT 20011 AS child_id, 20010 AS parent_id UNION ALL SELECT 20012 AS child_id, 20010 AS parent_id UNION ALL SELECT 20013 AS child_id, 20010 AS parent_id UNION ALL SELECT 20014 AS child_id, 20010 AS parent_id UNION ALL SELECT 20015 AS child_id, 20010 AS parent_id UNION ALL SELECT 20021 AS child_id, 20020 AS parent_id UNION ALL SELECT 20022 AS child_id, 20020 AS parent_id UNION ALL SELECT 20023 AS child_id, 20020 AS parent_id UNION ALL SELECT 20031 AS child_id, 20030 AS parent_id UNION ALL SELECT 20032 AS child_id, 20030 AS parent_id UNION ALL SELECT 20033 AS child_id, 20030 AS parent_id UNION ALL SELECT 20034 AS child_id, 20030 AS parent_id UNION ALL SELECT 20035 AS child_id, 20030 AS parent_id UNION ALL SELECT 20041 AS child_id, 20040 AS parent_id UNION ALL SELECT 20042 AS child_id, 20040 AS parent_id UNION ALL SELECT 20043 AS child_id, 20040 AS parent_id UNION ALL SELECT 20044 AS child_id, 20040 AS parent_id UNION ALL SELECT 20051 AS child_id, 20050 AS parent_id UNION ALL SELECT 20052 AS child_id, 20050 AS parent_id UNION ALL SELECT 20061 AS child_id, 20060 AS parent_id UNION ALL SELECT 20062 AS child_id, 20060 AS parent_id UNION ALL SELECT 20063 AS child_id, 20060 AS parent_id UNION ALL SELECT 20071 AS child_id, 20070 AS parent_id UNION ALL SELECT 20072 AS child_id, 20070 AS parent_id UNION ALL SELECT 20081 AS child_id, 20080 AS parent_id UNION ALL SELECT 20082 AS child_id, 20080 AS parent_id UNION ALL SELECT 20083 AS child_id, 20080 AS parent_id UNION ALL SELECT 20084 AS child_id, 20080 AS parent_id UNION ALL SELECT 20085 AS child_id, 20080 AS parent_id UNION ALL SELECT 20086 AS child_id, 20080 AS parent_id UNION ALL SELECT 20087 AS child_id, 20080 AS parent_id UNION ALL SELECT 20091 AS child_id, 20090 AS parent_id UNION ALL SELECT 20092 AS child_id, 20090 AS parent_id UNION ALL SELECT 20093 AS child_id, 20090 AS parent_id
+) m ON rm.menu_id = m.child_id;
+
+-- 6. 管理员角色补充训练科目库 / 训练工具库页面与按钮授权
+INSERT IGNORE INTO sys_role_menu (role_id, menu_id)
+SELECT r.role_id, m.menu_id FROM sys_role r
+CROSS JOIN (SELECT 20086 AS menu_id UNION ALL SELECT 20087 UNION ALL SELECT 30075 UNION ALL SELECT 30076 UNION ALL SELECT 30077 UNION ALL SELECT 30078 UNION ALL SELECT 30079 UNION ALL SELECT 30080) m
+WHERE r.role_key = 'admin' OR r.role_id = 1;
+
+-- 7. 清理教师/治疗师/医师角色中不应拥有的审计导出权限，移除旧“康教业务”大菜单
+DELETE rm FROM sys_role_menu rm JOIN sys_role r ON r.role_id = rm.role_id WHERE r.role_key IN ('focus_teacher','focus_therapist','focus_doctor') AND rm.menu_id = 30071;
+DELETE FROM sys_role_menu WHERE menu_id = 20000;
+DELETE FROM sys_menu WHERE menu_id = 20000;
+
+-- 8. 同步更新租户套餐菜单清单（替换旧大菜单为模块父节点，并追加科目库 / 工具库及按钮）
+UPDATE sys_tenant_package SET menu_ids = '20001,20002,20010,20011,20012,20013,20014,20015,20020,20021,20022,20023,20030,20031,20032,20033,20034,20035,20040,20041,20042,20043,20044,20050,20051,20052,20070,20071,20072,20080,20081,20082,20083,20084,20085,20086,20087,20090,20091,30001,30002,30003,30004,30005,30006,30007,30008,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024,30025,30026,30027,30028,30029,30030,30031,30032,30033,30034,30035,30036,30037,30038,30039,30040,30041,30042,30043,30044,30045,30046,30047,30048,30049,30050,30059,30060,30061,30062,30063,30064,30065,30066,30067,30068,30069,30070,30071,30074,30075,30076,30077,30078,30079,30080' WHERE package_id = 3001;
+UPDATE sys_tenant_package SET menu_ids = '20001,20002,20010,20011,20012,20013,20014,20015,20020,20021,20022,20023,20030,20031,20032,20033,20034,20035,20040,20041,20042,20043,20044,20050,20051,20052,20060,20061,20062,20063,20070,20071,20072,20080,20081,20082,20083,20084,20085,20086,20087,20090,20091,30001,30002,30003,30004,30005,30006,30007,30008,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024,30025,30026,30027,30028,30029,30030,30031,30032,30033,30034,30035,30036,30037,30038,30039,30040,30041,30042,30043,30044,30045,30046,30047,30048,30049,30050,30051,30052,30053,30054,30055,30056,30057,30058,30059,30060,30061,30062,30063,30064,30065,30066,30067,30068,30069,30070,30071,30074,30075,30076,30077,30078,30079,30080' WHERE package_id = 3002;
+UPDATE sys_tenant_package SET menu_ids = '20001,20002,20010,20011,20012,20013,20014,20015,20020,20021,20022,20023,20030,20031,20032,20033,20034,20035,20040,20041,20042,20043,20044,20050,20051,20052,20060,20061,20062,20063,20070,20071,20072,20080,20081,20082,20083,20084,20085,20086,20087,20090,20091,30001,30002,30003,30004,30005,30006,30007,30008,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024,30025,30026,30027,30028,30029,30030,30031,30032,30033,30034,30035,30036,30037,30038,30039,30040,30041,30042,30043,30044,30045,30046,30047,30048,30049,30050,30051,30052,30053,30054,30055,30056,30057,30058,30059,30060,30061,30062,30063,30064,30065,30066,30067,30068,30069,30070,30071,30074,30075,30076,30077,30078,30079,30080' WHERE package_id = 3003;
+UPDATE sys_tenant_package SET menu_ids = '20001,20002,20010,20011,20012,20013,20014,20015,20020,20021,20022,20023,20030,20031,20032,20033,20034,20035,20040,20041,20042,20043,20044,20050,20051,20052,20060,20061,20062,20063,20070,20071,20072,20080,20081,20082,20083,20084,20085,20086,20087,20090,20091,20092,20093,30001,30002,30003,30004,30005,30006,30007,30008,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024,30025,30026,30027,30028,30029,30030,30031,30032,30033,30034,30035,30036,30037,30038,30039,30040,30041,30042,30043,30044,30045,30046,30047,30048,30049,30050,30051,30052,30053,30054,30055,30056,30057,30058,30059,30060,30061,30062,30063,30064,30065,30066,30067,30068,30069,30070,30071,30072,30073,30074,30075,30076,30077,30078,30079,30080' WHERE package_id = 3004;
+
+
+-- 2026-12-22 训练科目库 / 训练工具库 / 关卡库扩展
+-- 适用于已运行库：新增表、母版种子、演示租户种子，并扩展关卡为 5 类训练工具 14 个关卡。
+
+CREATE TABLE IF NOT EXISTS `focus_subject` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `tenant_id` varchar(20) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '000000' COMMENT '租户编号',
+  `subject_code` varchar(30) COLLATE utf8mb4_general_ci NOT NULL COMMENT '科目编码',
+  `subject_name` varchar(50) COLLATE utf8mb4_general_ci NOT NULL COMMENT '科目名称',
+  `category` varchar(20) COLLATE utf8mb4_general_ci NOT NULL COMMENT '能力分类（注意/记忆/感知/执行/社交/放松）',
+  `dimension_codes` varchar(200) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '关联训练维度（逗号分隔）',
+  `age_range` varchar(20) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '适用年龄',
+  `description` varchar(500) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '科目说明',
+  `status` char(1) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '1' COMMENT '状态（1启用 0停用）',
+  `sort_order` int DEFAULT '0' COMMENT '排序',
+  `del_flag` char(1) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '0' COMMENT '删除标志',
+  `create_dept` bigint DEFAULT NULL COMMENT '创建部门',
+  `create_by` bigint DEFAULT NULL COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` bigint DEFAULT NULL COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_subject_code` (`tenant_id`,`subject_code`)
+) ENGINE=InnoDB AUTO_INCREMENT=20700 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='训练科目库';
+
+CREATE TABLE IF NOT EXISTS `focus_train_tool` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+  `tenant_id` varchar(20) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '000000' COMMENT '租户编号',
+  `tool_code` varchar(30) COLLATE utf8mb4_general_ci NOT NULL COMMENT '工具编码（与关卡 game_type 对应）',
+  `tool_name` varchar(50) COLLATE utf8mb4_general_ci NOT NULL COMMENT '工具名称',
+  `subject_code` varchar(30) COLLATE utf8mb4_general_ci NOT NULL COMMENT '所属科目编码',
+  `play_guide` varchar(500) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '玩法说明',
+  `train_hint` varchar(200) COLLATE utf8mb4_general_ci DEFAULT NULL COMMENT '训练目标提示',
+  `status` char(1) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '1' COMMENT '状态（1启用 0停用）',
+  `sort_order` int DEFAULT '0' COMMENT '排序',
+  `del_flag` char(1) COLLATE utf8mb4_general_ci NOT NULL DEFAULT '0' COMMENT '删除标志',
+  `create_dept` bigint DEFAULT NULL COMMENT '创建部门',
+  `create_by` bigint DEFAULT NULL COMMENT '创建者',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_by` bigint DEFAULT NULL COMMENT '更新者',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tool_code` (`tenant_id`,`tool_code`)
+) ENGINE=InnoDB AUTO_INCREMENT=20700 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='训练工具库';
+
+-- 母版科目（000000）
+INSERT INTO `focus_subject` (`id`,`tenant_id`,`subject_code`,`subject_name`,`category`,`dimension_codes`,`age_range`,`description`,`status`,`sort_order`,`del_flag`,`create_time`) VALUES
+(20501,'000000','ATT-FIND','视觉搜寻','注意','P-EY,S-SP','4-9','在较多干扰图案中快速找到目标，训练视觉注意与空间扫描。','1',1,'0',NOW()),
+(20502,'000000','ATT-SCHULTE','注意稳定性','注意','P-EY,S-SP','4-10','按照数字顺序持续寻找目标，训练注意稳定性与手眼协调。','1',2,'0',NOW()),
+(20503,'000000','MEM-GRID','工作记忆','记忆','P-EM,S-SP','4-10','观察并记住目标卡片的位置，再逐一复现，训练短时工作记忆。','1',3,'0',NOW()),
+(20504,'000000','SENSORY-SOUND','听觉辨别','感知','P-EY,P-SI','4-9','听辨常见物品的语音名称并找到对应图片，训练听觉辨别与词图匹配。','1',4,'0',NOW()),
+(20505,'000000','REACT-RHYTHM','反应抑制','执行','S-SC,P-EM','4-9','根据红绿灯信号做出点击或等待反应，训练抑制控制与规则理解。','1',5,'0',NOW()),
+(20506,'000000','BODY-BALANCE','身体平衡','感知','S-SC,S-PR','4-10','通过重心转移与姿势控制训练身体平衡和本体觉。','1',6,'0',NOW()),
+(20507,'000000','TACTILE-TOUCH','触觉辨识','感知','S-TC','4-9','通过触摸不同材质与形状进行辨别，降低触觉敏感并提升辨识力。','1',7,'0',NOW()),
+(20508,'000000','SOCIAL-PLAY','情景社交','社交','P-SI,P-TN','4-10','在情景游戏中练习轮流、等待与互动回应，提升社交沟通能力。','1',8,'0',NOW())
+ON DUPLICATE KEY UPDATE `subject_name`=VALUES(`subject_name`),`category`=VALUES(`category`),`dimension_codes`=VALUES(`dimension_codes`),`age_range`=VALUES(`age_range`),`description`=VALUES(`description`),`status`=VALUES(`status`),`sort_order`=VALUES(`sort_order`);
+
+-- 母版工具（000000）
+INSERT INTO `focus_train_tool` (`id`,`tenant_id`,`tool_code`,`tool_name`,`subject_code`,`play_guide`,`train_hint`,`status`,`sort_order`,`del_flag`,`create_time`) VALUES
+(20601,'000000','find_symbol','找一找·目标搜寻','ATT-FIND','观察示例目标图案，在一组卡片中找出相同图案并点击；难度越高干扰卡片越多。','先让儿童看清目标，再开始寻找；点击错误时温和提示，不催促。','1',1,'0',NOW()),
+(20602,'000000','memory_grid','记忆方格','MEM-GRID','九宫格中会先亮起若干目标卡片，记住它们的位置，再逐一找出刚才亮起的卡片。','引导儿童先看完整轮展示再动手，可轻声复述位置帮助记忆。','1',2,'0',NOW()),
+(20603,'000000','schulte_grid','舒尔特方格','ATT-SCHULTE','按 1、2、3……的顺序依次点击数字方格；L1 为 2×2，L2/L3 为 3×3。','提醒儿童按顺序找数字，可先指出下一个数字的位置。','1',3,'0',NOW()),
+(20604,'000000','sound_match','听音辨图','SENSORY-SOUND','听语音说出的物品名称，在图片卡片中找出对应物品并点击。','可重复播放语音；必要时展示文字提示，确认儿童听清后再选择。','1',4,'0',NOW()),
+(20605,'000000','go_nogo','节奏红绿灯','REACT-RHYTHM','屏幕会随机亮起绿灯或红灯；绿灯亮时点击按钮，红灯亮时停一停不点击。','强调红灯时手放好不点击；儿童等待成功也要及时表扬。','1',5,'0',NOW())
+ON DUPLICATE KEY UPDATE `tool_name`=VALUES(`tool_name`),`subject_code`=VALUES(`subject_code`),`play_guide`=VALUES(`play_guide`),`train_hint`=VALUES(`train_hint`),`status`=VALUES(`status`),`sort_order`=VALUES(`sort_order`);
+
+-- 其余租户复制母版科目 / 工具
+INSERT INTO `focus_subject` (`tenant_id`,`subject_code`,`subject_name`,`category`,`dimension_codes`,`age_range`,`description`,`status`,`sort_order`,`del_flag`,`create_time`)
+SELECT t.tenant_id, m.subject_code, m.subject_name, m.category, m.dimension_codes, m.age_range, m.description, m.status, m.sort_order, '0', NOW()
+FROM sys_tenant t JOIN focus_subject m ON m.tenant_id='000000' AND m.del_flag='0'
+WHERE t.tenant_id <> '000000'
+  AND NOT EXISTS (SELECT 1 FROM focus_subject x WHERE x.tenant_id=t.tenant_id AND x.subject_code=m.subject_code);
+
+INSERT INTO `focus_train_tool` (`tenant_id`,`tool_code`,`tool_name`,`subject_code`,`play_guide`,`train_hint`,`status`,`sort_order`,`del_flag`,`create_time`)
+SELECT t.tenant_id, m.tool_code, m.tool_name, m.subject_code, m.play_guide, m.train_hint, m.status, m.sort_order, '0', NOW()
+FROM sys_tenant t JOIN focus_train_tool m ON m.tenant_id='000000' AND m.del_flag='0'
+WHERE t.tenant_id <> '000000'
+  AND NOT EXISTS (SELECT 1 FROM focus_train_tool x WHERE x.tenant_id=t.tenant_id AND x.tool_code=m.tool_code);
+
+-- 母版关卡库扩展为 14 个关卡，覆盖 5 类训练工具
+UPDATE focus_level SET level_name='找一找·森林伙伴', dimensions='P-EY,S-SP', difficulty='1', game_type='find_symbol', duration_sec=180, age_range='4-8', sort_order=1,
+  play_desc='森林伙伴卡片中藏着一个和示例相同的图案，仔细找一找，找到就轻轻点一下它。', asset_version='v2' WHERE tenant_id='000000' AND level_code='LV-01';
+UPDATE focus_level SET level_name='找一找·海洋寻宝', dimensions='P-EY,S-SP', difficulty='2', game_type='find_symbol', duration_sec=210, age_range='4-9', sort_order=2,
+  play_desc='海洋里藏着许多宝贝，看清目标图案，在一组卡片里把它找出来。', asset_version='v2' WHERE tenant_id='000000' AND level_code='LV-02';
+UPDATE focus_level SET level_name='找一找·星空密码', dimensions='S-SP,P-EM', difficulty='3', game_type='find_symbol', duration_sec=240, age_range='5-10', sort_order=3,
+  play_desc='星星卡片变多了，看清目标图案，耐心地把它从星空中找出来。', asset_version='v2' WHERE tenant_id='000000' AND level_code='LV-03';
+UPDATE focus_level SET level_name='记忆方格·水果篮', dimensions='P-EM,S-SP', difficulty='1', game_type='memory_grid', duration_sec=180, age_range='4-8', sort_order=4,
+  play_desc='先记住哪些水果卡片亮起来，等它们藏好后，再一张一张点出来。', asset_version='v2' WHERE tenant_id='000000' AND level_code='LV-04';
+INSERT INTO focus_level (`id`,`tenant_id`,`level_code`,`level_name`,`dimensions`,`difficulty`,`play_desc`,`duration_sec`,`age_range`,`asset_version`,`game_type`,`status`,`sort_order`,`remark`,`del_flag`,`create_time`) VALUES
+(20305,'000000','LV-05','记忆方格·动物回家','P-EM,S-SP','2','小动物们亮起来啦，记住它们的位置，等藏好后帮它们一张张回家。',210,'4-9','v2','memory_grid','1',5,'','0',NOW()),
+(20306,'000000','LV-06','记忆方格·彩虹挑战','P-EM,S-SP','3','彩虹卡片亮起更多啦，仔细记住每一张的位置，再按顺序找出来。',240,'5-10','v2','memory_grid','1',6,'','0',NOW()),
+(20307,'000000','LV-07','舒尔特方格·数字小火车','S-SP,P-EY','1','从数字 1 开始，按顺序轻轻点数字，把数字小火车慢慢开起来。',180,'4-8','v2','schulte_grid','1',7,'','0',NOW()),
+(20308,'000000','LV-08','舒尔特方格·彩色星球','S-SP,P-EY','2','数字藏在彩色星球方格中，按 1 到 9 的顺序把它们一一点亮。',210,'4-9','v2','schulte_grid','1',8,'','0',NOW()),
+(20309,'000000','LV-09','舒尔特方格·数字冲刺','S-SP,P-EY','3','方格里的数字更多了，保持专注，按顺序又快又准地点完它们。',240,'5-10','v2','schulte_grid','1',9,'','0',NOW()),
+(20310,'000000','LV-10','听音辨图·农场音乐会','P-EY,S-CO','1','听一听语音说的是什么，在农场图片卡片中找出对应的物品并点击。',180,'4-8','v2','sound_match','1',10,'','0',NOW()),
+(20311,'000000','LV-11','听音辨图·乐器小乐队','P-EY,P-SI','2','小乐队开始演奏啦，听清物品名称，再找出对应的图片卡片。',210,'4-9','v2','sound_match','1',11,'','0',NOW()),
+(20312,'000000','LV-12','听音辨图·森林音乐会','P-EY,P-SI','3','森林音乐会里声音更多了，仔细听清楚再选择对应的图片。',240,'5-10','v2','sound_match','1',12,'','0',NOW()),
+(20313,'000000','LV-13','节奏红绿灯·稳稳出发','S-SC,P-EM','1','看到绿灯亮起就轻轻点一下，看到红灯亮起就停一停，手放好先不点。',180,'4-8','v2','go_nogo','1',13,'','0',NOW()),
+(20314,'000000','LV-14','节奏红绿灯·森林小路','S-SC,P-EM','2','走过森林小路，绿灯亮时点一下前进，红灯亮时停下来等一等。',210,'4-9','v2','go_nogo','1',14,'','0',NOW())
+ON DUPLICATE KEY UPDATE `level_name`=VALUES(`level_name`),`dimensions`=VALUES(`dimensions`),`difficulty`=VALUES(`difficulty`),`play_desc`=VALUES(`play_desc`),`duration_sec`=VALUES(`duration_sec`),`age_range`=VALUES(`age_range`),`asset_version`=VALUES(`asset_version`),`game_type`=VALUES(`game_type`),`status`=VALUES(`status`),`sort_order`=VALUES(`sort_order`);
+
+
+-- ===== 追加同步结束 =====

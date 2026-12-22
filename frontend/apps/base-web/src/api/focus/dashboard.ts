@@ -55,8 +55,32 @@ export interface FocusWorkbenchCard {
   viewAllPath?: string;
 }
 
+/** 工作台核心指标 */
+export interface FocusWorkbenchKpi {
+  /** 在册儿童数 */
+  childCount: number;
+  /** 执行中计划数 */
+  activePlanCount: number;
+  /** 待完成评估数 */
+  openAssessmentCount: number;
+  /** 本周训练场次 */
+  weekSessionCount: number;
+  /** 本周训练分钟数 */
+  weekTrainingMinutes: number;
+  /** 待办总数 */
+  todoTotal: number;
+  /** 到期提醒总数 */
+  reminderTotal: number;
+  /** 已过期数量 */
+  overdueTotal: number;
+  /** 7 天内到期数量 */
+  dueSoonTotal: number;
+}
+
 /** 工作台聚合结果 GET /focus/workbench/summary */
 export interface FocusWorkbenchSummary {
+  /** 核心指标 */
+  kpi?: FocusWorkbenchKpi;
   /** 是否机构管理员视角 */
   admin?: boolean;
   /** 卡片列表 */
@@ -75,6 +99,17 @@ export async function getFocusWorkbenchSummaryApi() {
   return (
     res.data ?? {
       cards: [],
+      kpi: {
+        activePlanCount: 0,
+        childCount: 0,
+        dueSoonTotal: 0,
+        openAssessmentCount: 0,
+        overdueTotal: 0,
+        reminderTotal: 0,
+        todoTotal: 0,
+        weekSessionCount: 0,
+        weekTrainingMinutes: 0,
+      },
       roles: [],
     }
   );

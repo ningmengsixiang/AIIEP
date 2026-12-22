@@ -137,7 +137,7 @@ onMounted(() => {
     <header class="home-head">
       <div class="home-brand">
         <div class="home-brand__logo">
-          <img alt="AiIEP 智能成长教育" src="/aiiep-logo.png" />
+          <img alt="AiIEP 智能成长教育" src="/aiiep-logo.png?v=rounded" />
         </div>
         <div>
           <p class="home-brand__eyebrow">

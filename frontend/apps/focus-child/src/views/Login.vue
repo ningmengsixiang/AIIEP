@@ -109,7 +109,7 @@ onMounted(() => {
     <section class="login-card glass-panel">
       <div class="login-brand">
         <div class="login-brand__mark">
-          <img alt="AiIEP 智能成长教育" src="/aiiep-logo.png" />
+          <img alt="AiIEP 智能成长教育" src="/aiiep-logo.png?v=rounded" />
         </div>
         <p class="login-brand__eyebrow">AiIEP · 儿童端</p>
         <h1 class="login-brand__title">云端同行</h1>

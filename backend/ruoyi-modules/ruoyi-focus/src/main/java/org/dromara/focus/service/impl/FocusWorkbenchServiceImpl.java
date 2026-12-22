@@ -10,6 +10,7 @@ import org.dromara.focus.constant.FocusConstants;
 import org.dromara.focus.domain.service.ChildScopeService;
 import org.dromara.focus.domain.vo.FocusWorkbenchCardVo;
 import org.dromara.focus.domain.vo.FocusWorkbenchItemVo;
+import org.dromara.focus.domain.vo.FocusWorkbenchKpiVo;
 import org.dromara.focus.domain.vo.FocusWorkbenchSummaryVo;
 import org.dromara.focus.service.IFocusWorkbenchService;
 import org.dromara.system.service.ISysConfigService;
@@ -20,6 +21,8 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.DayOfWeek;
+import java.time.temporal.TemporalAdjusters;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -121,6 +124,7 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
             cards.add(rescueDueCard(tenantId, visibleChildIds, rescueDays));
         }
         summary.setCards(cards);
+        summary.setKpi(buildKpi(tenantId, visibleChildIds, cards));
         return summary;
     }
 
@@ -273,7 +277,7 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
                 + "where r.tenant_id = ? and r.del_flag = '0' and r.status = '1' and r.expire_date is not null "
                 + "and r.expire_date between ? and ? and c.del_flag = '0'");
         args.add(tenantId);
-        args.add(java.sql.Date.valueOf(today));
+        args.add(java.sql.Date.valueOf(today.minusDays(30)));
         args.add(java.sql.Date.valueOf(end));
         appendChildFilter(sql, args, "r.child_id", visible);
         int total = queryCount("select count(*)" + sql, args);
@@ -293,14 +297,17 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
             long daysLeft = ChronoUnit.DAYS.between(today, expireDate);
             int scope = rs.getInt("scope");
             String scopeText = scopeLabels(scope, CONSENT_SCOPE_LABELS);
+            boolean expired = daysLeft < 0;
             FocusWorkbenchItemVo item = newItem(String.valueOf(id), rs.getString("consent_no"),
                 childName + " · " + scopeText + " · 有效期至 " + expireDate,
-                daysText(daysLeft), "orange", expireDate.toString(), daysLeft, childId, childName);
+                daysText(daysLeft), expired ? "red" : "orange", expireDate.toString(), daysLeft, childId, childName);
             item.setLinkPath("/focus/child/consent?consentNo=" + rs.getString("consent_no"));
             return item;
         }, args.toArray()));
-        card.setState("dueSoon");
-        card.setStatusText(total + " 项即将到期");
+        boolean expired = card.getItems().stream().anyMatch(i -> i.getDaysLeft() != null && i.getDaysLeft() < 0);
+        card.setState(expired ? "expired" : "dueSoon");
+        card.setStatusText(expired ? "含已过期同意书" : total + " 项即将到期");
+        card.setTone(expired ? "red" : "orange");
         return card;
     }
 
@@ -313,7 +320,7 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
                 + "where p.tenant_id = ? and p.del_flag = '0' and p.status in ('3', '4', '5') and c.del_flag = '0' "
                 + "and p.cycle_end between ? and ?");
         args.add(tenantId);
-        args.add(java.sql.Date.valueOf(today));
+        args.add(java.sql.Date.valueOf(today.minusDays(30)));
         args.add(java.sql.Date.valueOf(end));
         appendChildFilter(sql, args, "p.child_id", visible);
         int total = queryCount("select count(*)" + sql, args);
@@ -334,14 +341,17 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
             long daysLeft = ChronoUnit.DAYS.between(today, cycleEnd);
             String type = PLAN_TYPE_LABELS.getOrDefault(rs.getString("plan_type"), "计划");
             String planStatus = PLAN_STATUS_LABELS.getOrDefault(rs.getString("status"), "");
+            boolean expired = daysLeft < 0;
             FocusWorkbenchItemVo item = newItem(String.valueOf(id), rs.getString("plan_no"),
                 childName + " · " + type + " · 周期至 " + cycleEnd + (planStatus.isEmpty() ? "" : " · " + planStatus),
-                daysText(daysLeft), "orange", cycleEnd.toString(), daysLeft, childId, childName);
+                daysText(daysLeft), expired ? "red" : "orange", cycleEnd.toString(), daysLeft, childId, childName);
             item.setLinkPath("/focus/plan/detail?id=" + id);
             return item;
         }, args.toArray()));
-        card.setState("dueSoon");
-        card.setStatusText(total + " 项待复评");
+        boolean expired = card.getItems().stream().anyMatch(i -> i.getDaysLeft() != null && i.getDaysLeft() < 0);
+        card.setState(expired ? "expired" : "dueSoon");
+        card.setStatusText(expired ? "含已到期计划" : total + " 项待复评");
+        card.setTone(expired ? "red" : "orange");
         return card;
     }
 
@@ -442,10 +452,11 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
                 + "left join focus_child c on c.id = g.child_id and c.tenant_id = g.from_tenant_id "
                 + "where g.del_flag = '0' and g.status = '1' "
                 + "and (g.from_tenant_id = ? or g.to_tenant_id = ?) "
-                + "and g.expire_time is not null and g.expire_time <= ?");
+                + "and g.expire_time is not null and g.expire_time <= ? and g.expire_time >= ?");
         args.add(tenantId);
         args.add(tenantId);
         args.add(threshold);
+        args.add(Timestamp.valueOf(now.minusDays(30)));
         int total = queryCount("select count(*)" + sql, args);
         FocusWorkbenchCardVo card = reminderCard("grantDue", "跨机构授权即将到期",
             "跨机构只读授权剩余有效期不足 " + remindDays + " 天或已过期（F0.4）", total,
@@ -619,10 +630,97 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
     }
 
     private String daysText(long daysLeft) {
-        if (daysLeft <= 0) {
+        if (daysLeft < 0) {
+            return "已过期 " + (-daysLeft) + " 天";
+        }
+        if (daysLeft == 0) {
             return "今天到期";
         }
         return "剩余 " + daysLeft + " 天";
+    }
+
+    private FocusWorkbenchKpiVo buildKpi(String tenantId, List<Long> visible,
+                                         List<FocusWorkbenchCardVo> cards) {
+        FocusWorkbenchKpiVo kpi = new FocusWorkbenchKpiVo();
+        List<Object> childArgs = new ArrayList<>();
+        StringBuilder childScope = new StringBuilder();
+        appendChildFilter(childScope, childArgs, "c.id", visible);
+
+        List<Object> childCountArgs = new ArrayList<>();
+        StringBuilder childCondBuilder = new StringBuilder();
+        appendChildFilter(childCondBuilder, childCountArgs, "c.id", visible);
+        String childCond = childCondBuilder.toString();
+        childCountArgs.add(0, tenantId);
+        kpi.setChildCount(queryCount(
+            "select count(*) from focus_child c where c.tenant_id = ? and c.del_flag = '0' "
+                + "and c.status in ('1', '2')" + childCond, childCountArgs));
+
+        List<Object> planArgs = new ArrayList<>();
+        StringBuilder planCondBuilder = new StringBuilder();
+        appendChildFilter(planCondBuilder, planArgs, "c.id", visible);
+        String planCond = planCondBuilder.toString();
+        planArgs.add(0, tenantId);
+        kpi.setActivePlanCount(queryCount(
+            "select count(*) from focus_iep_plan p join focus_child c on c.id = p.child_id "
+                + "and c.tenant_id = p.tenant_id and c.del_flag = '0' where p.tenant_id = ? "
+                + "and p.del_flag = '0' and p.is_current = '1' and p.status in ('3', '4')" + planCond, planArgs));
+
+        List<Object> assessArgs = new ArrayList<>();
+        StringBuilder assessCondBuilder = new StringBuilder();
+        appendChildFilter(assessCondBuilder, assessArgs, "c.id", visible);
+        String assessCond = assessCondBuilder.toString();
+        assessArgs.add(0, tenantId);
+        kpi.setOpenAssessmentCount(queryCount(
+            "select count(*) from focus_assessment a join focus_child c on c.id = a.child_id "
+                + "and c.tenant_id = a.tenant_id and c.del_flag = '0' where a.tenant_id = ? "
+                + "and a.del_flag = '0' and a.status in ('0', '1')" + assessCond, assessArgs));
+
+        LocalDate weekStart = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDateTime weekStartDt = weekStart.atStartOfDay();
+        LocalDateTime nextWeekDt = weekStart.plusDays(7).atStartOfDay();
+        List<Object> sessionArgs = new ArrayList<>();
+        StringBuilder sessionCondBuilder = new StringBuilder();
+        appendChildFilter(sessionCondBuilder, sessionArgs, "c.id", visible);
+        String sessionCond = sessionCondBuilder.toString();
+        sessionArgs.add(0, Timestamp.valueOf(nextWeekDt));
+        sessionArgs.add(0, Timestamp.valueOf(weekStartDt));
+        sessionArgs.add(0, tenantId);
+        Map<String, Object> sessionStat = jdbcTemplate.queryForMap(
+            "select count(*) as cnt, coalesce(sum(coalesce(duration_sec, 0)), 0) as secs "
+                + "from focus_training_session s join focus_child c on c.id = s.child_id "
+                + "and c.tenant_id = s.tenant_id and c.del_flag = '0' where s.tenant_id = ? "
+                + "and s.status = '1' and s.start_time >= ? and s.start_time < ?" + sessionCond,
+            sessionArgs.toArray());
+        long cnt = sessionStat.get("cnt") == null ? 0 : ((Number) sessionStat.get("cnt")).longValue();
+        long secs = sessionStat.get("secs") == null ? 0 : ((Number) sessionStat.get("secs")).longValue();
+        kpi.setWeekSessionCount((int) cnt);
+        kpi.setWeekTrainingMinutes((int) Math.round(secs / 60.0));
+
+        int todo = 0;
+        int reminder = 0;
+        int overdue = 0;
+        int dueSoon = 0;
+        for (FocusWorkbenchCardVo card : cards) {
+            int total = card.getTotal() == null ? 0 : card.getTotal();
+            if ("到期提醒".equals(card.getGroup())) {
+                reminder += total;
+                for (FocusWorkbenchItemVo item : card.getItems()) {
+                    Long daysLeft = item.getDaysLeft();
+                    if (daysLeft != null && daysLeft < 0) {
+                        overdue++;
+                    } else if (daysLeft != null && daysLeft <= 7) {
+                        dueSoon++;
+                    }
+                }
+            } else {
+                todo += total;
+            }
+        }
+        kpi.setTodoTotal(todo);
+        kpi.setReminderTotal(reminder);
+        kpi.setOverdueTotal(overdue);
+        kpi.setDueSoonTotal(dueSoon);
+        return kpi;
     }
 
     private LocalDate toLocalDate(java.sql.Date date) {

@@ -13,7 +13,9 @@ import org.dromara.focus.domain.FocusDimension;
 import org.dromara.focus.domain.FocusGoalLibrary;
 import org.dromara.focus.domain.FocusLevel;
 import org.dromara.focus.domain.FocusOrgProfile;
+import org.dromara.focus.domain.FocusSubject;
 import org.dromara.focus.domain.FocusTemplate;
+import org.dromara.focus.domain.FocusTrainTool;
 import org.dromara.focus.domain.FocusThresholdVersion;
 import org.dromara.focus.domain.event.TenantInitializedEvent;
 import org.dromara.focus.mapper.FocusAssessTaskMapper;
@@ -22,6 +24,8 @@ import org.dromara.focus.mapper.FocusGoalLibraryMapper;
 import org.dromara.focus.mapper.FocusLevelMapper;
 import org.dromara.focus.mapper.FocusOrgProfileMapper;
 import org.dromara.focus.mapper.FocusTemplateMapper;
+import org.dromara.focus.mapper.FocusSubjectMapper;
+import org.dromara.focus.mapper.FocusTrainToolMapper;
 import org.dromara.focus.mapper.FocusThresholdVersionMapper;
 import org.dromara.focus.service.AuditRecorder;
 import org.dromara.focus.service.ITenantProvisioningService;
@@ -58,12 +62,18 @@ public class TenantProvisioningServiceImpl implements ITenantProvisioningService
      * 不含 20091 审计日志：按 SDD 第 3 章角色菜单约定，审计查询权限仅机构管理员（租户套餐菜单已含）。
      */
     private static final List<Long> BASE_MENU_IDS = List.of(
-        20000L, 20001L, 20011L, 20012L, 20013L, 20014L, 20015L, 20021L, 20022L, 20023L,
-        20031L, 20032L, 20033L, 20034L, 20035L, 20041L, 20042L, 20043L, 20044L, 20051L, 20052L, 20061L, 20062L, 20063L, 20071L, 20072L, 20092L, 20093L, 30001L, 30002L, 30003L, 30004L, 30005L, 30006L,
-        30007L, 30008L, 30009L, 30010L, 30011L, 30012L, 30013L, 30014L, 30016L, 30017L, 30018L, 30019L,
-        30020L, 30022L, 30023L, 30024L, 30025L, 30026L, 30027L, 30028L, 30029L, 30030L, 30031L, 30033L,
-        30034L, 30035L, 30036L, 30037L, 30038L, 30039L, 30040L, 30041L, 30042L, 30043L, 30044L, 30045L,
-        30046L, 30047L, 30049L, 30050L, 30051L, 30052L, 30053L, 30054L, 30055L, 30056L, 30057L, 30058L, 30071L, 30072L, 30073L
+        20001L,
+        20010L, 20011L, 20012L, 20013L, 20014L, 20015L,
+        20020L, 20021L, 20022L, 20023L,
+        20030L, 20031L, 20032L, 20033L, 20034L, 20035L,
+        20040L, 20041L, 20042L, 20043L, 20044L,
+        20050L, 20051L, 20052L,
+        20090L, 20092L, 20093L,
+        30001L, 30002L, 30003L, 30004L, 30005L, 30006L, 30007L, 30008L, 30009L, 30010L,
+        30011L, 30012L, 30013L, 30014L, 30016L, 30017L, 30018L, 30019L, 30020L,
+        30022L, 30023L, 30024L, 30025L, 30026L, 30027L, 30028L, 30029L, 30030L, 30031L,
+        30033L, 30034L, 30035L, 30036L, 30037L, 30038L, 30039L, 30040L, 30041L, 30042L,
+        30043L, 30044L, 30045L, 30046L, 30047L, 30049L, 30050L, 30072L, 30073L
     );
 
     /** 医师在基础角色之上追加：评估复核、计划审核、阶段评量审核、报告签发 */
@@ -80,6 +90,8 @@ public class TenantProvisioningServiceImpl implements ITenantProvisioningService
     private final FocusLevelMapper levelMapper;
     private final FocusGoalLibraryMapper goalLibraryMapper;
     private final FocusTemplateMapper templateMapper;
+    private final FocusSubjectMapper subjectMapper;
+    private final FocusTrainToolMapper toolMapper;
     private final SysTenantMapper tenantMapper;
     private final SysRoleMapper roleMapper;
     private final SysRoleMenuMapper roleMenuMapper;
@@ -261,6 +273,10 @@ public class TenantProvisioningServiceImpl implements ITenantProvisioningService
             new LambdaQueryWrapper<FocusGoalLibrary>().eq(FocusGoalLibrary::getTenantId, master)));
         List<FocusTemplate> templates = TenantHelper.ignore(() -> templateMapper.selectList(
             new LambdaQueryWrapper<FocusTemplate>().eq(FocusTemplate::getTenantId, master)));
+        List<FocusSubject> subjects = TenantHelper.ignore(() -> subjectMapper.selectList(
+            new LambdaQueryWrapper<FocusSubject>().eq(FocusSubject::getTenantId, master)));
+        List<FocusTrainTool> tools = TenantHelper.ignore(() -> toolMapper.selectList(
+            new LambdaQueryWrapper<FocusTrainTool>().eq(FocusTrainTool::getTenantId, master)));
 
         TenantHelper.dynamic(tenantId, () -> {
             Long dimCount = dimensionMapper.selectCount(new LambdaQueryWrapper<FocusDimension>().eq(FocusDimension::getTenantId, tenantId));
@@ -324,6 +340,26 @@ public class TenantProvisioningServiceImpl implements ITenantProvisioningService
                     e.setUpdateBy(null);
                     e.setUpdateTime(null);
                     templateMapper.insert(e);
+                }
+                for (FocusSubject e : subjects) {
+                    e.setId(null);
+                    e.setTenantId(tenantId);
+                    e.setCreateDept(null);
+                    e.setCreateBy(null);
+                    e.setCreateTime(null);
+                    e.setUpdateBy(null);
+                    e.setUpdateTime(null);
+                    subjectMapper.insert(e);
+                }
+                for (FocusTrainTool e : tools) {
+                    e.setId(null);
+                    e.setTenantId(tenantId);
+                    e.setCreateDept(null);
+                    e.setCreateBy(null);
+                    e.setCreateTime(null);
+                    e.setUpdateBy(null);
+                    e.setUpdateTime(null);
+                    toolMapper.insert(e);
                 }
             }
         });

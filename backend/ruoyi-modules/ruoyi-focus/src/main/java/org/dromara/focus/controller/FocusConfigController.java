@@ -15,6 +15,8 @@ import org.dromara.focus.domain.bo.FocusLevelBo;
 import org.dromara.focus.domain.bo.FocusLevelStatusBo;
 import org.dromara.focus.domain.bo.FocusTemplateBo;
 import org.dromara.focus.domain.bo.FocusThresholdVersionBo;
+import org.dromara.focus.domain.FocusSubject;
+import org.dromara.focus.domain.FocusTrainTool;
 import org.dromara.focus.domain.vo.FocusDimensionVo;
 import org.dromara.focus.domain.vo.FocusGoalLibraryVo;
 import org.dromara.focus.domain.vo.FocusLevelVo;
@@ -23,6 +25,7 @@ import org.dromara.focus.domain.vo.FocusThresholdVersionVo;
 import org.dromara.focus.service.IFocusConfigService;
 import org.dromara.focus.service.IFocusGoalLibraryService;
 import org.dromara.focus.service.IFocusLevelService;
+import org.dromara.focus.service.IFocusLibraryService;
 import org.dromara.focus.service.IFocusTemplateService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -36,6 +39,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 评估配置中心接口（F12.1 / F12.2 / SDD T10）
@@ -54,6 +58,7 @@ public class FocusConfigController extends BaseController {
     private final IFocusGoalLibraryService goalLibraryService;
     private final IFocusTemplateService templateService;
     private final IFocusLevelService levelService;
+    private final IFocusLibraryService libraryService;
 
     /** 维度与评估任务配置树（可筛选关键字 / 维度状态） */
     @SaCheckPermission("focus:config:dimension")
@@ -238,6 +243,83 @@ public class FocusConfigController extends BaseController {
     @PutMapping("/level/{id}/status")
     public R<Void> changeLevelStatus(@PathVariable Long id, @Valid @RequestBody FocusLevelStatusBo bo) {
         levelService.changeStatus(id, bo);
+        return R.ok();
+    }
+
+    // ==================== 训练科目库 / 训练工具库 ====================
+
+    /** 科目库列表 */
+    @SaCheckPermission("focus:config:subject")
+    @GetMapping("/subject")
+    public R<List<FocusSubject>> subjectList(@RequestParam(required = false) String keyword,
+                                             @RequestParam(required = false) String status) {
+        return R.ok(libraryService.querySubjectList(keyword, status));
+    }
+
+    /** 新增科目 */
+    @SaCheckPermission("focus:config:subject:add")
+    @Log(title = "训练科目库配置", businessType = BusinessType.INSERT)
+    @RepeatSubmit()
+    @PostMapping("/subject")
+    public R<Long> addSubject(@RequestBody FocusSubject entity) {
+        return R.ok(libraryService.addSubject(entity));
+    }
+
+    /** 修改科目 */
+    @SaCheckPermission("focus:config:subject:edit")
+    @Log(title = "训练科目库配置", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PutMapping("/subject")
+    public R<Void> editSubject(@RequestBody FocusSubject entity) {
+        libraryService.editSubject(entity);
+        return R.ok();
+    }
+
+    /** 科目启停 */
+    @SaCheckPermission("focus:config:subject:status")
+    @Log(title = "训练科目库配置", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PutMapping("/subject/{id}/status")
+    public R<Void> changeSubjectStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        libraryService.changeSubjectStatus(id, body == null ? null : body.get("status"));
+        return R.ok();
+    }
+
+    /** 训练工具库列表 */
+    @SaCheckPermission("focus:config:tool")
+    @GetMapping("/tool")
+    public R<List<FocusTrainTool>> toolList(@RequestParam(required = false) String keyword,
+                                            @RequestParam(required = false) String status,
+                                            @RequestParam(required = false) String subjectCode) {
+        return R.ok(libraryService.queryToolList(keyword, status, subjectCode));
+    }
+
+    /** 新增训练工具 */
+    @SaCheckPermission("focus:config:tool:add")
+    @Log(title = "训练工具库配置", businessType = BusinessType.INSERT)
+    @RepeatSubmit()
+    @PostMapping("/tool")
+    public R<Long> addTool(@RequestBody FocusTrainTool entity) {
+        return R.ok(libraryService.addTool(entity));
+    }
+
+    /** 修改训练工具 */
+    @SaCheckPermission("focus:config:tool:edit")
+    @Log(title = "训练工具库配置", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PutMapping("/tool")
+    public R<Void> editTool(@RequestBody FocusTrainTool entity) {
+        libraryService.editTool(entity);
+        return R.ok();
+    }
+
+    /** 训练工具启停 */
+    @SaCheckPermission("focus:config:tool:status")
+    @Log(title = "训练工具库配置", businessType = BusinessType.UPDATE)
+    @RepeatSubmit()
+    @PutMapping("/tool/{id}/status")
+    public R<Void> changeToolStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        libraryService.changeToolStatus(id, body == null ? null : body.get("status"));
         return R.ok();
     }
 }

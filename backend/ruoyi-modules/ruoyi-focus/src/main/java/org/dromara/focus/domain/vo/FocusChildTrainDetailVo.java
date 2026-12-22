@@ -35,6 +35,10 @@ public class FocusChildTrainDetailVo implements Serializable {
     private String difficulty;
     private String playDesc;
     private String gameType;
+    /** 训练工具名称（训练工具库） */
+    private String toolName;
+    /** 所属训练科目名称（训练科目库） */
+    private String subjectName;
     private String assetVersion;
     /** 关卡素材时长（秒） */
     private Integer levelDurationSec;

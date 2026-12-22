@@ -46,7 +46,9 @@ public class FocusLevelServiceImpl implements IFocusLevelService {
     private static final Pattern CODE_PATTERN = Pattern.compile("^[A-Za-z0-9_-]+$");
     private static final Pattern ASSET_VERSION_PATTERN = Pattern.compile("^[A-Za-z0-9._-]+$");
     private static final Set<String> DIFFICULTIES = Set.of("1", "2", "3");
-    private static final Set<String> GAME_TYPES = Set.of("2d_touch", "eye", "tablet");
+    private static final Set<String> GAME_TYPES = Set.of(
+        "find_symbol", "memory_grid", "schulte_grid", "sound_match", "go_nogo",
+        "2d_touch", "eye", "tablet");
     private static final Set<String> STATUSES = Set.of(FocusConstants.LEVEL_STATUS_OFF, FocusConstants.LEVEL_STATUS_ON);
     private static final int AUDIT_JSON_MAX = 2000;
 
@@ -68,7 +70,7 @@ public class FocusLevelServiceImpl implements IFocusLevelService {
             throw new ServiceException("关卡状态不合法（1上架 / 0下架）", 400);
         }
         if (gt != null && !GAME_TYPES.contains(gt)) {
-            throw new ServiceException("关卡形态不合法（2d_touch / eye / tablet）", 400);
+            throw new ServiceException("训练工具不合法（find_symbol / memory_grid / schulte_grid / sound_match / go_nogo）", 400);
         }
         List<FocusLevel> levels = levelMapper.selectList(Wrappers.<FocusLevel>lambdaQuery()
             .eq(FocusLevel::getTenantId, tenantId)
@@ -272,10 +274,10 @@ public class FocusLevelServiceImpl implements IFocusLevelService {
         String gameType = StrUtil.trimToNull(bo.getGameType());
         if (gameType == null) {
             gameType = existing == null || StrUtil.isBlank(existing.getGameType())
-                ? "2d_touch" : existing.getGameType();
+                ? "find_symbol" : existing.getGameType();
         }
         if (!GAME_TYPES.contains(gameType)) {
-            throw new ServiceException("关卡形态不合法（2d_touch / eye / tablet）", 400);
+            throw new ServiceException("训练工具不合法（find_symbol / memory_grid / schulte_grid / sound_match / go_nogo）", 400);
         }
         n.gameType = gameType;
         String status = StrUtil.trimToNull(bo.getStatus());

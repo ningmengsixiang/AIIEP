@@ -12,6 +12,7 @@ export interface ActiveTrainSession {
   childName: string;
   deviceId: string;
   difficulty: string;
+  gameType?: string;
   goalDesc?: string;
   goalId?: number | string;
   levelCode?: string;
@@ -23,6 +24,8 @@ export interface ActiveTrainSession {
   planItemId: number | string;
   playDesc?: string;
   serverStarted: boolean;
+  subjectName?: string;
+  toolName?: string;
   sessionId: string;
   startedAt: string;
   startedAtMs: number;

@@ -668,6 +668,19 @@ public class FocusTrainingSessionServiceImpl implements IFocusTrainingSessionSer
         vo.setDifficulty(level.getDifficulty());
         vo.setPlayDesc(level.getPlayDesc());
         vo.setGameType(level.getGameType());
+        try {
+            List<Map<String, Object>> toolRows = jdbcTemplate.queryForList(
+                "select t.tool_name, s.subject_name from focus_train_tool t "
+                    + "left join focus_subject s on s.tenant_id = t.tenant_id and s.subject_code = t.subject_code "
+                    + "where t.tenant_id = ? and t.tool_code = ? and t.del_flag = '0' limit 1",
+                tenantId, level.getGameType());
+            if (!toolRows.isEmpty()) {
+                vo.setToolName((String) toolRows.get(0).get("tool_name"));
+                vo.setSubjectName((String) toolRows.get(0).get("subject_name"));
+            }
+        } catch (Exception e) {
+            // 工具库未初始化时保持为空，由前端按工具编码展示默认名称
+        }
         vo.setAssetVersion(level.getAssetVersion());
         vo.setLevelDurationSec(level.getDurationSec());
         vo.setMinutes(item.getMinutes());

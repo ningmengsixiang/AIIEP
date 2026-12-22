@@ -19,7 +19,10 @@
     />
     <!-- 由 vite 注入 VITE_APP_TITLE 变量，在 .env 文件内配置 -->
     <title>%VITE_APP_TITLE%</title>
-    <link rel="icon" type="image/png" href="/home/logo.png" />
+    <link rel="icon" href="/favicon.ico?v=rounded" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/home/logo-32.png?v=rounded" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/home/logo-192.png?v=rounded" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/home/logo-192.png?v=rounded" />
     <script>
       // 生产环境下注入百度统计
       if (window._VBEN_ADMIN_PRO_APP_CONF_) {

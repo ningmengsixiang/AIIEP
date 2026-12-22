@@ -66,14 +66,21 @@ const DIFFICULTY_LABELS: Record<string, string> = {
   '3': 'L3 · 挑战',
 };
 const GAME_TYPE_OPTIONS = [
-  { label: '2D 触摸', value: '2d_touch' },
-  { label: '眼动', value: 'eye' },
-  { label: '平板', value: 'tablet' },
+  { label: '找一找（find_symbol）', value: 'find_symbol' },
+  { label: '记忆方格（memory_grid）', value: 'memory_grid' },
+  { label: '舒尔特方格（schulte_grid）', value: 'schulte_grid' },
+  { label: '听音辨图（sound_match）', value: 'sound_match' },
+  { label: '节奏红绿灯（go_nogo）', value: 'go_nogo' },
 ];
 const GAME_TYPE_LABELS: Record<string, string> = {
-  '2d_touch': '2D 触摸',
-  eye: '眼动',
-  tablet: '平板',
+  find_symbol: '找一找',
+  go_nogo: '节奏红绿灯',
+  memory_grid: '记忆方格',
+  schulte_grid: '舒尔特方格',
+  sound_match: '听音辨图',
+  '2d_touch': '找一找（旧）',
+  eye: '眼动（旧）',
+  tablet: '平板（旧）',
 };
 
 const accessStore = useAccessStore();
@@ -159,7 +166,7 @@ const form = reactive<LevelFormState>({
   difficulty: '1',
   dimensions: [],
   durationSec: 180,
-  gameType: '2d_touch',
+  gameType: 'find_symbol',
   levelCode: '',
   levelName: '',
   playDesc: '',
@@ -192,7 +199,7 @@ function openAdd() {
   form.durationSec = 180;
   form.ageRange = '4-9';
   form.assetVersion = 'v1';
-  form.gameType = '2d_touch';
+  form.gameType = 'find_symbol';
   form.status = '1';
   form.sortOrder = nextSortOrder();
   form.remark = '';
@@ -215,7 +222,7 @@ function openEdit(level: FocusLevelRow) {
   form.durationSec = level.durationSec ?? 180;
   form.ageRange = level.ageRange ?? '';
   form.assetVersion = level.assetVersion || 'v1';
-  form.gameType = level.gameType || '2d_touch';
+  form.gameType = level.gameType || 'find_symbol';
   form.status = level.status || '1';
   form.sortOrder = level.sortOrder ?? 0;
   form.remark = level.remark ?? '';
@@ -342,13 +349,13 @@ onMounted(loadData);
         <div class="cfg-hero__main">
           <div class="cfg-hero__title">关卡库</div>
           <div class="cfg-hero__desc">
-            维护游戏化训练关卡（F5.1），按目标维度、难度与交互形态管理；仅上架关卡可被训练计划项选用，下架不影响历史数据。
+            维护游戏化训练关卡（F5.1），关卡关联训练科目、目标维度、难度与训练工具；儿童端按所选训练工具进入对应玩法。
           </div>
           <div class="cfg-hero__stats">
             <BaseStatusTag :text="`${levels.length} 个关卡`" tone="blue" />
             <BaseStatusTag :text="`${onlineCount} 个上架`" tone="green" />
             <BaseStatusTag
-              :text="`${gameTypeFilter ? '已筛选形态' : '支持触摸 / 眼动 / 平板'}`"
+              :text="`${gameTypeFilter ? '已筛选形态' : '5 类训练工具'}`"
               tone="purple"
             />
           </div>
@@ -390,7 +397,7 @@ onMounted(loadData);
             allow-clear
             class="cfg-filter-sm"
             :options="GAME_TYPE_OPTIONS"
-            placeholder="全部形态"
+            placeholder="全部训练工具"
           />
           <Select
             v-model:value="statusFilter"
@@ -430,7 +437,7 @@ onMounted(loadData);
                   <th>难度</th>
                   <th>玩法说明</th>
                   <th>时长 / 年龄</th>
-                  <th>形态 / 资源版本</th>
+                  <th>训练工具 / 版本</th>
                   <th>状态</th>
                   <th>排序</th>
                   <th>操作</th>
@@ -542,7 +549,7 @@ onMounted(loadData);
             <Input
               v-model:value="form.levelName"
               :maxlength="50"
-              placeholder="如 舒尔特方格 5×5"
+              placeholder="如 舒尔特方格·数字小火车"
             />
           </FormItem>
           <FormItem label="难度" required>
@@ -551,7 +558,7 @@ onMounted(loadData);
               :options="DIFFICULTY_OPTIONS"
             />
           </FormItem>
-          <FormItem label="交互形态" required>
+          <FormItem label="训练工具" required>
             <Select
               v-model:value="form.gameType"
               :options="GAME_TYPE_OPTIONS"

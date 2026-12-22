@@ -80,6 +80,8 @@ export interface ChildTrainDetail {
   childName: string;
   difficulty: string;
   gameType: string;
+  toolName?: null | string;
+  subjectName?: null | string;
   goalDesc: null | string;
   goalId: number | string;
   levelCode: string;
