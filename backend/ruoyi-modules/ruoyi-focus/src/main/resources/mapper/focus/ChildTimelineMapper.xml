@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.dromara.focus.mapper.ChildTimelineMapper">
+
+    <!-- 360 时间轴 9 类事件 UNION ALL：筛查/评估/辅助检查/IEP/训练(含数疗)/家庭/课堂(含学校)/转介(含共享)/报告 -->
+    <select id="selectTimelineEvents" resultType="org.dromara.focus.domain.vo.FocusTimelineEventVo">
+        select * from (
+            select concat('screen-', r.id) as event_id,
+                   'screen' as type,
+                   'screen' as sub_type,
+                   concat('筛查记录 ', coalesce(r.screen_no, '')) as title,
+                   concat('分级 ', coalesce(r.result_level, '待分析')) as summary,
+                   r.status as status,
+                   coalesce(r.analysis_finished_at, r.create_time) as occurred_at,
+                   r.tenant_id as origin_tenant_id,
+                   r.id as source_id
+            from focus_screen_record r
+            where r.tenant_id = #{tenantId} and r.child_id = #{childId} and r.del_flag = '0'
+
+            union all
+
+            select concat('assessment-', a.id) as event_id,
+                   'assessment' as type,
+                   'assessment' as sub_type,
+                   concat(case when a.is_reassessment = '1' then '复评 ' else '评估 ' end, coalesce(a.assessment_no, '')) as title,
+                   case when a.total_score is null then '待提交'
+                        else concat('总分 ', a.total_score) end as summary,
+                   a.status as status,
+                   coalesce(a.submit_time, a.create_time) as occurred_at,
+                   a.tenant_id as origin_tenant_id,
+                   a.id as source_id
+            from focus_assessment a
+            where a.tenant_id = #{tenantId} and a.child_id = #{childId} and a.del_flag = '0'
+
+            union all
+
+            select concat('assist-', e.id) as event_id,
+                   'assist' as type,
+                   'assist' as sub_type,
+                   concat('辅助检查 ', coalesce(e.exam_no, '')) as title,
+                   concat('类型 ', coalesce(e.exam_type, '—'), ' / 日期 ', coalesce(date_format(e.exam_date, '%Y-%m-%d'), '—')) as summary,
+                   e.status as status,
+                   e.create_time as occurred_at,
+                   e.tenant_id as origin_tenant_id,
+                   e.id as source_id
+            from focus_assist_exam e
+            where e.tenant_id = #{tenantId} and e.child_id = #{childId} and e.del_flag = '0'
+
+            union all
+
+            select concat('iep-', p.id) as event_id,
+                   'iep' as type,
+                   'iep' as sub_type,
+                   concat(case when p.plan_type = '2' then 'IRP ' else 'IEP ' end, coalesce(p.plan_no, ''), ' v', coalesce(p.version_no, '1')) as title,
+                   concat('周期 ', coalesce(date_format(p.cycle_start, '%Y-%m-%d'), '—'), ' ~ ', coalesce(date_format(p.cycle_end, '%Y-%m-%d'), '—')) as summary,
+                   p.status as status,
+                   coalesce(p.effective_at, p.create_time) as occurred_at,
+                   p.tenant_id as origin_tenant_id,
+                   p.id as source_id
+            from focus_iep_plan p
+            where p.tenant_id = #{tenantId} and p.child_id = #{childId} and p.del_flag = '0'
+
+            union all
+
+            select concat('training-', s.id) as event_id,
+                   'training' as type,
+                   'training' as sub_type,
+                   concat('训练场次 ', coalesce(s.session_id, '')) as title,
+                   concat('时长 ', coalesce(s.duration_sec, 0), ' 秒') as summary,
+                   s.status as status,
+                   coalesce(s.end_time, s.start_time, s.create_time) as occurred_at,
+                   s.tenant_id as origin_tenant_id,
+                   s.id as source_id
+            from focus_training_session s
+            where s.tenant_id = #{tenantId} and s.child_id = #{childId}
+
+            union all
+
+            select concat('dtx-', d.id) as event_id,
+                   'training' as type,
+                   'dtx' as sub_type,
+                   concat('数字疗法场次 ', coalesce(d.session_id, '')) as title,
+                   concat('时长 ', coalesce(d.duration_sec, 0), ' 秒') as summary,
+                   case when d.ended_at is null then '0' else '2' end as status,
+                   coalesce(d.ended_at, d.started_at, d.create_time) as occurred_at,
+                   d.tenant_id as origin_tenant_id,
+                   d.id as source_id
+            from focus_dtx_session d
+            where d.tenant_id = #{tenantId} and d.child_id = #{childId}
+
+            union all
+
+            select concat('home_task-', t.id) as event_id,
+                   'family' as type,
+                   'home_task' as sub_type,
+                   concat('家庭任务 ', coalesce(t.task_no, ''), ' ', coalesce(t.title, '')) as title,
+                   concat('截止 ', coalesce(date_format(t.due_date, '%Y-%m-%d'), '—')) as summary,
+                   t.status as status,
+                   t.create_time as occurred_at,
+                   t.tenant_id as origin_tenant_id,
+                   t.id as source_id
+            from focus_home_task t
+            where t.tenant_id = #{tenantId} and t.child_id = #{childId} and t.del_flag = '0'
+
+            union all
+
+            select concat('family_observation-', o.id) as event_id,
+                   'family' as type,
+                   'family_observation' as sub_type,
+                   '家庭观察记录' as title,
+                   left(coalesce(o.review_comment, o.scene, '家庭观察记录'), 80) as summary,
+                   o.status as status,
+                   o.create_time as occurred_at,
+                   o.tenant_id as origin_tenant_id,
+                   o.id as source_id
+            from focus_family_observation o
+            where o.tenant_id = #{tenantId} and o.child_id = #{childId} and o.del_flag = '0'
+
+            union all
+
+            select concat('classroom-', c.id) as event_id,
+                   'classroom' as type,
+                   'classroom' as sub_type,
+                   concat('课堂快评 ', coalesce(c.obs_no, '')) as title,
+                   concat('专注 ', coalesce(c.score_attention, 0), ' / 合计 ',
+                          coalesce(c.score_attention, 0) + coalesce(c.score_emotion, 0) + coalesce(c.score_peer, 0)
+                          + coalesce(c.score_task, 0) + coalesce(c.score_rule, 0)) as summary,
+                   c.status as status,
+                   coalesce(c.observed_at, c.create_time) as occurred_at,
+                   c.tenant_id as origin_tenant_id,
+                   c.id as source_id
+            from focus_classroom_observation c
+            where c.tenant_id = #{tenantId} and c.child_id = #{childId} and c.del_flag = '0'
+
+            union all
+
+            select concat('referral-', rf.id) as event_id,
+                   'referral' as type,
+                   'referral' as sub_type,
+                   concat('跨机构转介 ', coalesce(rf.referral_no, '')) as title,
+                   concat('共享范围 ', coalesce(rf.share_scope, '—'), ' / 期限 ', coalesce(rf.share_days, 0), ' 天') as summary,
+                   rf.status as status,
+                   rf.create_time as occurred_at,
+                   rf.from_tenant_id as origin_tenant_id,
+                   rf.id as source_id
+            from focus_cross_org_referral rf
+            where rf.child_id = #{childId}
+              and (rf.from_tenant_id = #{tenantId} or rf.to_tenant_id = #{tenantId})
+
+            union all
+
+            select concat('share-', g.id) as event_id,
+                   'referral' as type,
+                   'share' as sub_type,
+                   concat('跨机构共享授权 ', coalesce(g.grant_no, '')) as title,
+                   concat('用途 ', coalesce(g.purpose, '—')) as summary,
+                   g.status as status,
+                   coalesce(g.receiver_confirmed_at, g.start_time, g.create_time) as occurred_at,
+                   g.from_tenant_id as origin_tenant_id,
+                   g.id as source_id
+            from focus_data_share_grant g
+            where g.child_id = #{childId}
+              and (g.from_tenant_id = #{tenantId} or g.to_tenant_id = #{tenantId})
+              and g.del_flag = '0'
+
+            union all
+
+            select concat('eval_ref-', er.id) as event_id,
+                   'referral' as type,
+                   'eval_ref' as sub_type,
+                   concat('评估复用引用 ', coalesce(er.ref_no, '')) as title,
+                   concat('原评估 ', coalesce(er.source_assessment_no, '—')) as summary,
+                   er.status as status,
+                   coalesce(er.referenced_at, er.create_time) as occurred_at,
+                   er.source_tenant_id as origin_tenant_id,
+                   er.id as source_id
+            from focus_eval_reference er
+            join focus_data_share_grant g2 on g2.id = er.grant_id
+            where g2.child_id = #{childId}
+              and er.del_flag = '0'
+              and (er.source_tenant_id = #{tenantId} or er.to_tenant_id = #{tenantId})
+
+            union all
+
+            select concat('report-', rp.id) as event_id,
+                   'report' as type,
+                   'report' as sub_type,
+                   concat(case rp.report_type
+                              when '1' then '阶段报告 '
+                              when '2' then '结案报告 '
+                              when '3' then '评估报告 '
+                              when '4' then '家长版报告 '
+                              else '报告 ' end, coalesce(rp.report_no, '')) as title,
+                   concat('周期 ', coalesce(date_format(rp.period_start, '%Y-%m-%d'), '—'), ' ~ ',
+                          coalesce(date_format(rp.period_end, '%Y-%m-%d'), '—')) as summary,
+                   rp.status as status,
+                   coalesce(rp.signed_at, rp.create_time) as occurred_at,
+                   rp.tenant_id as origin_tenant_id,
+                   rp.id as source_id
+            from focus_report rp
+            where rp.tenant_id = #{tenantId} and rp.child_id = #{childId} and rp.del_flag = '0'
+        ) t
+        <where>
+            <if test="types != null and types.size() > 0">
+                and t.type in
+                <foreach collection="types" item="tp" open="(" separator="," close=")">#{tp}</foreach>
+            </if>
+            <if test="beginTime != null">
+                and t.occurred_at &gt;= #{beginTime}
+            </if>
+            <if test="endTime != null">
+                and t.occurred_at &lt;= #{endTime}
+            </if>
+        </where>
+        order by t.occurred_at desc, t.event_id desc
+        <if test="limit != null">
+            limit #{limit}
+        </if>
+    </select>
+
+</mapper>
