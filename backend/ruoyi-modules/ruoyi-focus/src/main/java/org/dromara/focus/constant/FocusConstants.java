@@ -216,4 +216,19 @@ public interface FocusConstants {
     /** 周月聚合周期类型（T20 F7.3） */
     String PERIOD_TYPE_WEEK = "week";
     String PERIOD_TYPE_MONTH = "month";
+
+    /** 报告类型（focus_report.report_type：1 阶段 2 结案 3 评估 4 家长版） */
+    String REPORT_TYPE_STAGE = "1";
+    String REPORT_TYPE_CLOSURE = "2";
+    String REPORT_TYPE_ASSESSMENT = "3";
+    String REPORT_TYPE_PARENT = "4";
+
+    /** 报告状态（focus_report.status：0 草稿 1 待审核 2 已签发 3 已作废） */
+    String REPORT_STATUS_DRAFT = "0";
+    String REPORT_STATUS_PENDING = "1";
+    String REPORT_STATUS_SIGNED = "2";
+    String REPORT_STATUS_INVALID = "3";
+
+    /** 报告固定合规声明 */
+    String REPORT_DISCLAIMER = ASSESS_DISCLAIMER;
 }

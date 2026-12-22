@@ -1,0 +1,32 @@
+package org.dromara.focus.service;
+
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.mybatis.core.page.TableDataInfo;
+import org.dromara.focus.domain.bo.FocusReportDraftBo;
+import org.dromara.focus.domain.bo.FocusReportGenerateBo;
+import org.dromara.focus.domain.bo.FocusReportInvalidateBo;
+import org.dromara.focus.domain.bo.FocusReportSignBo;
+import org.dromara.focus.domain.vo.FocusReportVo;
+
+/**
+ * 阶段报告服务接口（F8.1 / F8.2 / T21）。
+ *
+ * @author aiep-focus
+ */
+public interface IFocusReportService {
+
+    TableDataInfo<FocusReportVo> queryPageList(Long childId, String status, String reportType,
+                                               String keyword, PageQuery pageQuery);
+
+    FocusReportVo queryDetail(Long id);
+
+    FocusReportVo generate(FocusReportGenerateBo bo);
+
+    FocusReportVo updateDraft(FocusReportDraftBo bo);
+
+    FocusReportVo submit(Long id);
+
+    FocusReportVo sign(Long id, FocusReportSignBo bo);
+
+    FocusReportVo invalidate(Long id, FocusReportInvalidateBo bo);
+}
