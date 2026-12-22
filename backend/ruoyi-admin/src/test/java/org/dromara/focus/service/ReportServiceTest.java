@@ -6,11 +6,15 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.common.tenant.helper.TenantHelper;
+import org.dromara.focus.domain.FocusReport;
 import org.dromara.focus.domain.bo.FocusReportDraftBo;
 import org.dromara.focus.domain.bo.FocusReportGenerateBo;
 import org.dromara.focus.domain.bo.FocusReportInvalidateBo;
 import org.dromara.focus.domain.bo.FocusReportSignBo;
+import org.dromara.focus.domain.vo.FocusReportExportVo;
+import org.dromara.focus.domain.vo.FocusReportTrendVo;
 import org.dromara.focus.domain.vo.FocusReportVo;
+import org.dromara.focus.service.support.ReportPdfBuilder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -75,6 +79,9 @@ class ReportServiceTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private ReportPdfBuilder reportPdfBuilder;
 
     @AfterEach
     void cleanup() {
@@ -437,6 +444,107 @@ class ReportServiceTest {
             () -> asAdmin(() -> reportService.queryPageList(null, null, "9", null, new PageQuery(20, 1)))).getCode());
         assertEquals(404, assertThrows(ServiceException.class,
             () -> asAdmin(() -> reportService.queryDetail(999999L))).getCode());
+    }
+
+    @Test
+    @DisplayName("导出校验、双模板 PDF 水印/合规与合规声明、历史趋势按周期排序（排除草稿/作废）")
+    void exportValidationTrendAndPdfBuilder() {
+        FocusReportVo created = asTeacherA(() -> reportService.generate(generateBo(CHILD_A, PLAN_A, REVIEW_1,
+            LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 31))));
+        assertEquals(40904, assertThrows(ServiceException.class,
+            () -> asTeacherA(() -> reportService.exportReport(created.getId(), "standard"))).getCode());
+        assertEquals(400, assertThrows(ServiceException.class,
+            () -> asTeacherA(() -> reportService.exportReport(created.getId(), "unknown"))).getCode());
+        assertEquals(40303, assertThrows(ServiceException.class,
+            () -> asTeacherB(() -> reportService.exportReport(created.getId(), "standard"))).getCode());
+        assertEquals(404, assertThrows(ServiceException.class,
+            () -> asOtherAdmin(() -> reportService.exportReport(created.getId(), "standard"))).getCode());
+
+        asTeacherA(() -> reportService.submit(created.getId()));
+        FocusReportSignBo signBo = new FocusReportSignBo();
+        signBo.setSignedBy(ADMIN);
+        FocusReportVo signed = asAdmin(() -> reportService.sign(created.getId(), signBo));
+        assertEquals("2", signed.getStatus());
+        assertEquals(400, assertThrows(ServiceException.class,
+            () -> asAdmin(() -> reportService.exportReport(created.getId(), "bad"))).getCode());
+        assertEquals(40303, assertThrows(ServiceException.class,
+            () -> asTeacherB(() -> reportService.exportReport(created.getId(), "parent"))).getCode());
+        assertEquals(404, assertThrows(ServiceException.class,
+            () -> asOtherAdmin(() -> reportService.exportReport(created.getId(), "parent"))).getCode());
+        assertEquals(404, assertThrows(ServiceException.class,
+            () -> asAdmin(() -> reportService.exportReport(999999L, "standard"))).getCode());
+
+        // 双模板 PDF Builder：标准版 / 家长版均可生成且内容不同、含水印与合规声明代码路径
+        FocusReport entity = new FocusReport();
+        entity.setId(created.getId());
+        entity.setReportNo(signed.getReportNo());
+        entity.setReportType(signed.getReportType());
+        entity.setPeriodStart(signed.getPeriodStart());
+        entity.setPeriodEnd(signed.getPeriodEnd());
+        entity.setPlanVersion(signed.getPlanVersion());
+        entity.setSuggestions(signed.getSuggestions());
+        entity.setRemark("测试备注");
+        String watermark = "测试机构 | 2026-12-22 10:00:00 | 操作人:机构管理员 | 版本:标准版·计划V2 | AI-IEP";
+        byte[] standardPdf = reportPdfBuilder.buildPdf(entity, signed.getSnapshot(), "standard", watermark);
+        byte[] parentPdf = reportPdfBuilder.buildPdf(entity, signed.getSnapshot(), "parent",
+            watermark.replace("标准版", "家长版"));
+        assertTrue(standardPdf.length > 1500, "标准版 PDF 应有实质内容");
+        assertTrue(parentPdf.length > 1500, "家长版 PDF 应有实质内容");
+        assertEquals("%PDF", new String(standardPdf, 0, 4, java.nio.charset.StandardCharsets.US_ASCII));
+        assertEquals("%PDF", new String(parentPdf, 0, 4, java.nio.charset.StandardCharsets.US_ASCII));
+        assertTrue(standardPdf.length > parentPdf.length, "标准版信息更完整，应大于家长版");
+
+        // 趋势：草稿/待审核/作废不应计入；仅已签发报告按周期升序
+        FocusReportTrendVo emptyTrend = asAdmin(() -> reportService.queryTrend(CHILD_B));
+        assertEquals(0, emptyTrend.getReportCount());
+        assertTrue(emptyTrend.getPoints().isEmpty());
+        assertEquals(400, assertThrows(ServiceException.class,
+            () -> asAdmin(() -> reportService.queryTrend(null))).getCode());
+        assertEquals(40303, assertThrows(ServiceException.class,
+            () -> asTeacherB(() -> reportService.queryTrend(CHILD_A))).getCode());
+        assertEquals(404, assertThrows(ServiceException.class,
+            () -> asOtherAdmin(() -> reportService.queryTrend(CHILD_A))).getCode());
+        assertEquals(404, assertThrows(ServiceException.class,
+            () -> asAdmin(() -> reportService.queryTrend(999999L))).getCode());
+
+        FocusReportTrendVo one = asAdmin(() -> reportService.queryTrend(CHILD_A));
+        assertEquals(1, one.getReportCount());
+        assertEquals("报告测试儿童甲", one.getChildName());
+        List<String> dimCodes = one.getDimensionCodes();
+        assertTrue(dimCodes.containsAll(List.of("D-R-A", "D-R-B")));
+        assertEquals("注意力", one.getDimensionNames().get("D-R-A"));
+        var p1 = one.getPoints().get(0);
+        assertEquals(signed.getId(), p1.getReportId());
+        assertEquals("提高", p1.getTrend());
+        assertEquals("机构管理员", p1.getSignedByName());
+        assertEquals(0, p1.getCurrentRatios().get("D-R-A").compareTo(new java.math.BigDecimal("80.00")));
+        assertEquals(0, p1.getBaseRatios().get("D-R-A").compareTo(new java.math.BigDecimal("50.00")));
+
+        // 克隆一条更晚周期的已签发报告与一条已作废报告，验证排序与过滤
+        jdbcTemplate.update("insert into focus_report (id, tenant_id, report_no, child_id, report_type, plan_id, "
+            + "plan_version, assessment_ids, review_id, period_start, period_end, status, snapshot_json, suggestions, "
+            + "ai_flag, signed_by, signed_at, export_count, remark, del_flag, create_dept, create_by, create_time) "
+            + "select 9902009702, tenant_id, 'RP-T22-0002', child_id, report_type, plan_id, plan_version, "
+            + "assessment_ids, review_id, '2026-06-01', '2026-07-31', '2', "
+            + "json_set(snapshot_json, '$.trendDetail.currentAvgRatio', 90, '$.trendDetail.delta', 40), "
+            + "suggestions, ai_flag, signed_by, '2026-06-20 10:00:00', 0, remark, '0', create_dept, create_by, now() "
+            + "from focus_report where tenant_id = ? and id = ?", T, created.getId());
+        jdbcTemplate.update("insert into focus_report (id, tenant_id, report_no, child_id, report_type, plan_id, "
+            + "plan_version, assessment_ids, review_id, period_start, period_end, status, snapshot_json, suggestions, "
+            + "ai_flag, signed_by, signed_at, export_count, remark, del_flag, create_dept, create_by, create_time) "
+            + "select 9902009703, tenant_id, 'RP-T22-0003', child_id, report_type, plan_id, plan_version, "
+            + "assessment_ids, review_id, '2026-07-01', '2026-08-31', '3', "
+            + "json_set(snapshot_json, '$.trendDetail.currentAvgRatio', 95), "
+            + "suggestions, ai_flag, signed_by, '2026-07-20 10:00:00', 0, remark, '0', create_dept, create_by, now() "
+            + "from focus_report where tenant_id = ? and id = ?", T, created.getId());
+
+        FocusReportTrendVo two = asAdmin(() -> reportService.queryTrend(CHILD_A));
+        assertEquals(2, two.getReportCount(), "已作废报告不计入趋势");
+        assertEquals(2, two.getPoints().size());
+        assertEquals("2026-05-31", two.getPoints().get(0).getPeriodEnd().toString());
+        assertEquals("2026-07-31", two.getPoints().get(1).getPeriodEnd().toString());
+        assertEquals("RP-T22-0002", two.getPoints().get(1).getReportNo());
+        assertEquals(0, two.getPoints().get(1).getCurrentAvgRatio().compareTo(new java.math.BigDecimal("90")));
     }
 
     // ==================== 工具 ====================

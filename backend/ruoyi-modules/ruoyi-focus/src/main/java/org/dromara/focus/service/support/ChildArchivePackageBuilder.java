@@ -149,7 +149,18 @@ public class ChildArchivePackageBuilder {
             addHeading(document, headingFont, "六、历次阶段报告");
             addList(document, bodyFont, hintFont, asList(archive.get("reports")),
                 m -> v(m, "reportNo") + "｜类型 " + v(m, "reportType") + "｜状态 " + v(m, "status")
-                    + "｜周期 " + v(m, "periodStart") + " 至 " + v(m, "periodEnd") + "｜签发 " + v(m, "signedAt"));
+                    + "｜周期 " + v(m, "periodStart") + " 至 " + v(m, "periodEnd") + "｜签发 " + v(m, "signedAt")
+                    + "｜导出 " + v(m, "exportCount") + " 次");
+            List<Map<String, Object>> reportSummaries = asList(archive.get("reportSummaries"));
+            if (!reportSummaries.isEmpty()) {
+                addLine(document, hintFont, "报告关键结论摘要：");
+                addList(document, bodyFont, hintFont, reportSummaries,
+                    m -> v(m, "reportNo") + "｜趋势 " + v(m, "trend") + "｜平均表现 " + v(m, "baseAvgRatio")
+                        + "% → " + v(m, "currentAvgRatio") + "%｜目标达成 " + v(m, "goalAchieved") + " 项（有进步 "
+                        + v(m, "goalPartial") + " 项，共 " + v(m, "goalTotal") + " 项）｜训练 " + v(m, "trainingSessions")
+                        + " 场 / " + v(m, "trainingMinutes") + " 分钟｜建议 " + StrUtil.subPre(v(m, "suggestions"), 120)
+                        + "｜合规声明 " + StrUtil.subPre(v(m, "disclaimer"), 80));
+            }
 
             addHeading(document, headingFont, "七、会议纪要");
             addList(document, bodyFont, hintFont, asList(archive.get("meetings")),

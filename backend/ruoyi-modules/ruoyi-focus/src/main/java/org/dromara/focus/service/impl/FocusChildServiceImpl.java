@@ -2,6 +2,7 @@ package org.dromara.focus.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
+import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -525,6 +526,8 @@ public class FocusChildServiceImpl implements IFocusChildService {
             after.put("ossId", oss.getOssId());
             after.put("fileName", oss.getOriginalName());
             after.put("watermark", watermark);
+            after.put("reportCount", archive.get("reports") instanceof List<?> l ? l.size() : 0);
+            after.put("reportSummaryCount", archive.get("reportSummaries") instanceof List<?> l ? l.size() : 0);
             auditRecorder.record(tenantId, "child", "export", "child", String.valueOf(child.getId()), child.getName(),
                 null, truncateJson(JSONUtil.toJsonStr(after)), "1", null);
             return vo;
@@ -696,9 +699,11 @@ public class FocusChildServiceImpl implements IFocusChildService {
             "select report_no as reportNo, report_type as reportType, status as status, "
                 + "date_format(period_start, '%Y-%m-%d') as periodStart, "
                 + "date_format(period_end, '%Y-%m-%d') as periodEnd, "
-                + "date_format(signed_at, '%Y-%m-%d %H:%i:%s') as signedAt "
+                + "date_format(signed_at, '%Y-%m-%d %H:%i:%s') as signedAt, "
+                + "coalesce(export_count, 0) as exportCount "
                 + "from focus_report where tenant_id = ? and child_id = ? and del_flag = '0' order by id desc",
             tenantId, childId));
+        archive.put("reportSummaries", buildReportSummaries(tenantId, childId));
         archive.put("meetings", jdbcTemplate.queryForList(
             "select meeting_no as meetingNo, date_format(meeting_time, '%Y-%m-%d %H:%i') as meetingTime, "
                 + "place as place, minutes as minutes "
@@ -726,10 +731,13 @@ public class FocusChildServiceImpl implements IFocusChildService {
             signRecords.add(rec);
         }
         List<Map<String, Object>> reportSigns = jdbcTemplate.queryForList(
-            "select report_no as bizNo, signed_by as signer, "
-                + "date_format(signed_at, '%Y-%m-%d %H:%i:%s') as signTime "
-                + "from focus_report where tenant_id = ? and child_id = ? and del_flag = '0' "
-                + "and signed_by is not null and signed_by <> '' order by id desc", tenantId, childId);
+            "select r.report_no as bizNo, "
+                + "coalesce(u.nick_name, u.user_name, r.signed_by) as signer, "
+                + "date_format(r.signed_at, '%Y-%m-%d %H:%i:%s') as signTime "
+                + "from focus_report r left join sys_user u on u.user_id = cast(r.signed_by as unsigned) "
+                + "and u.del_flag = '0' and u.tenant_id = r.tenant_id "
+                + "where r.tenant_id = ? and r.child_id = ? and r.del_flag = '0' "
+                + "and r.signed_by is not null and r.signed_by <> '' order by r.id desc", tenantId, childId);
         for (Map<String, Object> row : reportSigns) {
             Map<String, Object> rec = new LinkedHashMap<>();
             rec.put("type", "报告签发");
@@ -740,6 +748,79 @@ public class FocusChildServiceImpl implements IFocusChildService {
         }
         archive.put("signRecords", signRecords);
         return archive;
+    }
+
+    /** 报告关键结论摘要（T22 档案包导出完善：随报告快照沉淀趋势、目标达成、训练与建议概要） */
+    private List<Map<String, Object>> buildReportSummaries(String tenantId, Long childId) {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+            "select report_no as reportNo, report_type as reportType, status as status, "
+                + "snapshot_json as snapshotJson, coalesce(export_count, 0) as exportCount "
+                + "from focus_report where tenant_id = ? and child_id = ? and del_flag = '0' "
+                + "order by period_end desc, id desc", tenantId, childId);
+        List<Map<String, Object>> summaries = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            Map<String, Object> summary = new LinkedHashMap<>();
+            summary.put("reportNo", row.get("reportNo"));
+            summary.put("reportType", row.get("reportType"));
+            summary.put("status", row.get("status"));
+            summary.put("exportCount", row.get("exportCount"));
+            Object raw = row.get("snapshotJson");
+            if (raw != null && StrUtil.isNotBlank(String.valueOf(raw))) {
+                try {
+                    JSONObject snapshot = JSONUtil.parseObj(String.valueOf(raw));
+                    summary.put("trend", snapshot.getStr("trend"));
+                    JSONObject trend = snapshot.getJSONObject("trendDetail");
+                    if (trend != null) {
+                        summary.put("baseAvgRatio", trend.getBigDecimal("baseAvgRatio"));
+                        summary.put("currentAvgRatio", trend.getBigDecimal("currentAvgRatio"));
+                        summary.put("delta", trend.getBigDecimal("delta"));
+                    }
+                    JSONObject training = snapshot.getJSONObject("training");
+                    if (training != null) {
+                        summary.put("trainingSessions", training.get("sessions"));
+                        summary.put("trainingMinutes", training.get("totalMinutes"));
+                        summary.put("attendanceRate", training.get("attendanceRate"));
+                    }
+                    cn.hutool.json.JSONArray goals = snapshot.getJSONArray("goalAchievement");
+                    if (goals != null) {
+                        int achieved = 0;
+                        int partial = 0;
+                        int notAchieved = 0;
+                        int notApplicable = 0;
+                        for (Object g : goals) {
+                            if (g instanceof JSONObject go) {
+                                String lv = go.getStr("achieveLevel");
+                                if ("1".equals(lv)) {
+                                    achieved++;
+                                } else if ("2".equals(lv)) {
+                                    partial++;
+                                } else if ("3".equals(lv)) {
+                                    notAchieved++;
+                                } else if ("4".equals(lv)) {
+                                    notApplicable++;
+                                }
+                            }
+                        }
+                        summary.put("goalTotal", goals.size());
+                        summary.put("goalAchieved", achieved);
+                        summary.put("goalPartial", partial);
+                        summary.put("goalNotAchieved", notAchieved);
+                        summary.put("goalNotApplicable", notApplicable);
+                    }
+                    summary.put("suggestions", snapshot.getStr("suggestions"));
+                    summary.put("disclaimer", snapshot.getStr("disclaimer"));
+                    JSONObject signature = snapshot.getJSONObject("signature");
+                    if (signature != null) {
+                        summary.put("signedBy", signature.getStr("signedBy"));
+                        summary.put("signedAt", signature.getStr("signedAt"));
+                    }
+                } catch (Exception e) {
+                    log.warn("解析档案报告摘要快照失败 reportNo={}: {}", row.get("reportNo"), e.getMessage());
+                }
+            }
+            summaries.add(summary);
+        }
+        return summaries;
     }
 
     // ==================== 内部：详情摘要查询 ====================

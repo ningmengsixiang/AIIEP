@@ -12,6 +12,8 @@ import org.dromara.focus.domain.bo.FocusReportDraftBo;
 import org.dromara.focus.domain.bo.FocusReportGenerateBo;
 import org.dromara.focus.domain.bo.FocusReportInvalidateBo;
 import org.dromara.focus.domain.bo.FocusReportSignBo;
+import org.dromara.focus.domain.vo.FocusReportExportVo;
+import org.dromara.focus.domain.vo.FocusReportTrendVo;
 import org.dromara.focus.domain.vo.FocusReportVo;
 import org.dromara.focus.service.IFocusReportService;
 import org.springframework.validation.annotation.Validated;
@@ -46,6 +48,13 @@ public class FocusReportController extends BaseController {
                                              @RequestParam(required = false) String keyword,
                                              PageQuery pageQuery) {
         return reportService.queryPageList(childId, status, reportType, keyword, pageQuery);
+    }
+
+    /** 历史报告趋势（仅已签发报告，按周期升序） */
+    @SaCheckPermission("focus:report:list")
+    @GetMapping("/trend")
+    public R<FocusReportTrendVo> trend(@RequestParam(required = false) Long childId) {
+        return R.ok(reportService.queryTrend(childId));
     }
 
     /** 报告详情（含快照） */
@@ -86,6 +95,15 @@ public class FocusReportController extends BaseController {
     public R<FocusReportVo> sign(@PathVariable Long id,
                                  @RequestBody(required = false) FocusReportSignBo bo) {
         return R.ok(reportService.sign(id, bo));
+    }
+
+    /** 导出报告 PDF（mode=standard 标准版 / parent 家长版，水印 + 15 分钟 OSS 预签名链接 + export 审计） */
+    @SaCheckPermission("focus:report:export")
+    @Log(title = "阶段报告导出", businessType = BusinessType.EXPORT)
+    @GetMapping("/{id}/export")
+    public R<FocusReportExportVo> export(@PathVariable Long id,
+                                         @RequestParam(required = false, defaultValue = "standard") String mode) {
+        return R.ok(reportService.exportReport(id, mode));
     }
 
     /** 作废报告（已签发 → 已作废，原因必填） */

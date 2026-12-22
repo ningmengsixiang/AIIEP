@@ -241,3 +241,76 @@ export async function invalidateFocusReportApi(
   );
   return res.data;
 }
+
+/** 报告导出结果（标准版 / 家长版） */
+export interface FocusReportExportResult {
+  expireSeconds?: number;
+  exportCount?: number;
+  exportedAt?: string;
+  fileName?: string;
+  mode?: string;
+  modeLabel?: string;
+  ossId?: number | string;
+  url?: string;
+  watermark?: string;
+}
+
+/** 历史报告趋势点 */
+export interface FocusReportTrendPoint {
+  baseAvgRatio?: number | string;
+  baseRatios?: Record<string, number | string>;
+  currentAvgRatio?: number | string;
+  currentRatios?: Record<string, number | string>;
+  delta?: number | string;
+  periodEnd?: string;
+  periodStart?: string;
+  reportId?: number | string;
+  reportNo?: string;
+  reportType?: string;
+  signedAt?: string;
+  signedByName?: string;
+  status?: string;
+  trend?: string;
+}
+
+/** 历史报告趋势 */
+export interface FocusReportTrend {
+  childId?: number | string;
+  childName?: string;
+  childNo?: string;
+  dimensionCodes?: string[];
+  dimensionNames?: Record<string, string>;
+  points?: FocusReportTrendPoint[];
+  reportCount?: number;
+}
+
+/** 导出报告 PDF（mode: standard 标准版 / parent 家长版） */
+export async function exportFocusReportApi(
+  id: number | string,
+  mode: 'parent' | 'standard' = 'standard',
+) {
+  const res = await requestClient.get<{ data?: FocusReportExportResult }>(
+    `/focus/report/${id}/export`,
+    { params: { mode } },
+  );
+  if (!res.data) {
+    throw new Error('导出失败：未返回下载信息');
+  }
+  return res.data;
+}
+
+/** 查询儿童历史报告趋势（仅已签发报告，按周期升序） */
+export async function getFocusReportTrendApi(childId: number | string) {
+  const res = await requestClient.get<{ data?: FocusReportTrend }>(
+    '/focus/report/trend',
+    { params: { childId } },
+  );
+  return (
+    res.data ?? {
+      dimensionCodes: [],
+      dimensionNames: {},
+      points: [],
+      reportCount: 0,
+    }
+  );
+}

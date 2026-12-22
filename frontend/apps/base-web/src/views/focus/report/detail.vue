@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { BaseTone } from '@base/ui-kit';
 
-import type { FocusReport } from '#/api/focus/report';
+import type { FocusReport, FocusReportExportResult } from '#/api/focus/report';
 
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -22,6 +22,7 @@ import {
 } from 'ant-design-vue';
 
 import {
+  exportFocusReportApi,
   generateFocusReportApi,
   getFocusReportDetailApi,
   invalidateFocusReportApi,
@@ -82,6 +83,7 @@ const canSubmit = computed(() => hasPerm('focus:report:submit'));
 const canSign = computed(() => hasPerm('focus:report:sign'));
 const canInvalidate = computed(() => hasPerm('focus:report:invalidate'));
 const canGenerate = computed(() => hasPerm('focus:report:generate'));
+const canExport = computed(() => hasPerm('focus:report:export'));
 
 const reportId = computed(() => {
   const raw = route.query.id;
@@ -323,6 +325,37 @@ async function submitInvalid() {
   }
 }
 
+/* ===== 导出（标准版 / 家长版） ===== */
+const exportOpen = ref(false);
+const exportingMode = ref<'' | 'parent' | 'standard'>('');
+const exportResult = ref<FocusReportExportResult | undefined>(undefined);
+
+async function handleExport(mode: 'parent' | 'standard') {
+  if (!report.value || report.value.status !== '2') return;
+  const currentId = report.value.id;
+  exportingMode.value = mode;
+  try {
+    const res = await exportFocusReportApi(currentId, mode);
+    exportResult.value = res;
+    exportOpen.value = true;
+    message.success(
+      `${res.modeLabel || (mode === 'parent' ? '家长版' : '标准版')} PDF 已生成`,
+    );
+    try {
+      report.value = await getFocusReportDetailApi(currentId);
+    } catch {
+      // 刷新导出次数失败不影响已生成的下载链接
+      if (report.value && res.exportCount !== undefined) {
+        report.value = { ...report.value, exportCount: res.exportCount };
+      }
+    }
+  } catch (error: any) {
+    message.error(error?.message || '报告导出失败');
+  } finally {
+    exportingMode.value = '';
+  }
+}
+
 /* ===== 更正 ===== */
 const correctOpen = ref(false);
 const correctSubmitting = ref(false);
@@ -417,6 +450,22 @@ onMounted(async () => {
           @click="openSign"
         >
           签发报告
+        </Button>
+        <Button
+          v-if="canExport && report.status === '2'"
+          :disabled="exportingMode !== ''"
+          :loading="exportingMode === 'standard'"
+          @click="handleExport('standard')"
+        >
+          导出标准版
+        </Button>
+        <Button
+          v-if="canExport && report.status === '2'"
+          :disabled="exportingMode !== ''"
+          :loading="exportingMode === 'parent'"
+          @click="handleExport('parent')"
+        >
+          导出家长版
         </Button>
         <Button
           v-if="canInvalidate && report.status === '2'"
@@ -782,6 +831,57 @@ onMounted(async () => {
       </Form>
     </Modal>
 
+    <!-- 导出结果 -->
+    <Modal
+      v-model:open="exportOpen"
+      :footer="null"
+      title="报告导出结果"
+      wrap-class-name="base-modal-md"
+    >
+      <div class="rp-export">
+        <div class="rp-alert rp-alert--info">
+          {{
+            exportResult?.modeLabel ||
+            (exportResult?.mode === 'parent' ? '家长版' : '标准版')
+          }}
+          PDF 已生成，内嵌每页水印与合规声明；下载链接 15
+          分钟内有效，请及时保存。
+        </div>
+        <Descriptions bordered :column="1" size="small">
+          <DescriptionsItem label="导出版本">
+            {{ exportResult?.modeLabel || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem label="文件名">
+            {{ exportResult?.fileName || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem label="水印">
+            {{ exportResult?.watermark || '-' }}
+          </DescriptionsItem>
+          <DescriptionsItem label="链接有效期">
+            {{ exportResult?.expireSeconds ?? 900 }} 秒
+          </DescriptionsItem>
+          <DescriptionsItem label="累计导出次数">
+            {{ exportResult?.exportCount ?? report?.exportCount ?? 0 }}
+          </DescriptionsItem>
+        </Descriptions>
+        <div class="rp-export__actions">
+          <Button
+            v-if="exportResult?.url"
+            :href="exportResult.url"
+            rel="noopener"
+            target="_blank"
+            type="primary"
+          >
+            下载 PDF
+          </Button>
+          <Button @click="exportOpen = false">关闭</Button>
+        </div>
+        <div class="rp-sub">
+          导出动作已写入审计日志（module=report, action=export）。
+        </div>
+      </div>
+    </Modal>
+
     <!-- 更正 -->
     <Modal
       v-model:open="correctOpen"
@@ -813,6 +913,17 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.rp-export {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rp-export__actions {
+  display: flex;
+  gap: 8px;
+}
+
 .rp-detail {
   display: flex;
   flex-direction: column;

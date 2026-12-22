@@ -5,7 +5,11 @@ import type { VbenFormProps } from '#/adapter/form';
 import type { VxeTableGridOptions } from '#/adapter/vxe-table';
 import type { FocusChild } from '#/api/focus/child';
 import type { FocusPlan } from '#/api/focus/plan';
-import type { FocusReport } from '#/api/focus/report';
+import type {
+  FocusReport,
+  FocusReportTrend,
+  FocusReportTrendPoint,
+} from '#/api/focus/report';
 import type { FocusStageReview } from '#/api/focus/stageReview';
 
 import { computed, onMounted, reactive, ref } from 'vue';
@@ -21,6 +25,7 @@ import {
   message,
   Modal,
   Select,
+  Table,
   Textarea,
 } from 'ant-design-vue';
 
@@ -29,12 +34,15 @@ import { getFocusPlanListApi } from '#/api/focus/plan';
 import {
   generateFocusReportApi,
   getFocusReportListApi,
+  getFocusReportTrendApi,
   invalidateFocusReportApi,
   signFocusReportApi,
   submitFocusReportApi,
   updateFocusReportDraftApi,
 } from '#/api/focus/report';
 import { getFocusStageReviewListApi } from '#/api/focus/stageReview';
+
+import ReportTrendChart from './components/ReportTrendChart.vue';
 
 defineOptions({ name: 'FocusReportList' });
 
@@ -87,6 +95,7 @@ const canEdit = computed(() => hasPerm('focus:report:edit'));
 const canSubmit = computed(() => hasPerm('focus:report:submit'));
 const canSign = computed(() => hasPerm('focus:report:sign'));
 const canInvalidate = computed(() => hasPerm('focus:report:invalidate'));
+const canList = computed(() => hasPerm('focus:report:list'));
 
 const tablePageRef = ref<InstanceType<typeof BaseSearchTablePage>>();
 const children = ref<FocusChild[]>([]);
@@ -114,6 +123,11 @@ function fmtPercent(value?: number | string) {
   if (Number.isNaN(num)) return '-';
   const percent = num <= 1 ? num * 100 : num;
   return `${percent.toFixed(1)}%`;
+}
+function fmtNumber(value?: number | string, digits = 1) {
+  if (value === undefined || value === null || value === '') return '-';
+  const num = Number(value);
+  return Number.isNaN(num) ? '-' : num.toFixed(digits);
 }
 
 const formOptions = computed<VbenFormProps>(() => ({
@@ -534,6 +548,56 @@ async function submitInvalid() {
   }
 }
 
+/* ===== 历史报告趋势（T22） ===== */
+const trendOpen = ref(false);
+const trendLoading = ref(false);
+const trendChildId = ref<string | undefined>(undefined);
+const trendData = ref<FocusReportTrend | undefined>(undefined);
+const trendChildSuffix = computed(() =>
+  trendData.value?.childNo ? `（${trendData.value.childNo}）` : '',
+);
+const latestTrendPoint = computed(() => {
+  const pts = trendData.value?.points ?? [];
+  return pts.length > 0 ? pts[pts.length - 1] : undefined;
+});
+const trendColumns = [
+  { dataIndex: 'period', key: 'period', title: '报告周期', width: 190 },
+  { dataIndex: 'reportNo', key: 'reportNo', title: '报告编号', width: 180 },
+  { dataIndex: 'trend', key: 'trend', title: '趋势', width: 110 },
+  { dataIndex: 'avg', key: 'avg', title: '平均表现（基线→当前）', width: 190 },
+  { dataIndex: 'delta', key: 'delta', title: '变化', width: 100 },
+  { dataIndex: 'signed', key: 'signed', title: '签发', width: 170 },
+  { fixed: 'right' as const, key: 'action', title: '操作', width: 100 },
+];
+
+function openTrend() {
+  trendChildId.value = undefined;
+  trendData.value = undefined;
+  trendOpen.value = true;
+}
+
+async function onTrendChildChange() {
+  trendData.value = undefined;
+  if (!trendChildId.value) return;
+  trendLoading.value = true;
+  try {
+    trendData.value = await getFocusReportTrendApi(trendChildId.value);
+  } catch (error: any) {
+    message.error(error?.message || '历史趋势加载失败');
+  } finally {
+    trendLoading.value = false;
+  }
+}
+
+function openTrendPoint(point: FocusReportTrendPoint) {
+  if (!point?.reportId) return;
+  trendOpen.value = false;
+  router.push({
+    path: '/focus/report/detail',
+    query: { id: String(point.reportId) },
+  });
+}
+
 function openDetail(row: FocusReport) {
   router.push({ path: '/focus/report/detail', query: { id: String(row.id) } });
 }
@@ -550,6 +614,14 @@ onMounted(async () => {
     :grid-options="gridOptions"
   >
     <template #actions>
+      <Button
+        v-if="canList"
+        class="rp-trend-btn"
+        data-testid="report-trend-open"
+        @click="openTrend"
+      >
+        历史趋势
+      </Button>
       <Button v-if="canGenerate" type="primary" @click="openGenerate">
         生成报告
       </Button>
@@ -729,6 +801,150 @@ onMounted(async () => {
     </Form>
   </Modal>
 
+  <!-- 历史报告趋势 -->
+  <Modal
+    v-model:open="trendOpen"
+    :footer="null"
+    title="历史报告趋势"
+    width="940px"
+    wrap-class-name="base-modal-md"
+  >
+    <div class="rp-trend-modal">
+      <div class="rp-trend-filter">
+        <span class="rp-trend-filter__label">选择儿童：</span>
+        <Select
+          v-model:value="trendChildId"
+          class="rp-trend-select"
+          :options="childOptions"
+          option-filter-prop="label"
+          placeholder="请选择儿童查看趋势"
+          show-search
+          style="width: 340px"
+          @change="onTrendChildChange"
+        />
+      </div>
+      <div v-if="!trendChildId" class="rp-trend-empty">
+        请选择儿童，查看历次已签发报告的趋势变化（草稿、待审核、已作废报告不计入）。
+      </div>
+      <div v-else-if="trendLoading" class="rp-trend-empty">
+        正在加载历史趋势…
+      </div>
+      <template v-else-if="trendData">
+        <div
+          v-if="(trendData.points?.length ?? 0) === 0"
+          class="rp-trend-empty"
+        >
+          该儿童暂无已签发报告，签发报告后可在此查看趋势。
+        </div>
+        <template v-else>
+          <div class="rp-trend-summary">
+            <div class="rp-trend-stat">
+              <span>儿童</span>
+              <strong>
+                {{ trendData.childName || '-' }}
+                <small v-if="trendData.childNo">{{ trendChildSuffix }}</small>
+              </strong>
+            </div>
+            <div class="rp-trend-stat">
+              <span>已签发报告</span>
+              <strong>{{ trendData.reportCount ?? 0 }} 份</strong>
+            </div>
+            <div class="rp-trend-stat">
+              <span>最新平均表现</span>
+              <strong>
+                {{ fmtNumber(latestTrendPoint?.currentAvgRatio, 1) }}%
+                <BaseStatusTag
+                  v-if="latestTrendPoint?.trend"
+                  :text="latestTrendPoint.trend"
+                  :tone="TREND_TONES[latestTrendPoint.trend] ?? 'blue'"
+                />
+              </strong>
+            </div>
+            <div class="rp-trend-stat">
+              <span>能力维度</span>
+              <strong>{{ trendData.dimensionCodes?.length ?? 0 }} 个</strong>
+            </div>
+          </div>
+          <ReportTrendChart
+            :dimension-codes="trendData.dimensionCodes"
+            :dimension-names="trendData.dimensionNames"
+            :points="trendData.points ?? []"
+          />
+          <div class="rp-trend-table">
+            <Table
+              :columns="trendColumns"
+              :data-source="trendData.points ?? []"
+              :pagination="false"
+              :scroll="{ x: 900 }"
+              bordered
+              row-key="reportId"
+              size="small"
+            >
+              <template #bodyCell="{ column, record }">
+                <template v-if="column.key === 'period'">
+                  {{ fmtDate(record.periodStart) }} ~
+                  {{ fmtDate(record.periodEnd) }}
+                </template>
+                <template v-else-if="column.key === 'reportNo'">
+                  <Button
+                    class="rp-link rp-trend-link"
+                    size="small"
+                    type="link"
+                    @click="openTrendPoint(record)"
+                  >
+                    {{ record.reportNo || '-' }}
+                  </Button>
+                </template>
+                <template v-else-if="column.key === 'trend'">
+                  <BaseStatusTag
+                    v-if="record.trend"
+                    :text="record.trend"
+                    :tone="TREND_TONES[record.trend] ?? 'blue'"
+                  />
+                  <span v-else>-</span>
+                </template>
+                <template v-else-if="column.key === 'avg'">
+                  {{ fmtNumber(record.baseAvgRatio, 1) }}% →
+                  {{ fmtNumber(record.currentAvgRatio, 1) }}%
+                </template>
+                <template v-else-if="column.key === 'delta'">
+                  <span
+                    :class="
+                      Number(record.delta) > 0
+                        ? 'rp-up'
+                        : Number(record.delta) < 0
+                          ? 'rp-down'
+                          : ''
+                    "
+                  >
+                    {{ Number(record.delta) > 0 ? '+' : ''
+                    }}{{ fmtNumber(record.delta, 1) }}
+                  </span>
+                </template>
+                <template v-else-if="column.key === 'signed'">
+                  <div>{{ record.signedByName || '-' }}</div>
+                  <div class="rp-sub">{{ fmtTime(record.signedAt) }}</div>
+                </template>
+                <template v-else-if="column.key === 'action'">
+                  <Button
+                    size="small"
+                    type="link"
+                    @click="openTrendPoint(record)"
+                  >
+                    查看报告
+                  </Button>
+                </template>
+              </template>
+            </Table>
+          </div>
+          <div class="rp-sub">
+            趋势口径：仅展示已签发报告，按报告周期升序；作废与原快照保留留痕但不计入趋势。
+          </div>
+        </template>
+      </template>
+    </div>
+  </Modal>
+
   <!-- 编辑建议 -->
   <Modal
     v-model:open="editOpen"
@@ -838,5 +1054,87 @@ onMounted(async () => {
 
 .rp-date-input:focus {
   border-color: #1677ff;
+}
+
+.rp-trend-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rp-trend-filter {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.rp-trend-filter__label {
+  font-size: 13px;
+  color: #334155;
+}
+
+.rp-trend-empty {
+  padding: 32px 16px;
+  font-size: 13px;
+  color: #64748b;
+  text-align: center;
+  background: #f8fafc;
+  border-radius: 10px;
+}
+
+.rp-trend-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rp-trend-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.rp-trend-stat span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.rp-trend-stat strong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.rp-trend-stat small {
+  font-size: 12px;
+  font-weight: 400;
+  color: #64748b;
+}
+
+.rp-trend-table {
+  max-height: 260px;
+  overflow: auto;
+}
+
+.rp-up {
+  font-weight: 600;
+  color: #059669;
+}
+
+.rp-down {
+  font-weight: 600;
+  color: #dc2626;
+}
+
+@media (width <= 900px) {
+  .rp-trend-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 </style>
