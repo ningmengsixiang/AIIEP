@@ -133,6 +133,9 @@ public interface FocusConstants {
     long PACKAGE_AGENCY = 3003L;
     long PACKAGE_PILOT_FULL = 3004L;
 
+    /** 2.0 融合教育（普通学校） */
+    long PACKAGE_INCLUSIVE_SCHOOL = 3005L;
+
     /** 跨机构只读授权范围位（与字典 focus_grant_scope 对齐：1 档案摘要 / 2 评估 / 4 计划 / 8 报告） */
     int GRANT_SCOPE_SUMMARY = 1;
     int GRANT_SCOPE_ASSESSMENT = 2;

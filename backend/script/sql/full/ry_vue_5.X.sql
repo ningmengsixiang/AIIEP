@@ -5378,3 +5378,1502 @@ ON DUPLICATE KEY UPDATE `level_name`=VALUES(`level_name`),`dimensions`=VALUES(`d
 
 
 -- ===== 追加同步结束 =====
+
+
+-- ===== 2.0 T25 增量（2026-12-23）：库表/字典/参数/菜单/套餐 + 演示租户 100002 + 角色模板 =====
+-- 2.0 新增 37 张表（10 张核心表按 SDD 3.3 原文 + 27 张按 SDD 3.4 字段清单落地）
+-- 1 早期筛查记录
+create table if not exists focus_screen_record (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  screen_no varchar(24) not null comment '筛查编号（SCR-YYYYMMDD-0001）',
+  child_id bigint default null comment '儿童ID（筛查先于建档，可空）',
+  temp_child_name_enc varchar(200) default null comment '临时儿童姓名（加密）',
+  temp_guardian_phone_enc varchar(255) default null comment '临时监护人手机号（加密）',
+  temp_guardian_phone_hash varchar(64) default null comment '临时手机号哈希（匹配用）',
+  birth_date date default null comment '出生日期',
+  guardian_user_id bigint not null comment '家长账号ID（focus_family_guardian.id）',
+  consent_id bigint not null comment '筛查视频单独同意ID',
+  guardian_consent_snapshot_json json default null comment '同意快照（模板版本、签署时间、范围位）',
+  status char(1) not null default '0' comment '状态（0待分析 1分析中 2已完成 3分析失败 4已作废）',
+  upload_duration_sec int not null default 0 comment '上传视频时长（秒）',
+  model_version_id bigint default null comment '筛查模型版本ID',
+  result_level char(1) default null comment '提示档位（1建议关注 2建议进一步了解 3建议寻求专业评估）',
+  dim_scores_json json default null comment '维度得分（仅维度码与分数，不含病名）',
+  clips_json json default null comment '关键片段（时间区间+标签+描述，不含路径）',
+  next_steps varchar(1000) default null comment '下一步建议（经 DS16 无诊断词校验）',
+  analysis_started_at datetime default null comment '分析开始时间',
+  analysis_finished_at datetime default null comment '分析完成时间',
+  fail_reason varchar(500) default null comment '失败原因',
+  retry_count tinyint not null default 0 comment '重试次数',
+  video_deleted_at datetime default null comment '视频删除时间',
+  video_delete_reason char(1) default null comment '视频删除原因（1分析完成 2家长手动 3到期 4撤回同意 5作废）',
+  data_source char(1) not null default '1' comment '来源（focus_data_source_2，1筛查）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_screen_no (tenant_id, screen_no),
+  key idx_screen_guardian (guardian_user_id, create_time),
+  key idx_screen_child (child_id),
+  key idx_screen_status (tenant_id, status, create_time)
+) engine=innodb comment='早期筛查记录';
+
+-- 2 筛查视频存储任务
+create table if not exists focus_screen_video_job (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  job_id varchar(64) not null comment '任务ID（UUID）',
+  screen_id bigint not null comment '筛查记录ID',
+  bucket varchar(100) not null comment '对象存储桶（私有）',
+  object_key_enc varchar(500) not null comment '对象键（加密，列表不返回）',
+  file_size bigint not null default 0 comment '文件大小（字节）',
+  duration_sec int not null default 0 comment '视频时长（秒）',
+  upload_status char(1) not null default '0' comment '上传状态（0待上传 1已上传）',
+  store_status char(1) not null default '1' comment '存储状态（1已存 2已删除 3待删除）',
+  retention_days_snapshot tinyint not null default 0 comment '留存天数快照（0–7）',
+  expire_at datetime default null comment '到期时间（0 表示分析完成后立即）',
+  delete_reason char(1) default null comment '删除原因（1分析完成 2家长手动 3到期 4撤回同意 5作废）',
+  deleted_at datetime default null comment '删除时间',
+  delete_audit_id bigint default null comment '删除审计ID',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_video_job (job_id),
+  key idx_video_screen (screen_id),
+  key idx_video_purge (store_status, expire_at)
+) engine=innodb comment='筛查视频存储任务';
+
+-- 3 辅助检查单
+create table if not exists focus_assist_exam (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  exam_no varchar(24) not null comment '辅助检查编号（AE-YYMM-0001）',
+  child_id bigint not null comment '儿童ID',
+  assessment_id bigint not null comment '关联评估ID',
+  exam_type char(1) not null comment '类型（1眼动 2脑电 3行为标注 4其他）',
+  initiator_id bigint not null comment '发起人ID',
+  exam_date date not null comment '检查日期',
+  device_id bigint default null comment '设备ID（可空）',
+  consent_id bigint not null comment '辅助检查单独同意ID',
+  status char(1) not null default '0' comment '状态（0待采集 1采集中 2待解读 3已确认 4已作废）',
+  quality_flag char(1) not null default '0' comment '质控标记（0正常 1需重采 2待补录 3需复核）',
+  quality_note varchar(500) default null comment '质控说明',
+  quality_resolved_flag char(1) not null default '0' comment '质控是否已处置（0否 1是）',
+  eye_metrics_json json default null comment '眼动指标（fix_latency/stability/target_ratio/revisit/calibration_passed/sample_sec）',
+  eeg_json json default null comment '脑电结构化字段（device_org/report_date/bands/indicators/report_file_id）',
+  annotation_file_id bigint default null comment '行为标注视频文件ID',
+  kappa decimal(4,2) default null comment '双人标注一致性κ',
+  doctor_opinion varchar(4000) default null comment '医师综合意见（AI 草稿不得写入）',
+  review_conclusion char(1) default null comment '复核结论（1认可 2部分认可 3不认可）',
+  doctor_id bigint default null comment '确认医师ID',
+  sign_json json default null comment '电子签名（签名值、时间、证书指纹）',
+  ai_draft_json json default null comment 'AI 草稿（只读展示，带 AI 标识）',
+  ai_draft_flag char(1) not null default '0' comment '是否 AI 草稿（0否 1是）',
+  confirmed_at datetime default null comment '医师确认时间',
+  data_source char(1) not null default '4' comment '来源（focus_data_source_2，4辅助检查/10模拟数据）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_exam_no (tenant_id, exam_no),
+  key idx_exam_assess (assessment_id, exam_type, status),
+  key idx_exam_child (child_id, exam_date)
+) engine=innodb comment='辅助检查单';
+
+-- 4 数字疗法处方
+create table if not exists focus_dtx_prescription (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  rx_no varchar(24) not null comment '处方编号（RX-YYMM-0001）',
+  child_id bigint not null comment '儿童ID',
+  iep_plan_id bigint not null comment '个别化计划ID',
+  iep_version int not null comment 'IEP 版本号',
+  goal_ids_json json not null comment '短期目标ID数组（≥1）',
+  frequency_per_week tinyint not null default 3 comment '每周次数',
+  duration_limit_min smallint not null default 15 comment '单次时长上限（分钟，≤30）',
+  cycle_start date not null comment '周期开始',
+  cycle_end date not null comment '周期结束',
+  status char(1) not null default '0' comment '状态（0草稿 1执行中 2已完成 3已停用）',
+  prescriber_id bigint not null comment '开方人ID',
+  stop_reason varchar(500) default null comment '停用原因',
+  ai_suggest_flag char(1) not null default '0' comment '是否 AI 建议草稿',
+  data_source char(1) not null default '5' comment '来源（focus_data_source_2，5数字疗法）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_rx_no (tenant_id, rx_no),
+  key idx_rx_child (child_id, status),
+  key idx_rx_plan (iep_plan_id, status)
+) engine=innodb comment='数字疗法处方';
+
+-- 5 数字疗法场次
+create table if not exists focus_dtx_session (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  session_id varchar(64) not null comment '端侧会话ID（幂等键，租户内唯一）',
+  rx_id bigint not null comment '处方ID',
+  child_id bigint not null comment '儿童ID',
+  scene_id bigint not null comment '场景ID',
+  scene_version varchar(20) not null comment '场景版本快照',
+  started_at datetime not null comment '开始时间',
+  ended_at datetime default null comment '结束时间',
+  duration_sec int not null default 0 comment '时长（秒，服务端按上限截断）',
+  duration_limit_snapshot int not null comment '单次上限快照（秒）',
+  completion_rate decimal(5,2) default null comment '完成度（%）',
+  interaction_rounds int not null default 0 comment '互动轮次',
+  target_hits_json json default null comment '目标行为命中（目标码、次数、时间点）',
+  avg_reaction_ms int default null comment '平均反应时（毫秒）',
+  initiative_count int not null default 0 comment '主动发起次数',
+  end_reason char(1) default null comment '结束原因（1正常完成 2达到时长上限 3一键中止 4安全词 5异常中断）',
+  safety_confirm_json json default null comment '开始前确认（成人陪同、晕动提示）',
+  device_mode char(1) not null default '1' comment '设备模式（1桌面 2PICO WebXR 3平板）',
+  sync_status char(1) not null default '1' comment '同步状态（1已同步）',
+  data_source char(1) not null default '5' comment '来源（focus_data_source_2，5数字疗法/10模拟）',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_session_id (tenant_id, session_id),
+  key idx_session_rx (rx_id),
+  key idx_session_child (child_id, started_at)
+) engine=innodb comment='数字疗法场次';
+
+-- 6 家庭训练任务
+create table if not exists focus_home_task (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  task_no varchar(24) not null comment '任务编号（HT-YYMM-0001）',
+  child_id bigint not null comment '儿童ID',
+  iep_plan_id bigint default null comment '个别化计划ID（学校简版任务可空）',
+  goal_id bigint default null comment '短期目标ID（学校简版任务可空）',
+  issuer_id bigint not null comment '下发人ID',
+  source_type char(1) not null default '1' comment '来源（1治疗师/医师 2学校教师简版）',
+  title varchar(200) not null comment '任务名称',
+  description varchar(2000) default null comment '任务说明',
+  media_ids_json json default null comment '示范图文/短视频文件ID数组',
+  frequency varchar(100) default null comment '建议频次描述',
+  suggest_duration_min smallint default null comment '建议时长（分钟）',
+  due_date date default null comment '截止日期',
+  checkin_require varchar(500) default null comment '打卡要求',
+  status char(1) not null default '0' comment '状态（0待打卡 1待点评 2已点评 3已过期 4已关闭）',
+  batch_id varchar(64) default null comment '批量下发批次号',
+  template_id bigint default null comment '来源模板ID',
+  data_source char(1) not null default '6' comment '来源（focus_data_source_2，6家庭）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_task_no (tenant_id, task_no),
+  key idx_task_child (child_id, status),
+  key idx_task_goal (goal_id, status),
+  key idx_task_batch (batch_id)
+) engine=innodb comment='家庭训练任务';
+
+-- 7 课堂快评
+create table if not exists focus_classroom_observation (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（学校租户）',
+  obs_no varchar(24) not null comment '快评编号（CO-YYMM-0001）',
+  child_id bigint not null comment '儿童ID',
+  school_tenant_id varchar(20) not null comment '学校租户编号',
+  observer_id bigint not null comment '观察教师ID',
+  scene char(1) not null comment '场景（1课堂 2课间 3活动）',
+  score_attention tinyint not null comment '注意力（1–5）',
+  score_emotion tinyint not null comment '情绪（1–5）',
+  score_peer tinyint not null comment '同伴交往（1–5）',
+  score_task tinyint not null comment '任务完成（1–5）',
+  score_rule tinyint not null comment '规则遵循（1–5）',
+  note varchar(1000) default null comment '备注',
+  observed_at datetime not null comment '观察时间',
+  mode char(1) not null default '1' comment '模式（1在线 2离线暂存）',
+  status char(1) not null default '0' comment '状态（0草稿 1已提交 2已复核）',
+  sync_key varchar(64) not null comment '端侧幂等键',
+  submitted_at datetime default null comment '提交时间',
+  reviewer_id bigint default null comment '复核人ID',
+  review_comment varchar(500) default null comment '复核意见',
+  data_source char(1) not null default '7' comment '来源（focus_data_source_2，7学校）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_classroom_sync (tenant_id, sync_key),
+  unique key uk_classroom_no (tenant_id, obs_no),
+  key idx_classroom_child (child_id, observed_at),
+  key idx_classroom_school (school_tenant_id, status)
+) engine=innodb comment='课堂快评';
+
+-- 8 跨机构转介闭环
+create table if not exists focus_cross_org_referral (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（发起租户）',
+  referral_no varchar(24) not null comment '转介编号（RL-YYMM-0001）',
+  child_id bigint default null comment '儿童ID（筛查转介可空）',
+  global_id bigint default null comment '主索引ID（可空）',
+  from_tenant_id varchar(20) not null comment '发起租户',
+  to_tenant_id varchar(20) not null comment '接收租户',
+  source_type char(1) not null default '2' comment '来源（1筛查转介 2机构转介 3手动）',
+  source_screen_id bigint default null comment '来源筛查记录ID',
+  source_referral_id bigint default null comment '来源 v1.0 转介ID（只读兼容）',
+  share_scope char(1) not null default '1' comment '共享范围（1仅报告摘要 2报告全文 3评估 4计划）',
+  share_days smallint not null default 30 comment '共享天数（筛查默认30，可配上限90；机构间1–30）',
+  purpose varchar(500) not null comment '转介用途',
+  status char(1) not null default '0' comment '状态（0草稿 1待家长确认 2待接收 3已接案 4服务中 5已完成 6已关闭）',
+  close_type char(1) default null comment '关闭类型（1家长拒绝 2接收拒绝 3超时过期 4发起方撤回 5其他）',
+  close_reason varchar(500) default null comment '关闭原因',
+  expire_at datetime default null comment '当前阶段到期时间',
+  remind_at datetime default null comment '提醒时间（到期前24小时）',
+  remind_sent_at datetime default null comment '提醒发送时间（SDD 增补，幂等）',
+  parent_guardian_id bigint default null comment '确认家长ID',
+  parent_confirmed_at datetime default null comment '家长确认时间',
+  reject_reason varchar(500) default null comment '拒收原因',
+  accepted_by bigint default null comment '接案人ID',
+  accepted_at datetime default null comment '接案时间',
+  service_started_at datetime default null comment '开始服务时间',
+  finished_at datetime default null comment '完成时间',
+  grant_id bigint default null comment '共享授权ID',
+  parent_referral_id bigint default null comment '重发来源旧单ID',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_referral_loop_no (referral_no),
+  key idx_ref_loop_to (to_tenant_id, status),
+  key idx_ref_loop_from (from_tenant_id, status),
+  key idx_ref_loop_screen (source_screen_id, status),
+  key idx_ref_loop_expire (status, expire_at),
+  key idx_ref_loop_parent (parent_referral_id)
+) engine=innodb comment='跨机构转介闭环';
+
+-- 9 跨机构共享授权
+create table if not exists focus_data_share_grant (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（固定000000，平台级）',
+  grant_no varchar(24) not null comment '授权编号（SG-YYMM-0001）',
+  child_id bigint not null comment '儿童ID',
+  global_id bigint default null comment '主索引ID',
+  from_tenant_id varchar(20) not null comment '授权方租户',
+  to_tenant_id varchar(20) not null comment '接收方租户',
+  source_referral_id bigint default null comment '来源转介单ID',
+  scopes_json json not null comment '授权范围（档案摘要/评估/报告/计划 + 字段范围）',
+  share_days smallint not null comment '授权天数（1–30）',
+  start_time datetime not null comment '开始时间',
+  expire_at datetime not null comment '到期时间',
+  purpose varchar(500) not null comment '用途',
+  status char(1) not null default '1' comment '状态（1有效 2已撤销 3已过期）',
+  parent_guardian_id bigint not null comment '授权家长ID（主监护人）',
+  receiver_confirmed_by bigint default null comment '接收机构确认人',
+  receiver_confirmed_at datetime default null comment '接收机构确认时间',
+  renew_count tinyint not null default 0 comment '续期次数',
+  last_renew_at datetime default null comment '最近续期时间',
+  revoked_by bigint default null comment '撤回人',
+  revoke_reason varchar(500) default null comment '撤回原因',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_grant_no (grant_no),
+  key idx_grant_target (child_id, to_tenant_id, status),
+  key idx_grant_guardian (parent_guardian_id, status),
+  key idx_grant_expire (status, expire_at)
+) engine=innodb comment='跨机构共享授权';
+
+-- 10 全域儿童主索引
+create table if not exists focus_child_global_index (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（固定000000，平台级）',
+  global_no varchar(24) not null comment '主索引编号（GL-YYYY-######）',
+  name_enc varchar(200) not null comment '姓名（加密）',
+  name_hash varchar(64) not null comment '姓名哈希（匹配键）',
+  phone_hash varchar(64) default null comment '监护人手机号哈希（匹配键）',
+  guardian_phone_enc varchar(255) default null comment '监护人手机号（加密）',
+  guardian_name varchar(50) default null comment '监护人姓名',
+  guardian_id_tail4 char(4) default null comment '监护人证件尾号4位',
+  birth_date date not null comment '出生日期',
+  region_code varchar(20) default null comment '行政区划码',
+  status char(1) not null default '1' comment '状态（1正常 2已合并 3已停用）',
+  duplicate_candidate_flag char(1) not null default '0' comment '是否存在疑似重复候选（只提示不合并）',
+  merged_into_id bigint default null comment '合并入主索引ID',
+  merged_at datetime default null comment '合并时间',
+  remark varchar(500) default null comment '备注',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint, create_by bigint, create_time datetime, update_by bigint, update_time datetime,
+  primary key (id),
+  unique key uk_global_no (global_no),
+  key idx_global_match (name_hash, phone_hash, birth_date),
+  key idx_global_region (region_code, status)
+) engine=innodb comment='全域儿童主索引（平台级）';
+
+create table if not exists focus_screen_lead (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  lead_no varchar(24) not null comment '线索编号（LD-YYYYMMDD-0001）',
+  screen_id bigint comment '来源筛查记录ID',
+  child_name varchar(50) comment '儿童姓名（脱敏展示）',
+  guardian_phone_enc varchar(255) comment '监护人手机号（加密）',
+  guardian_phone_hash varchar(64) comment '监护人手机号哈希',
+  source char(1) not null default '1' comment '来源（1筛查转介 2手动）',
+  owner_user_id bigint comment '归属线索负责人',
+  status char(1) not null default '0' comment '状态（0待联系 1已预约 2已到店 3已评估 4已关闭）',
+  last_follow_at datetime comment '最近跟进时间',
+  closed_reason char(1) comment '关闭原因（1已建档 2家长放弃 3联系不上 4重复线索 5其他）',
+  converted_child_id bigint comment '转建档后的儿童ID',
+  data_source char(1) not null default '1' comment '来源（focus_data_source_2：1筛查 9AI 10模拟）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_screen_lead_no (tenant_id, lead_no),
+  key idx_lead_screen (tenant_id, screen_id),
+  key idx_lead_status_owner (tenant_id, status, owner_user_id)
+) engine=innodb comment='机构筛查线索';
+
+create table if not exists focus_screen_lead_follow (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  lead_id bigint not null comment '线索ID',
+  from_status char(1) comment '原状态',
+  to_status char(1) not null comment '新状态',
+  note varchar(500) comment '跟进说明',
+  operator_id bigint not null comment '操作人ID',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  primary key (id),
+  key idx_lead_follow (lead_id, create_time),
+  key idx_lead_follow_operator (operator_id)
+) engine=innodb comment='筛查线索跟进记录（只追加）';
+
+create table if not exists focus_screen_model_version (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  version_no varchar(20) not null comment '模型版本号',
+  name varchar(100) not null comment '模型版本名称',
+  online_date date comment '上线日期',
+  age_range_min tinyint comment '适用年龄下限',
+  age_range_max tinyint comment '适用年龄上限',
+  threshold_json json comment '阈值配置',
+  model_desc varchar(500) comment '模型说明',
+  status char(1) not null default '0' comment '状态（0草稿 1已上线 2已下线 3已回滚）',
+  is_current char(1) not null default '0' comment '是否当前生效版本（0否 1是）',
+  rollback_from_id bigint comment '回滚来源版本ID',
+  published_by bigint comment '发布人ID',
+  published_at datetime comment '发布时间',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_screen_model_ver (tenant_id, version_no),
+  key idx_screen_model_current (tenant_id, is_current),
+  key idx_screen_model_status (tenant_id, status)
+) engine=innodb comment='筛查模型与阈值版本';
+
+create table if not exists focus_assist_annotation (
+  id bigint not null comment '主键ID（annotation_id）',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  exam_id bigint not null comment '辅助检查单ID',
+  start_ms int not null comment '开始毫秒',
+  end_ms int not null comment '结束毫秒',
+  behavior_tag char(1) not null comment '行为标签（focus_behavior_tag）',
+  annotator char(1) not null comment '标注人（1A 2B）',
+  confidence decimal(4,2) comment '置信度/一致度',
+  note varchar(200) comment '标注备注',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  primary key (id),
+  key idx_annot_exam_annotator (exam_id, annotator),
+  key idx_annot_exam_tag (exam_id, behavior_tag)
+) engine=innodb comment='行为标注明细';
+
+create table if not exists focus_device (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  device_no varchar(50) not null comment '设备编号',
+  name varchar(100) not null comment '设备名称',
+  device_type char(1) not null default '4' comment '设备类型（1眼动仪 2脑电仪 3平板 4其他）',
+  model varchar(100) comment '设备型号',
+  calibrate_date date comment '校准日期',
+  status char(1) not null default '1' comment '状态（1启用 2停用 3维护）',
+  last_used_at datetime comment '最近使用时间',
+  remark varchar(500) comment '备注',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_device_no (tenant_id, device_no),
+  key idx_device_status_type (tenant_id, status, device_type)
+) engine=innodb comment='设备台账';
+
+create table if not exists focus_dtx_scene (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  scene_code varchar(30) not null comment '场景编码',
+  name varchar(100) not null comment '场景名称',
+  version_no varchar(20) not null comment '版本号',
+  scene_type char(1) not null comment '场景类型（1 VR社交情景 2 互动游戏化 3 大模型对话）',
+  target_skills_json json comment '目标技能',
+  carrier char(1) not null default '1' comment '载体（1 WebXR 2 桌面降级 3 平板）',
+  age_range varchar(20) comment '适用年龄',
+  duration_min tinyint comment '建议时长（分钟）',
+  script_json json comment '场景脚本',
+  difficulty_json json comment '难度配置',
+  completion_rule varchar(500) comment '完成规则',
+  assets_license_json json comment '素材授权信息',
+  accessibility_json json comment '无障碍配置（四项布尔）',
+  sensitivity_version varchar(20) comment '敏感词版本',
+  status char(1) not null default '0' comment '状态（0草稿 1待审 2已上架 3已下架）',
+  review_record_json json comment '审核记录',
+  template_id bigint comment '来源模板ID',
+  is_simulated char(1) not null default '0' comment '是否模拟数据（0否 1是）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_dtx_scene_ver (tenant_id, scene_code, version_no),
+  key idx_dtx_scene_status (tenant_id, status, scene_type)
+) engine=innodb comment='数字疗法场景库';
+
+create table if not exists focus_dtx_rx_scene (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  rx_id bigint not null comment '处方ID',
+  scene_id bigint not null comment '场景ID',
+  scene_version varchar(20) not null comment '场景版本快照',
+  sort_order tinyint not null default 0 comment '排序',
+  target_goal_id bigint comment '对应目标ID',
+  params_json json comment '难度/时长覆盖参数',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_rx_scene (rx_id, scene_id),
+  key idx_rx_scene_sort (rx_id, sort_order)
+) engine=innodb comment='数字疗法处方场景明细';
+
+create table if not exists focus_dtx_dialog_summary (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  session_id varchar(64) not null comment '场次ID',
+  turn_count int not null default 0 comment '对话轮次',
+  summary_text varchar(1000) comment '对话摘要（不含原文/音频）',
+  safety_flag char(1) not null default '0' comment '安全标记（0正常 1敏感词 2家长求助 3需人工介入）',
+  engine_type char(1) not null default '1' comment '引擎类型（1预置 2大模型）',
+  model_version varchar(50) comment '模型版本',
+  reviewed_flag char(1) not null default '0' comment '是否已抽检（0否 1是）',
+  reviewer_id bigint comment '抽检人',
+  review_time datetime comment '抽检时间',
+  ai_flag char(1) not null default '0' comment '是否 AI 生成（0否 1是）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_dialog_session_turn (session_id, turn_count),
+  key idx_dialog_safety_review (safety_flag, reviewed_flag)
+) engine=innodb comment='数字疗法对话摘要与抽检';
+
+create table if not exists focus_family_guardian (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（固定000000）',
+  phone_enc varchar(255) not null comment '手机号（加密）',
+  phone_hash varchar(64) not null comment '手机号哈希',
+  name varchar(50) comment '姓名（脱敏存储）',
+  relation char(1) comment '与儿童关系（1父 2母 3祖辈 4其他）',
+  status char(1) not null default '1' comment '状态（1正常 2已注销）',
+  privacy_agreed_at datetime comment '隐私政策同意时间',
+  last_login_at datetime comment '最近登录时间',
+  notify_pref_json json comment '通知偏好',
+  data_source char(1) not null default '6' comment '来源（focus_data_source_2）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_guardian_phone (phone_hash),
+  key idx_guardian_status (status)
+) engine=innodb comment='家长账号（跨租户）';
+
+create table if not exists focus_family_binding (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（儿童所属机构）',
+  guardian_id bigint not null comment '家长账号ID',
+  child_id bigint not null comment '儿童ID',
+  bind_source char(1) not null comment '绑定来源（1邀请码 2二维码 3治疗师派发）',
+  is_primary char(1) not null default '0' comment '是否主监护人（0否 1是）',
+  status char(1) not null default '1' comment '状态（1已绑定 2已解绑）',
+  bind_at datetime comment '绑定时间',
+  unbind_at datetime comment '解绑时间',
+  unbind_reason varchar(500) comment '解绑原因',
+  permissions_json json comment '权限集合',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_bind_guardian (guardian_id, status),
+  key idx_bind_tenant_child (tenant_id, child_id, status),
+  key idx_bind_child_primary (child_id, is_primary)
+) engine=innodb comment='家长-儿童绑定（跨租户）';
+
+create table if not exists focus_home_task_checkin (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  task_id bigint not null comment '任务ID',
+  guardian_id bigint not null comment '打卡家长ID',
+  content_text varchar(1000) comment '打卡文字内容',
+  media_ids_json json comment '打卡媒体文件ID数组',
+  media_duration_sec int not null default 0 comment '媒体时长（秒）',
+  checkin_at datetime not null comment '打卡时间',
+  is_late char(1) not null default '0' comment '是否超期（0否 1是）',
+  late_flag char(1) not null default '0' comment '迟到标记（0否 1是）',
+  audit_remark varchar(200) comment '审核备注',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_checkin_task (task_id),
+  key idx_checkin_guardian (guardian_id, checkin_at)
+) engine=innodb comment='家庭任务打卡';
+
+create table if not exists focus_home_task_comment (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  task_id bigint not null comment '任务ID',
+  checkin_id bigint comment '打卡ID',
+  author_id bigint not null comment '点评人ID',
+  content varchar(1000) comment '点评内容',
+  voice_file_id bigint comment '语音点评文件ID',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  primary key (id),
+  key idx_comment_task_time (task_id, create_time),
+  key idx_comment_author (author_id)
+) engine=innodb comment='家庭任务点评（只追加）';
+
+create table if not exists focus_supervision_appointment (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  guardian_id bigint not null comment '家长ID',
+  child_id bigint not null comment '儿童ID',
+  prefer_slots_json json comment '期望时段',
+  question_desc varchar(1000) comment '问题描述',
+  status char(1) not null default '0' comment '状态（0待确认 1已确认 2已完成 3已取消）',
+  confirm_time datetime comment '确认时间',
+  way char(1) comment '方式（1电话 2到店 3线上）',
+  therapist_id bigint comment '治疗师ID',
+  cancel_reason varchar(500) comment '取消原因',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_sup_guardian (tenant_id, guardian_id, status),
+  key idx_sup_therapist (therapist_id, status)
+) engine=innodb comment='远程督导预约';
+
+create table if not exists focus_guidance_content (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  content_no varchar(24) not null comment '内容编号',
+  title varchar(200) not null comment '标题',
+  dimension varchar(20) not null comment '维度（专注/情绪/社交/语言/生活自理）',
+  age_min tinyint comment '年龄下限',
+  age_max tinyint comment '年龄上限',
+  scene_tags_json json comment '场景标签',
+  content_type char(1) not null comment '类型（1图文 2短视频）',
+  media_ids_json json comment '媒体文件ID数组',
+  body longtext comment '正文内容',
+  status char(1) not null default '0' comment '状态（0草稿 1待审 2已上架 3已下架）',
+  author_id bigint comment '作者ID',
+  reviewer_id bigint comment '审核人ID',
+  view_count int not null default 0 comment '浏览次数',
+  is_ai_generated char(1) not null default '0' comment '是否 AI 生成（0否 1是）',
+  ai_flag char(1) not null default '0' comment '是否带 AI 标识（0否 1是）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_guidance_no (tenant_id, content_no),
+  key idx_guidance_status_dim (tenant_id, status, dimension, age_min)
+) engine=innodb comment='居家干预指导库';
+
+create table if not exists focus_family_observation (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  child_id bigint not null comment '儿童ID',
+  guardian_id bigint not null comment '家长ID',
+  scene char(1) not null comment '场景（1家庭 2外出）',
+  behavior_tags_json json comment '行为标签',
+  freq_or_duration varchar(100) comment '频次或时长',
+  context_desc varchar(1000) comment '情境描述',
+  photo_file_ids_json json comment '照片文件ID数组',
+  status char(1) not null default '1' comment '状态（1已提交 2已复核 3已退回）',
+  reviewer_id bigint comment '复核人',
+  review_comment varchar(500) comment '复核意见',
+  mirror_observation_id bigint comment '对应专业观察镜像ID',
+  data_source char(1) not null default '6' comment '来源（focus_data_source_2，6家庭）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_famobs_child_time (tenant_id, child_id, create_time),
+  key idx_famobs_guardian (guardian_id),
+  key idx_famobs_mirror (mirror_observation_id)
+) engine=innodb comment='家庭观察记录';
+
+create table if not exists focus_strategy_template (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  tpl_no varchar(24) not null comment '模板编号',
+  category char(1) not null comment '分类（1视觉支持 2任务分解 3社交故事 4代币强化 5感统调节 6沟通支持）',
+  title varchar(200) not null comment '标题',
+  scene_desc varchar(500) comment '适用场景',
+  steps_json json comment '步骤',
+  materials_json json comment '材料',
+  caution varchar(500) comment '注意事项',
+  is_system char(1) not null default '0' comment '是否系统内置（0否 1是）',
+  status char(1) not null default '0' comment '状态（0草稿 1已上架 2已下架）',
+  is_ai_generated char(1) not null default '0' comment '是否 AI 生成（0否 1是）',
+  ai_flag char(1) not null default '0' comment '是否带 AI 标识（0否 1是）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_strategy_tpl_no (tenant_id, tpl_no),
+  key idx_strategy_tpl_cat (tenant_id, category, status)
+) engine=innodb comment='支持策略模板库';
+
+create table if not exists focus_support_strategy_card (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  card_no varchar(24) not null comment '策略卡编号',
+  child_id bigint not null comment '儿童ID',
+  iep_plan_id bigint comment 'IEP计划ID',
+  iep_version int comment 'IEP版本',
+  goal_id bigint comment '目标ID',
+  school_tenant_id varchar(20) comment '学校租户编号',
+  created_by bigint comment '创建人',
+  source char(1) not null comment '来源（1模板 2目标一键生成 3AI生成 4自定义）',
+  template_id bigint comment '模板ID',
+  visual_support text comment '视觉支持',
+  task_breakdown text comment '任务分解',
+  seat_env text comment '座位与环境',
+  reinforcement text comment '强化方式',
+  exit_criteria text comment '退出标准',
+  quick_eval_suggest text comment '快评建议',
+  status char(1) not null default '0' comment '状态（0草稿 1已确认 2已停用）',
+  ai_flag char(1) not null default '0' comment '是否带 AI 标识（0否 1是）',
+  confirmed_by bigint comment '确认人',
+  confirmed_at datetime comment '确认时间',
+  used_count int not null default 0 comment '使用次数',
+  last_used_at datetime comment '最近使用时间',
+  version_no int not null default 1 comment '版本号',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_strategy_card_no (tenant_id, card_no),
+  key idx_card_child_goal (child_id, goal_id, status),
+  key idx_card_plan_ver (iep_plan_id, iep_version)
+) engine=innodb comment='课堂适配策略卡';
+
+create table if not exists focus_itinerant_record (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  record_no varchar(24) not null comment '巡回记录编号',
+  itinerant_teacher_id bigint not null comment '巡回教师ID',
+  school_tenant_id varchar(20) not null comment '学校租户编号',
+  child_id bigint comment '儿童ID（可空，校级记录）',
+  visit_at datetime not null comment '到访时间',
+  problem varchar(1000) comment '问题描述',
+  suggestion varchar(1000) comment '指导建议',
+  next_plan varchar(1000) comment '下一步计划',
+  purpose_tag varchar(100) comment '目的标签',
+  status char(1) not null default '1' comment '状态（1已提交 2已阅）',
+  append_json json comment '追加跟进记录数组',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_itinerant_no (tenant_id, record_no),
+  key idx_itinerant_teacher (itinerant_teacher_id, visit_at),
+  key idx_itinerant_school (school_tenant_id, visit_at)
+) engine=innodb comment='巡回指导记录';
+
+create table if not exists focus_child_index_link (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  global_id bigint not null comment '主索引ID',
+  child_id bigint not null comment '儿童ID',
+  source_type char(1) not null comment '来源（1筛查 2机构建档 3学校）',
+  link_status char(1) not null default '1' comment '状态（1有效 2已拆分 3已回滚）',
+  linked_at datetime not null comment '挂接时间',
+  unlinked_at datetime comment '解除挂接时间',
+  operator_id bigint comment '操作人',
+  remark varchar(500) comment '备注',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_link_global (global_id, link_status),
+  key idx_link_tenant_child (tenant_id, child_id, link_status)
+) engine=innodb comment='主索引挂接（平台级）';
+
+create table if not exists focus_referral_event (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  referral_id bigint not null comment '转介单ID',
+  action varchar(20) not null comment '动作（draft/submit/confirm/reject/accept/start/complete/close/expire/withdraw/resend）',
+  operator_id bigint comment '操作人',
+  note varchar(500) comment '事件说明',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  primary key (id),
+  key idx_ref_event_time (referral_id, create_time),
+  key idx_ref_event_operator (operator_id)
+) engine=innodb comment='转介事件（只追加）';
+
+create table if not exists focus_data_access_log (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（访问方）',
+  grant_id bigint not null comment '授权ID',
+  child_id bigint not null comment '儿童ID',
+  to_tenant_id varchar(20) not null comment '访问租户',
+  user_id bigint comment '访问用户',
+  scope_key varchar(30) comment '访问范围键',
+  access_time datetime not null comment '访问时间',
+  access_desc varchar(200) comment '访问说明',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  primary key (id),
+  key idx_access_grant_time (grant_id, access_time),
+  key idx_access_tenant_time (to_tenant_id, access_time),
+  key idx_access_user (user_id)
+) engine=innodb comment='授权访问日志（只追加）';
+
+create table if not exists focus_eval_reference (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（引用方）',
+  ref_no varchar(24) not null comment '复用引用编号',
+  grant_id bigint not null comment '共享授权ID',
+  source_tenant_id varchar(20) not null comment '来源租户',
+  to_tenant_id varchar(20) not null comment '引用租户',
+  source_assessment_id bigint not null comment '源评估ID',
+  source_assessment_no varchar(24) comment '源评估编号',
+  source_date date comment '源评估日期',
+  source_scores_json json comment '源评估只读快照',
+  referenced_by bigint comment '引用人',
+  referenced_at datetime comment '引用时间',
+  purpose varchar(500) comment '引用用途',
+  is_reassessment char(1) not null default '0' comment '是否复评（0否 1是）',
+  new_assessment_id bigint comment '复评新建评估ID',
+  status char(1) not null default '1' comment '状态（1有效 2已失效）',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_eval_ref_no (ref_no),
+  key idx_eval_ref_grant (grant_id),
+  key idx_eval_ref_source (source_assessment_id),
+  key idx_eval_ref_to (to_tenant_id, status)
+) engine=innodb comment='评估复用引用（跨租户）';
+
+create table if not exists focus_collab_team (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（主责机构）',
+  child_id bigint not null comment '儿童ID',
+  name varchar(200) not null comment '团队名称',
+  status char(1) not null default '1' comment '状态（1进行中 2已解散）',
+  created_by bigint comment '创建人',
+  created_at datetime comment '创建时间',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_team_child_status (child_id, status),
+  key idx_team_tenant (tenant_id)
+) engine=innodb comment='五维协同团队（P1）';
+
+create table if not exists focus_collab_member (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  team_id bigint not null comment '团队ID',
+  role_dim char(1) not null comment '角色维度（1医 2教 3康 4家 5社）',
+  member_type char(1) not null comment '成员类型（1平台用户 2家长）',
+  member_id_ref bigint not null comment '成员ID引用',
+  scope_json json comment '授权范围',
+  join_at datetime comment '加入时间',
+  leave_at datetime comment '离开时间',
+  invited_by bigint comment '邀请人',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_member_team (team_id),
+  key idx_member_ref (member_type, member_id_ref),
+  key idx_member_role (role_dim)
+) engine=innodb comment='协同成员（P1）';
+
+create table if not exists focus_collab_task (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  team_id bigint not null comment '团队ID',
+  title varchar(200) not null comment '任务标题',
+  assignee_member_id bigint comment '经办成员ID',
+  due_date date comment '截止日期',
+  status char(1) not null default '0' comment '状态（0待办 1进行中 2已完成 3已取消）',
+  description varchar(1000) comment '任务说明',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_ctask_team_status (team_id, status),
+  key idx_ctask_assignee (assignee_member_id),
+  key idx_ctask_due (due_date)
+) engine=innodb comment='协同任务（P1）';
+
+create table if not exists focus_collab_meeting (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号',
+  team_id bigint not null comment '团队ID',
+  meeting_at datetime not null comment '会议时间',
+  form char(1) comment '形式（1线上 2线下）',
+  participants_json json comment '参会人员',
+  minutes longtext comment '会议纪要',
+  next_follow varchar(1000) comment '后续跟进',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  key idx_cmeeting_team_time (team_id, meeting_at)
+) engine=innodb comment='协同会议（P1）';
+
+create table if not exists focus_metric_definition (
+  id bigint not null comment '主键ID',
+  tenant_id varchar(20) not null default '000000' comment '租户编号（固定000000）',
+  metric_code varchar(50) not null comment '指标编码',
+  name varchar(100) not null comment '指标名称',
+  definition_text varchar(1000) comment '口径定义',
+  formula_json json comment '计算公式',
+  unit varchar(20) comment '单位',
+  format varchar(20) comment '展示格式',
+  source_hint varchar(200) comment '数据来源提示',
+  status char(1) not null default '0' comment '状态（0草稿 1已发布 2停用）',
+  version_no varchar(20) not null comment '版本号',
+  published_at datetime comment '发布时间',
+  published_by bigint comment '发布人',
+  owner varchar(50) comment '口径负责人',
+  del_flag char(1) not null default '0' comment '删除标志',
+  create_dept bigint default null comment '创建部门',
+  create_by bigint default null comment '创建者',
+  create_time datetime default null comment '创建时间',
+  update_by bigint default null comment '更新者',
+  update_time datetime default null comment '更新时间',
+  primary key (id),
+  unique key uk_metric_ver (metric_code, version_no),
+  key idx_metric_status (metric_code, status),
+  key idx_metric_published (published_at)
+) engine=innodb comment='标准指标口径（平台级，P1）';
+
+-- 2.0 既有表增量改造（12 张表；幂等：information_schema 判断后再 ALTER）
+drop procedure if exists sp_focus_2_add_col;
+delimiter $$
+create procedure sp_focus_2_add_col(in p_table varchar(64), in p_col varchar(64), in p_ddl text)
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = database() and table_name = p_table and column_name = p_col) then
+    set @s = concat('alter table `', p_table, '` add column ', p_ddl);
+    prepare stmt from @s; execute stmt; deallocate prepare stmt;
+  end if;
+end$$
+drop procedure if exists sp_focus_2_add_idx$$
+create procedure sp_focus_2_add_idx(in p_table varchar(64), in p_idx varchar(64), in p_cols varchar(255))
+begin
+  if not exists (select 1 from information_schema.statistics where table_schema = database() and table_name = p_table and index_name = p_idx) then
+    set @s = concat('alter table `', p_table, '` add index `', p_idx, '` (', p_cols, ')');
+    prepare stmt from @s; execute stmt; deallocate prepare stmt;
+  end if;
+end$$
+delimiter ;
+call sp_focus_2_add_col('focus_child', 'gl_id', 'gl_id bigint default null comment ''全域儿童主索引ID''');
+call sp_focus_2_add_col('focus_child', 'index_link_status', 'index_link_status char(1) not null default ''0'' comment ''主索引挂接状态（0未挂接 1已挂接 2已拆分 3待复核）''');
+call sp_focus_2_add_col('focus_child', 'primary_guardian_id', 'primary_guardian_id bigint default null comment ''主监护人ID''');
+call sp_focus_2_add_col('focus_consent_record', 'scope_withdraw_json', 'scope_withdraw_json json default null comment ''单项撤回记录（scopeBit、时间、原因）''');
+call sp_focus_2_add_col('focus_referral', 'cross_org_referral_id', 'cross_org_referral_id bigint default null comment ''对应 2.0 跨机构转介ID（只读兼容回填）''');
+call sp_focus_2_add_col('focus_assessment', 'assist_summary_json', 'assist_summary_json json default null comment ''辅助检查只读快照''');
+call sp_focus_2_add_col('focus_assessment', 'source_eval_ref_id', 'source_eval_ref_id bigint default null comment ''评估复用引用ID''');
+call sp_focus_2_add_col('focus_assessment', 'is_reassessment', 'is_reassessment char(1) not null default ''0'' comment ''是否复评（0否 1是）''');
+call sp_focus_2_add_col('focus_stage_review', 'reference_basis_json', 'reference_basis_json json default null comment ''课堂快评/策略卡/家庭训练只读快照''');
+call sp_focus_2_add_col('focus_observation', 'mirror_from_type', 'mirror_from_type char(1) default null comment ''镜像来源类型（4家庭 5学校）''');
+call sp_focus_2_add_col('focus_observation', 'mirror_from_id', 'mirror_from_id bigint default null comment ''镜像来源记录ID''');
+call sp_focus_2_add_col('focus_schedule', 'resource_type', 'resource_type char(1) not null default ''1'' comment ''资源类型（1常规 2资源教室）''');
+call sp_focus_2_add_col('focus_schedule', 'room_id', 'room_id bigint default null comment ''资源教室ID''');
+call sp_focus_2_add_col('focus_schedule', 'is_pullout', 'is_pullout char(1) not null default ''0'' comment ''是否抽离（0否 1是）''');
+call sp_focus_2_add_col('focus_training_session', 'resource_type', 'resource_type char(1) not null default ''1'' comment ''资源类型（1常规 2资源教室）''');
+call sp_focus_2_add_col('focus_training_session', 'room_id', 'room_id bigint default null comment ''资源教室ID''');
+call sp_focus_2_add_col('focus_training_session', 'is_pullout', 'is_pullout char(1) not null default ''0'' comment ''是否抽离（0否 1是）''');
+call sp_focus_2_add_col('focus_report', 'section_meta_json', 'section_meta_json json default null comment ''v2报告区块元数据''');
+call sp_focus_2_add_col('focus_report', 'snapshot_version', 'snapshot_version tinyint not null default ''1'' comment ''报告快照版本（2.0写2）''');
+call sp_focus_2_add_col('focus_data_grant', 'migrated_grant_id', 'migrated_grant_id bigint default null comment ''迁移后的共享授权ID''');
+call sp_focus_2_add_col('focus_data_grant', 'migrated_at', 'migrated_at datetime default null comment ''迁移时间''');
+call sp_focus_2_add_col('focus_ai_generation_log', 'sample_flag', 'sample_flag char(1) not null default ''0'' comment ''是否抽检样本（0否 1是）''');
+call sp_focus_2_add_col('focus_ai_generation_log', 'review_status', 'review_status char(1) not null default ''0'' comment ''抽检状态（0未抽检 1合格 2需整改）''');
+call sp_focus_2_add_col('focus_ai_generation_log', 'reviewer_id', 'reviewer_id bigint default null comment ''抽检人''');
+call sp_focus_2_add_col('focus_ai_generation_log', 'review_time', 'review_time datetime default null comment ''抽检时间''');
+call sp_focus_2_add_col('focus_audit_log', 'reason', 'reason varchar(500) default null comment ''强制原因（VIDEO_DELETE/INDEX_MERGE/INDEX_SPLIT/GRANT_REVOKE/SAFETY_EVENT/LEAD_CLOSE/REFERRAL_CLOSE等）''');
+call sp_focus_2_add_idx('focus_child', 'idx_child_gl', 'tenant_id, gl_id');
+call sp_focus_2_add_idx('focus_assessment', 'idx_assess_eval_ref', 'source_eval_ref_id');
+call sp_focus_2_add_idx('focus_observation', 'idx_obs_mirror', 'mirror_from_type, mirror_from_id');
+call sp_focus_2_add_idx('focus_schedule', 'idx_sched_room', 'tenant_id, resource_type, room_id, plan_date');
+call sp_focus_2_add_idx('focus_ai_generation_log', 'idx_ai_review', 'tenant_id, review_status, create_time');
+drop procedure if exists sp_focus_2_add_col;
+drop procedure if exists sp_focus_2_add_idx;
+
+-- 2.0 字典：52 类新增（000000 母版）
+insert ignore into sys_dict_type values(21001, '000000', '筛查记录状态', 'focus_screen_status', 103, 1, sysdate(), null, null, '筛查记录状态');
+insert ignore into sys_dict_data values(22001, '000000', 1, '待分析', '0', 'focus_screen_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '待分析');
+insert ignore into sys_dict_data values(22002, '000000', 2, '分析中', '1', 'focus_screen_status', '' , '', 'N', 103, 1, sysdate(), null, null, '分析中');
+insert ignore into sys_dict_data values(22003, '000000', 3, '已完成', '2', 'focus_screen_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已完成');
+insert ignore into sys_dict_data values(22004, '000000', 4, '分析失败', '3', 'focus_screen_status', '' , '', 'N', 103, 1, sysdate(), null, null, '分析失败');
+insert ignore into sys_dict_data values(22005, '000000', 5, '已作废', '4', 'focus_screen_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已作废');
+insert ignore into sys_dict_type values(21002, '000000', '筛查结果提示档位', 'focus_screen_result_level', 103, 1, sysdate(), null, null, '筛查结果提示档位');
+insert ignore into sys_dict_data values(22006, '000000', 1, '建议关注', '1', 'focus_screen_result_level', '' , '', 'Y', 103, 1, sysdate(), null, null, '建议关注');
+insert ignore into sys_dict_data values(22007, '000000', 2, '建议进一步了解', '2', 'focus_screen_result_level', '' , '', 'N', 103, 1, sysdate(), null, null, '建议进一步了解');
+insert ignore into sys_dict_data values(22008, '000000', 3, '建议寻求专业评估', '3', 'focus_screen_result_level', '' , '', 'N', 103, 1, sysdate(), null, null, '建议寻求专业评估');
+insert ignore into sys_dict_type values(21003, '000000', '筛查视频存储状态', 'focus_screen_video_store_status', 103, 1, sysdate(), null, null, '筛查视频存储状态');
+insert ignore into sys_dict_data values(22009, '000000', 1, '已存', '1', 'focus_screen_video_store_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '已存');
+insert ignore into sys_dict_data values(22010, '000000', 2, '已删除', '2', 'focus_screen_video_store_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已删除');
+insert ignore into sys_dict_data values(22011, '000000', 3, '待删除', '3', 'focus_screen_video_store_status', '' , '', 'N', 103, 1, sysdate(), null, null, '待删除');
+insert ignore into sys_dict_type values(21004, '000000', '筛查视频删除原因', 'focus_screen_video_delete_reason', 103, 1, sysdate(), null, null, '筛查视频删除原因');
+insert ignore into sys_dict_data values(22012, '000000', 1, '分析完成', '1', 'focus_screen_video_delete_reason', '' , '', 'Y', 103, 1, sysdate(), null, null, '分析完成');
+insert ignore into sys_dict_data values(22013, '000000', 2, '家长手动', '2', 'focus_screen_video_delete_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '家长手动');
+insert ignore into sys_dict_data values(22014, '000000', 3, '到期', '3', 'focus_screen_video_delete_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '到期');
+insert ignore into sys_dict_data values(22015, '000000', 4, '撤回同意', '4', 'focus_screen_video_delete_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '撤回同意');
+insert ignore into sys_dict_data values(22016, '000000', 5, '作废', '5', 'focus_screen_video_delete_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '作废');
+insert ignore into sys_dict_type values(21005, '000000', '筛查线索状态', 'focus_screen_lead_status', 103, 1, sysdate(), null, null, '筛查线索状态');
+insert ignore into sys_dict_data values(22017, '000000', 1, '待联系', '0', 'focus_screen_lead_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '待联系');
+insert ignore into sys_dict_data values(22018, '000000', 2, '已预约', '1', 'focus_screen_lead_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已预约');
+insert ignore into sys_dict_data values(22019, '000000', 3, '已到店', '2', 'focus_screen_lead_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已到店');
+insert ignore into sys_dict_data values(22020, '000000', 4, '已评估', '3', 'focus_screen_lead_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已评估');
+insert ignore into sys_dict_data values(22021, '000000', 5, '已关闭', '4', 'focus_screen_lead_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已关闭');
+insert ignore into sys_dict_type values(21006, '000000', '筛查线索来源', 'focus_screen_lead_source', 103, 1, sysdate(), null, null, '筛查线索来源');
+insert ignore into sys_dict_data values(22022, '000000', 1, '筛查转介', '1', 'focus_screen_lead_source', '' , '', 'Y', 103, 1, sysdate(), null, null, '筛查转介');
+insert ignore into sys_dict_data values(22023, '000000', 2, '手动', '2', 'focus_screen_lead_source', '' , '', 'N', 103, 1, sysdate(), null, null, '手动');
+insert ignore into sys_dict_type values(21007, '000000', '筛查线索关闭原因', 'focus_screen_lead_closed_reason', 103, 1, sysdate(), null, null, '筛查线索关闭原因');
+insert ignore into sys_dict_data values(22024, '000000', 1, '已建档', '1', 'focus_screen_lead_closed_reason', '' , '', 'Y', 103, 1, sysdate(), null, null, '已建档');
+insert ignore into sys_dict_data values(22025, '000000', 2, '家长放弃', '2', 'focus_screen_lead_closed_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '家长放弃');
+insert ignore into sys_dict_data values(22026, '000000', 3, '联系不上', '3', 'focus_screen_lead_closed_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '联系不上');
+insert ignore into sys_dict_data values(22027, '000000', 4, '重复线索', '4', 'focus_screen_lead_closed_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '重复线索');
+insert ignore into sys_dict_data values(22028, '000000', 5, '其他', '5', 'focus_screen_lead_closed_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '其他');
+insert ignore into sys_dict_type values(21008, '000000', '筛查模型版本状态', 'focus_screen_model_status', 103, 1, sysdate(), null, null, '筛查模型版本状态');
+insert ignore into sys_dict_data values(22029, '000000', 1, '草稿', '0', 'focus_screen_model_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '草稿');
+insert ignore into sys_dict_data values(22030, '000000', 2, '已上线', '1', 'focus_screen_model_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已上线');
+insert ignore into sys_dict_data values(22031, '000000', 3, '已下线', '2', 'focus_screen_model_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已下线');
+insert ignore into sys_dict_data values(22032, '000000', 4, '已回滚', '3', 'focus_screen_model_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已回滚');
+insert ignore into sys_dict_type values(21009, '000000', '辅助检查类型', 'focus_assist_exam_type', 103, 1, sysdate(), null, null, '辅助检查类型');
+insert ignore into sys_dict_data values(22033, '000000', 1, '眼动', '1', 'focus_assist_exam_type', '' , '', 'Y', 103, 1, sysdate(), null, null, '眼动');
+insert ignore into sys_dict_data values(22034, '000000', 2, '脑电', '2', 'focus_assist_exam_type', '' , '', 'N', 103, 1, sysdate(), null, null, '脑电');
+insert ignore into sys_dict_data values(22035, '000000', 3, '行为标注', '3', 'focus_assist_exam_type', '' , '', 'N', 103, 1, sysdate(), null, null, '行为标注');
+insert ignore into sys_dict_data values(22036, '000000', 4, '其他', '4', 'focus_assist_exam_type', '' , '', 'N', 103, 1, sysdate(), null, null, '其他');
+insert ignore into sys_dict_type values(21010, '000000', '辅助检查状态', 'focus_assist_exam_status', 103, 1, sysdate(), null, null, '辅助检查状态');
+insert ignore into sys_dict_data values(22037, '000000', 1, '待采集', '0', 'focus_assist_exam_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '待采集');
+insert ignore into sys_dict_data values(22038, '000000', 2, '采集中', '1', 'focus_assist_exam_status', '' , '', 'N', 103, 1, sysdate(), null, null, '采集中');
+insert ignore into sys_dict_data values(22039, '000000', 3, '待解读', '2', 'focus_assist_exam_status', '' , '', 'N', 103, 1, sysdate(), null, null, '待解读');
+insert ignore into sys_dict_data values(22040, '000000', 4, '已确认', '3', 'focus_assist_exam_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已确认');
+insert ignore into sys_dict_data values(22041, '000000', 5, '已作废', '4', 'focus_assist_exam_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已作废');
+insert ignore into sys_dict_type values(21011, '000000', '辅助检查质控标记', 'focus_assist_quality_flag', 103, 1, sysdate(), null, null, '辅助检查质控标记');
+insert ignore into sys_dict_data values(22042, '000000', 1, '正常', '0', 'focus_assist_quality_flag', '' , '', 'Y', 103, 1, sysdate(), null, null, '正常');
+insert ignore into sys_dict_data values(22043, '000000', 2, '需重采', '1', 'focus_assist_quality_flag', '' , '', 'N', 103, 1, sysdate(), null, null, '需重采');
+insert ignore into sys_dict_data values(22044, '000000', 3, '待补录', '2', 'focus_assist_quality_flag', '' , '', 'N', 103, 1, sysdate(), null, null, '待补录');
+insert ignore into sys_dict_data values(22045, '000000', 4, '需复核', '3', 'focus_assist_quality_flag', '' , '', 'N', 103, 1, sysdate(), null, null, '需复核');
+insert ignore into sys_dict_type values(21012, '000000', '辅助检查复核结论', 'focus_assist_review_conclusion', 103, 1, sysdate(), null, null, '辅助检查复核结论');
+insert ignore into sys_dict_data values(22046, '000000', 1, '认可', '1', 'focus_assist_review_conclusion', '' , '', 'Y', 103, 1, sysdate(), null, null, '认可');
+insert ignore into sys_dict_data values(22047, '000000', 2, '部分认可', '2', 'focus_assist_review_conclusion', '' , '', 'N', 103, 1, sysdate(), null, null, '部分认可');
+insert ignore into sys_dict_data values(22048, '000000', 3, '不认可', '3', 'focus_assist_review_conclusion', '' , '', 'N', 103, 1, sysdate(), null, null, '不认可');
+insert ignore into sys_dict_type values(21013, '000000', '行为标注标签', 'focus_behavior_tag', 103, 1, sysdate(), null, null, '行为标注标签');
+insert ignore into sys_dict_data values(22049, '000000', 1, '目光接触', '1', 'focus_behavior_tag', '' , '', 'Y', 103, 1, sysdate(), null, null, '目光接触');
+insert ignore into sys_dict_data values(22050, '000000', 2, '共同注意', '2', 'focus_behavior_tag', '' , '', 'N', 103, 1, sysdate(), null, null, '共同注意');
+insert ignore into sys_dict_data values(22051, '000000', 3, '轮流', '3', 'focus_behavior_tag', '' , '', 'N', 103, 1, sysdate(), null, null, '轮流');
+insert ignore into sys_dict_data values(22052, '000000', 4, '情绪调节', '4', 'focus_behavior_tag', '' , '', 'N', 103, 1, sysdate(), null, null, '情绪调节');
+insert ignore into sys_dict_data values(22053, '000000', 5, '重复行为', '5', 'focus_behavior_tag', '' , '', 'N', 103, 1, sysdate(), null, null, '重复行为');
+insert ignore into sys_dict_data values(22054, '000000', 6, '语言回应', '6', 'focus_behavior_tag', '' , '', 'N', 103, 1, sysdate(), null, null, '语言回应');
+insert ignore into sys_dict_data values(22055, '000000', 7, '其他', '7', 'focus_behavior_tag', '' , '', 'N', 103, 1, sysdate(), null, null, '其他');
+insert ignore into sys_dict_type values(21014, '000000', '设备类型', 'focus_device_type', 103, 1, sysdate(), null, null, '设备类型');
+insert ignore into sys_dict_data values(22056, '000000', 1, '眼动仪', '1', 'focus_device_type', '' , '', 'Y', 103, 1, sysdate(), null, null, '眼动仪');
+insert ignore into sys_dict_data values(22057, '000000', 2, '脑电仪', '2', 'focus_device_type', '' , '', 'N', 103, 1, sysdate(), null, null, '脑电仪');
+insert ignore into sys_dict_data values(22058, '000000', 3, '平板', '3', 'focus_device_type', '' , '', 'N', 103, 1, sysdate(), null, null, '平板');
+insert ignore into sys_dict_data values(22059, '000000', 4, '其他', '4', 'focus_device_type', '' , '', 'N', 103, 1, sysdate(), null, null, '其他');
+insert ignore into sys_dict_type values(21015, '000000', '设备状态', 'focus_device_status', 103, 1, sysdate(), null, null, '设备状态');
+insert ignore into sys_dict_data values(22060, '000000', 1, '启用', '1', 'focus_device_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '启用');
+insert ignore into sys_dict_data values(22061, '000000', 2, '停用', '2', 'focus_device_status', '' , '', 'N', 103, 1, sysdate(), null, null, '停用');
+insert ignore into sys_dict_data values(22062, '000000', 3, '维护', '3', 'focus_device_status', '' , '', 'N', 103, 1, sysdate(), null, null, '维护');
+insert ignore into sys_dict_type values(21016, '000000', '数疗场景类型', 'focus_dtx_scene_type', 103, 1, sysdate(), null, null, '数疗场景类型');
+insert ignore into sys_dict_data values(22063, '000000', 1, 'VR 社交情景', '1', 'focus_dtx_scene_type', '' , '', 'Y', 103, 1, sysdate(), null, null, 'VR 社交情景');
+insert ignore into sys_dict_data values(22064, '000000', 2, '互动游戏化', '2', 'focus_dtx_scene_type', '' , '', 'N', 103, 1, sysdate(), null, null, '互动游戏化');
+insert ignore into sys_dict_data values(22065, '000000', 3, '大模型对话', '3', 'focus_dtx_scene_type', '' , '', 'N', 103, 1, sysdate(), null, null, '大模型对话');
+insert ignore into sys_dict_type values(21017, '000000', '数疗场景载体', 'focus_dtx_scene_carrier', 103, 1, sysdate(), null, null, '数疗场景载体');
+insert ignore into sys_dict_data values(22066, '000000', 1, 'WebXR', '1', 'focus_dtx_scene_carrier', '' , '', 'Y', 103, 1, sysdate(), null, null, 'WebXR');
+insert ignore into sys_dict_data values(22067, '000000', 2, '桌面降级', '2', 'focus_dtx_scene_carrier', '' , '', 'N', 103, 1, sysdate(), null, null, '桌面降级');
+insert ignore into sys_dict_data values(22068, '000000', 3, '平板', '3', 'focus_dtx_scene_carrier', '' , '', 'N', 103, 1, sysdate(), null, null, '平板');
+insert ignore into sys_dict_type values(21018, '000000', '数疗场景状态', 'focus_dtx_scene_status', 103, 1, sysdate(), null, null, '数疗场景状态');
+insert ignore into sys_dict_data values(22069, '000000', 1, '草稿', '0', 'focus_dtx_scene_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '草稿');
+insert ignore into sys_dict_data values(22070, '000000', 2, '待审', '1', 'focus_dtx_scene_status', '' , '', 'N', 103, 1, sysdate(), null, null, '待审');
+insert ignore into sys_dict_data values(22071, '000000', 3, '已上架', '2', 'focus_dtx_scene_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已上架');
+insert ignore into sys_dict_data values(22072, '000000', 4, '已下架', '3', 'focus_dtx_scene_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已下架');
+insert ignore into sys_dict_type values(21019, '000000', '数疗处方状态', 'focus_dtx_rx_status', 103, 1, sysdate(), null, null, '数疗处方状态');
+insert ignore into sys_dict_data values(22073, '000000', 1, '草稿', '0', 'focus_dtx_rx_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '草稿');
+insert ignore into sys_dict_data values(22074, '000000', 2, '执行中', '1', 'focus_dtx_rx_status', '' , '', 'N', 103, 1, sysdate(), null, null, '执行中');
+insert ignore into sys_dict_data values(22075, '000000', 3, '已完成', '2', 'focus_dtx_rx_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已完成');
+insert ignore into sys_dict_data values(22076, '000000', 4, '已停用', '3', 'focus_dtx_rx_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已停用');
+insert ignore into sys_dict_type values(21020, '000000', '数疗场次结束原因', 'focus_dtx_end_reason', 103, 1, sysdate(), null, null, '数疗场次结束原因');
+insert ignore into sys_dict_data values(22077, '000000', 1, '正常完成', '1', 'focus_dtx_end_reason', '' , '', 'Y', 103, 1, sysdate(), null, null, '正常完成');
+insert ignore into sys_dict_data values(22078, '000000', 2, '达到时长上限', '2', 'focus_dtx_end_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '达到时长上限');
+insert ignore into sys_dict_data values(22079, '000000', 3, '一键中止', '3', 'focus_dtx_end_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '一键中止');
+insert ignore into sys_dict_data values(22080, '000000', 4, '安全词', '4', 'focus_dtx_end_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '安全词');
+insert ignore into sys_dict_data values(22081, '000000', 5, '异常中断', '5', 'focus_dtx_end_reason', '' , '', 'N', 103, 1, sysdate(), null, null, '异常中断');
+insert ignore into sys_dict_type values(21021, '000000', '数疗对话安全标记', 'focus_dtx_safety_flag', 103, 1, sysdate(), null, null, '数疗对话安全标记');
+insert ignore into sys_dict_data values(22082, '000000', 1, '正常', '0', 'focus_dtx_safety_flag', '' , '', 'Y', 103, 1, sysdate(), null, null, '正常');
+insert ignore into sys_dict_data values(22083, '000000', 2, '触发敏感词', '1', 'focus_dtx_safety_flag', '' , '', 'N', 103, 1, sysdate(), null, null, '触发敏感词');
+insert ignore into sys_dict_data values(22084, '000000', 3, '家长求助', '2', 'focus_dtx_safety_flag', '' , '', 'N', 103, 1, sysdate(), null, null, '家长求助');
+insert ignore into sys_dict_data values(22085, '000000', 4, '需人工介入', '3', 'focus_dtx_safety_flag', '' , '', 'N', 103, 1, sysdate(), null, null, '需人工介入');
+insert ignore into sys_dict_type values(21022, '000000', '数疗引擎类型', 'focus_dtx_engine_type', 103, 1, sysdate(), null, null, '数疗引擎类型');
+insert ignore into sys_dict_data values(22086, '000000', 1, '预置话术', '1', 'focus_dtx_engine_type', '' , '', 'Y', 103, 1, sysdate(), null, null, '预置话术');
+insert ignore into sys_dict_data values(22087, '000000', 2, '大模型', '2', 'focus_dtx_engine_type', '' , '', 'N', 103, 1, sysdate(), null, null, '大模型');
+insert ignore into sys_dict_type values(21023, '000000', '家庭关系', 'focus_family_relation', 103, 1, sysdate(), null, null, '家庭关系');
+insert ignore into sys_dict_data values(22088, '000000', 1, '父', '1', 'focus_family_relation', '' , '', 'Y', 103, 1, sysdate(), null, null, '父');
+insert ignore into sys_dict_data values(22089, '000000', 2, '母', '2', 'focus_family_relation', '' , '', 'N', 103, 1, sysdate(), null, null, '母');
+insert ignore into sys_dict_data values(22090, '000000', 3, '祖辈', '3', 'focus_family_relation', '' , '', 'N', 103, 1, sysdate(), null, null, '祖辈');
+insert ignore into sys_dict_data values(22091, '000000', 4, '其他', '4', 'focus_family_relation', '' , '', 'N', 103, 1, sysdate(), null, null, '其他');
+insert ignore into sys_dict_type values(21024, '000000', '家长账号状态', 'focus_family_guardian_status', 103, 1, sysdate(), null, null, '家长账号状态');
+insert ignore into sys_dict_data values(22092, '000000', 1, '正常', '1', 'focus_family_guardian_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '正常');
+insert ignore into sys_dict_data values(22093, '000000', 2, '已注销', '2', 'focus_family_guardian_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已注销');
+insert ignore into sys_dict_type values(21025, '000000', '家庭绑定来源', 'focus_family_binding_source', 103, 1, sysdate(), null, null, '家庭绑定来源');
+insert ignore into sys_dict_data values(22094, '000000', 1, '邀请码', '1', 'focus_family_binding_source', '' , '', 'Y', 103, 1, sysdate(), null, null, '邀请码');
+insert ignore into sys_dict_data values(22095, '000000', 2, '二维码', '2', 'focus_family_binding_source', '' , '', 'N', 103, 1, sysdate(), null, null, '二维码');
+insert ignore into sys_dict_data values(22096, '000000', 3, '治疗师派发', '3', 'focus_family_binding_source', '' , '', 'N', 103, 1, sysdate(), null, null, '治疗师派发');
+insert ignore into sys_dict_type values(21026, '000000', '家庭绑定状态', 'focus_family_binding_status', 103, 1, sysdate(), null, null, '家庭绑定状态');
+insert ignore into sys_dict_data values(22097, '000000', 1, '已绑定', '1', 'focus_family_binding_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '已绑定');
+insert ignore into sys_dict_data values(22098, '000000', 2, '已解绑', '2', 'focus_family_binding_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已解绑');
+insert ignore into sys_dict_type values(21027, '000000', '家庭任务来源', 'focus_home_task_source', 103, 1, sysdate(), null, null, '家庭任务来源');
+insert ignore into sys_dict_data values(22099, '000000', 1, '治疗师或医师', '1', 'focus_home_task_source', '' , '', 'Y', 103, 1, sysdate(), null, null, '治疗师或医师');
+insert ignore into sys_dict_data values(22100, '000000', 2, '学校教师简版', '2', 'focus_home_task_source', '' , '', 'N', 103, 1, sysdate(), null, null, '学校教师简版');
+insert ignore into sys_dict_type values(21028, '000000', '家庭任务状态', 'focus_home_task_status', 103, 1, sysdate(), null, null, '家庭任务状态');
+insert ignore into sys_dict_data values(22101, '000000', 1, '待打卡', '0', 'focus_home_task_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '待打卡');
+insert ignore into sys_dict_data values(22102, '000000', 2, '待点评', '1', 'focus_home_task_status', '' , '', 'N', 103, 1, sysdate(), null, null, '待点评');
+insert ignore into sys_dict_data values(22103, '000000', 3, '已点评', '2', 'focus_home_task_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已点评');
+insert ignore into sys_dict_data values(22104, '000000', 4, '已过期', '3', 'focus_home_task_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已过期');
+insert ignore into sys_dict_data values(22105, '000000', 5, '已关闭', '4', 'focus_home_task_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已关闭');
+insert ignore into sys_dict_type values(21029, '000000', '远程督导状态', 'focus_supervision_status', 103, 1, sysdate(), null, null, '远程督导状态');
+insert ignore into sys_dict_data values(22106, '000000', 1, '待确认', '0', 'focus_supervision_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '待确认');
+insert ignore into sys_dict_data values(22107, '000000', 2, '已确认', '1', 'focus_supervision_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已确认');
+insert ignore into sys_dict_data values(22108, '000000', 3, '已完成', '2', 'focus_supervision_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已完成');
+insert ignore into sys_dict_data values(22109, '000000', 4, '已取消', '3', 'focus_supervision_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已取消');
+insert ignore into sys_dict_type values(21030, '000000', '远程督导方式', 'focus_supervision_way', 103, 1, sysdate(), null, null, '远程督导方式');
+insert ignore into sys_dict_data values(22110, '000000', 1, '电话', '1', 'focus_supervision_way', '' , '', 'Y', 103, 1, sysdate(), null, null, '电话');
+insert ignore into sys_dict_data values(22111, '000000', 2, '到店', '2', 'focus_supervision_way', '' , '', 'N', 103, 1, sysdate(), null, null, '到店');
+insert ignore into sys_dict_data values(22112, '000000', 3, '线上', '3', 'focus_supervision_way', '' , '', 'N', 103, 1, sysdate(), null, null, '线上');
+insert ignore into sys_dict_type values(21031, '000000', '指导内容状态', 'focus_guidance_status', 103, 1, sysdate(), null, null, '指导内容状态');
+insert ignore into sys_dict_data values(22113, '000000', 1, '草稿', '0', 'focus_guidance_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '草稿');
+insert ignore into sys_dict_data values(22114, '000000', 2, '待审', '1', 'focus_guidance_status', '' , '', 'N', 103, 1, sysdate(), null, null, '待审');
+insert ignore into sys_dict_data values(22115, '000000', 3, '已上架', '2', 'focus_guidance_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已上架');
+insert ignore into sys_dict_data values(22116, '000000', 4, '已下架', '3', 'focus_guidance_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已下架');
+insert ignore into sys_dict_type values(21032, '000000', '指导内容维度', 'focus_guidance_dimension', 103, 1, sysdate(), null, null, '指导内容维度');
+insert ignore into sys_dict_data values(22117, '000000', 1, '专注', '专注', 'focus_guidance_dimension', '' , '', 'Y', 103, 1, sysdate(), null, null, '专注');
+insert ignore into sys_dict_data values(22118, '000000', 2, '情绪', '情绪', 'focus_guidance_dimension', '' , '', 'N', 103, 1, sysdate(), null, null, '情绪');
+insert ignore into sys_dict_data values(22119, '000000', 3, '社交', '社交', 'focus_guidance_dimension', '' , '', 'N', 103, 1, sysdate(), null, null, '社交');
+insert ignore into sys_dict_data values(22120, '000000', 4, '语言', '语言', 'focus_guidance_dimension', '' , '', 'N', 103, 1, sysdate(), null, null, '语言');
+insert ignore into sys_dict_data values(22121, '000000', 5, '生活自理', '生活自理', 'focus_guidance_dimension', '' , '', 'N', 103, 1, sysdate(), null, null, '生活自理');
+insert ignore into sys_dict_type values(21033, '000000', '家庭观察状态', 'focus_family_obs_status', 103, 1, sysdate(), null, null, '家庭观察状态');
+insert ignore into sys_dict_data values(22122, '000000', 1, '已提交', '1', 'focus_family_obs_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '已提交');
+insert ignore into sys_dict_data values(22123, '000000', 2, '已复核', '2', 'focus_family_obs_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已复核');
+insert ignore into sys_dict_data values(22124, '000000', 3, '已退回', '3', 'focus_family_obs_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已退回');
+insert ignore into sys_dict_type values(21034, '000000', '课堂快评状态', 'focus_classroom_status', 103, 1, sysdate(), null, null, '课堂快评状态');
+insert ignore into sys_dict_data values(22125, '000000', 1, '草稿离线', '0', 'focus_classroom_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '草稿离线');
+insert ignore into sys_dict_data values(22126, '000000', 2, '已提交', '1', 'focus_classroom_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已提交');
+insert ignore into sys_dict_data values(22127, '000000', 3, '已复核', '2', 'focus_classroom_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已复核');
+insert ignore into sys_dict_type values(21035, '000000', '课堂快评场景', 'focus_classroom_scene', 103, 1, sysdate(), null, null, '课堂快评场景');
+insert ignore into sys_dict_data values(22128, '000000', 1, '课堂', '1', 'focus_classroom_scene', '' , '', 'Y', 103, 1, sysdate(), null, null, '课堂');
+insert ignore into sys_dict_data values(22129, '000000', 2, '课间', '2', 'focus_classroom_scene', '' , '', 'N', 103, 1, sysdate(), null, null, '课间');
+insert ignore into sys_dict_data values(22130, '000000', 3, '活动', '3', 'focus_classroom_scene', '' , '', 'N', 103, 1, sysdate(), null, null, '活动');
+insert ignore into sys_dict_type values(21036, '000000', '策略模板分类', 'focus_strategy_template_category', 103, 1, sysdate(), null, null, '策略模板分类');
+insert ignore into sys_dict_data values(22131, '000000', 1, '视觉支持', '1', 'focus_strategy_template_category', '' , '', 'Y', 103, 1, sysdate(), null, null, '视觉支持');
+insert ignore into sys_dict_data values(22132, '000000', 2, '任务分解', '2', 'focus_strategy_template_category', '' , '', 'N', 103, 1, sysdate(), null, null, '任务分解');
+insert ignore into sys_dict_data values(22133, '000000', 3, '社交故事', '3', 'focus_strategy_template_category', '' , '', 'N', 103, 1, sysdate(), null, null, '社交故事');
+insert ignore into sys_dict_data values(22134, '000000', 4, '代币强化', '4', 'focus_strategy_template_category', '' , '', 'N', 103, 1, sysdate(), null, null, '代币强化');
+insert ignore into sys_dict_data values(22135, '000000', 5, '感统调节', '5', 'focus_strategy_template_category', '' , '', 'N', 103, 1, sysdate(), null, null, '感统调节');
+insert ignore into sys_dict_data values(22136, '000000', 6, '沟通支持', '6', 'focus_strategy_template_category', '' , '', 'N', 103, 1, sysdate(), null, null, '沟通支持');
+insert ignore into sys_dict_type values(21037, '000000', '策略模板状态', 'focus_strategy_template_status', 103, 1, sysdate(), null, null, '策略模板状态');
+insert ignore into sys_dict_data values(22137, '000000', 1, '草稿', '0', 'focus_strategy_template_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '草稿');
+insert ignore into sys_dict_data values(22138, '000000', 2, '已上架', '1', 'focus_strategy_template_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已上架');
+insert ignore into sys_dict_data values(22139, '000000', 3, '已下架', '2', 'focus_strategy_template_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已下架');
+insert ignore into sys_dict_type values(21038, '000000', '策略卡来源', 'focus_strategy_card_source', 103, 1, sysdate(), null, null, '策略卡来源');
+insert ignore into sys_dict_data values(22140, '000000', 1, '模板', '1', 'focus_strategy_card_source', '' , '', 'Y', 103, 1, sysdate(), null, null, '模板');
+insert ignore into sys_dict_data values(22141, '000000', 2, '目标一键生成', '2', 'focus_strategy_card_source', '' , '', 'N', 103, 1, sysdate(), null, null, '目标一键生成');
+insert ignore into sys_dict_data values(22142, '000000', 3, 'AI 生成', '3', 'focus_strategy_card_source', '' , '', 'N', 103, 1, sysdate(), null, null, 'AI 生成');
+insert ignore into sys_dict_data values(22143, '000000', 4, '自定义', '4', 'focus_strategy_card_source', '' , '', 'N', 103, 1, sysdate(), null, null, '自定义');
+insert ignore into sys_dict_type values(21039, '000000', '策略卡状态', 'focus_strategy_card_status', 103, 1, sysdate(), null, null, '策略卡状态');
+insert ignore into sys_dict_data values(22144, '000000', 1, '草稿', '0', 'focus_strategy_card_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '草稿');
+insert ignore into sys_dict_data values(22145, '000000', 2, '已确认', '1', 'focus_strategy_card_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已确认');
+insert ignore into sys_dict_data values(22146, '000000', 3, '已停用', '2', 'focus_strategy_card_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已停用');
+insert ignore into sys_dict_type values(21040, '000000', '巡回指导状态', 'focus_itinerant_status', 103, 1, sysdate(), null, null, '巡回指导状态');
+insert ignore into sys_dict_data values(22147, '000000', 1, '已提交', '1', 'focus_itinerant_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '已提交');
+insert ignore into sys_dict_data values(22148, '000000', 2, '已阅', '2', 'focus_itinerant_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已阅');
+insert ignore into sys_dict_type values(21041, '000000', '主索引状态', 'focus_global_index_status', 103, 1, sysdate(), null, null, '主索引状态');
+insert ignore into sys_dict_data values(22149, '000000', 1, '正常', '1', 'focus_global_index_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '正常');
+insert ignore into sys_dict_data values(22150, '000000', 2, '已合并', '2', 'focus_global_index_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已合并');
+insert ignore into sys_dict_data values(22151, '000000', 3, '已停用', '3', 'focus_global_index_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已停用');
+insert ignore into sys_dict_type values(21042, '000000', '主索引挂接状态', 'focus_index_link_status', 103, 1, sysdate(), null, null, '主索引挂接状态');
+insert ignore into sys_dict_data values(22152, '000000', 1, '有效', '1', 'focus_index_link_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '有效');
+insert ignore into sys_dict_data values(22153, '000000', 2, '已拆分', '2', 'focus_index_link_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已拆分');
+insert ignore into sys_dict_data values(22154, '000000', 3, '已回滚', '3', 'focus_index_link_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已回滚');
+insert ignore into sys_dict_type values(21043, '000000', '转介闭环状态', 'focus_referral_loop_status', 103, 1, sysdate(), null, null, '转介闭环状态');
+insert ignore into sys_dict_data values(22155, '000000', 1, '草稿', '0', 'focus_referral_loop_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '草稿');
+insert ignore into sys_dict_data values(22156, '000000', 2, '待家长确认', '1', 'focus_referral_loop_status', '' , '', 'N', 103, 1, sysdate(), null, null, '待家长确认');
+insert ignore into sys_dict_data values(22157, '000000', 3, '待接收', '2', 'focus_referral_loop_status', '' , '', 'N', 103, 1, sysdate(), null, null, '待接收');
+insert ignore into sys_dict_data values(22158, '000000', 4, '已接案', '3', 'focus_referral_loop_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已接案');
+insert ignore into sys_dict_data values(22159, '000000', 5, '服务中', '4', 'focus_referral_loop_status', '' , '', 'N', 103, 1, sysdate(), null, null, '服务中');
+insert ignore into sys_dict_data values(22160, '000000', 6, '已完成', '5', 'focus_referral_loop_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已完成');
+insert ignore into sys_dict_data values(22161, '000000', 7, '已关闭', '6', 'focus_referral_loop_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已关闭');
+insert ignore into sys_dict_type values(21044, '000000', '转介关闭类型', 'focus_referral_close_type', 103, 1, sysdate(), null, null, '转介关闭类型');
+insert ignore into sys_dict_data values(22162, '000000', 1, '家长拒绝', '1', 'focus_referral_close_type', '' , '', 'Y', 103, 1, sysdate(), null, null, '家长拒绝');
+insert ignore into sys_dict_data values(22163, '000000', 2, '接收拒绝', '2', 'focus_referral_close_type', '' , '', 'N', 103, 1, sysdate(), null, null, '接收拒绝');
+insert ignore into sys_dict_data values(22164, '000000', 3, '超时过期', '3', 'focus_referral_close_type', '' , '', 'N', 103, 1, sysdate(), null, null, '超时过期');
+insert ignore into sys_dict_data values(22165, '000000', 4, '发起方撤回', '4', 'focus_referral_close_type', '' , '', 'N', 103, 1, sysdate(), null, null, '发起方撤回');
+insert ignore into sys_dict_data values(22166, '000000', 5, '其他', '5', 'focus_referral_close_type', '' , '', 'N', 103, 1, sysdate(), null, null, '其他');
+insert ignore into sys_dict_type values(21045, '000000', '转介来源类型', 'focus_referral_source_type', 103, 1, sysdate(), null, null, '转介来源类型');
+insert ignore into sys_dict_data values(22167, '000000', 1, '筛查转介', '1', 'focus_referral_source_type', '' , '', 'Y', 103, 1, sysdate(), null, null, '筛查转介');
+insert ignore into sys_dict_data values(22168, '000000', 2, '机构转介', '2', 'focus_referral_source_type', '' , '', 'N', 103, 1, sysdate(), null, null, '机构转介');
+insert ignore into sys_dict_data values(22169, '000000', 3, '手动', '3', 'focus_referral_source_type', '' , '', 'N', 103, 1, sysdate(), null, null, '手动');
+insert ignore into sys_dict_type values(21046, '000000', '共享授权状态', 'focus_share_grant_status', 103, 1, sysdate(), null, null, '共享授权状态');
+insert ignore into sys_dict_data values(22170, '000000', 1, '有效', '1', 'focus_share_grant_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '有效');
+insert ignore into sys_dict_data values(22171, '000000', 2, '已撤销', '2', 'focus_share_grant_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已撤销');
+insert ignore into sys_dict_data values(22172, '000000', 3, '已过期', '3', 'focus_share_grant_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已过期');
+insert ignore into sys_dict_type values(21047, '000000', '评估复用引用状态', 'focus_eval_ref_status', 103, 1, sysdate(), null, null, '评估复用引用状态');
+insert ignore into sys_dict_data values(22173, '000000', 1, '有效', '1', 'focus_eval_ref_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '有效');
+insert ignore into sys_dict_data values(22174, '000000', 2, '已失效', '2', 'focus_eval_ref_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已失效');
+insert ignore into sys_dict_type values(21048, '000000', '协同角色维度', 'focus_collab_role_dim', 103, 1, sysdate(), null, null, '协同角色维度');
+insert ignore into sys_dict_data values(22175, '000000', 1, '医', '1', 'focus_collab_role_dim', '' , '', 'Y', 103, 1, sysdate(), null, null, '医');
+insert ignore into sys_dict_data values(22176, '000000', 2, '教', '2', 'focus_collab_role_dim', '' , '', 'N', 103, 1, sysdate(), null, null, '教');
+insert ignore into sys_dict_data values(22177, '000000', 3, '康', '3', 'focus_collab_role_dim', '' , '', 'N', 103, 1, sysdate(), null, null, '康');
+insert ignore into sys_dict_data values(22178, '000000', 4, '家', '4', 'focus_collab_role_dim', '' , '', 'N', 103, 1, sysdate(), null, null, '家');
+insert ignore into sys_dict_data values(22179, '000000', 5, '社', '5', 'focus_collab_role_dim', '' , '', 'N', 103, 1, sysdate(), null, null, '社');
+insert ignore into sys_dict_type values(21049, '000000', '协同团队状态', 'focus_collab_team_status', 103, 1, sysdate(), null, null, '协同团队状态');
+insert ignore into sys_dict_data values(22180, '000000', 1, '进行中', '1', 'focus_collab_team_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '进行中');
+insert ignore into sys_dict_data values(22181, '000000', 2, '已解散', '2', 'focus_collab_team_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已解散');
+insert ignore into sys_dict_type values(21050, '000000', '协同任务状态', 'focus_collab_task_status', 103, 1, sysdate(), null, null, '协同任务状态');
+insert ignore into sys_dict_data values(22182, '000000', 1, '待办', '0', 'focus_collab_task_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '待办');
+insert ignore into sys_dict_data values(22183, '000000', 2, '进行中', '1', 'focus_collab_task_status', '' , '', 'N', 103, 1, sysdate(), null, null, '进行中');
+insert ignore into sys_dict_data values(22184, '000000', 3, '已完成', '2', 'focus_collab_task_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已完成');
+insert ignore into sys_dict_data values(22185, '000000', 4, '已取消', '3', 'focus_collab_task_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已取消');
+insert ignore into sys_dict_type values(21051, '000000', '指标口径状态', 'focus_metric_status', 103, 1, sysdate(), null, null, '指标口径状态');
+insert ignore into sys_dict_data values(22186, '000000', 1, '草稿', '0', 'focus_metric_status', '' , '', 'Y', 103, 1, sysdate(), null, null, '草稿');
+insert ignore into sys_dict_data values(22187, '000000', 2, '已发布', '1', 'focus_metric_status', '' , '', 'N', 103, 1, sysdate(), null, null, '已发布');
+insert ignore into sys_dict_data values(22188, '000000', 3, '停用', '2', 'focus_metric_status', '' , '', 'N', 103, 1, sysdate(), null, null, '停用');
+insert ignore into sys_dict_type values(21052, '000000', '2.0数据来源', 'focus_data_source_2', 103, 1, sysdate(), null, null, '2.0数据来源');
+insert ignore into sys_dict_data values(22189, '000000', 1, '筛查', '1', 'focus_data_source_2', '' , '', 'Y', 103, 1, sysdate(), null, null, '筛查');
+insert ignore into sys_dict_data values(22190, '000000', 2, '机构评估', '2', 'focus_data_source_2', '' , '', 'N', 103, 1, sysdate(), null, null, '机构评估');
+insert ignore into sys_dict_data values(22191, '000000', 3, '机构训练', '3', 'focus_data_source_2', '' , '', 'N', 103, 1, sysdate(), null, null, '机构训练');
+insert ignore into sys_dict_data values(22192, '000000', 4, '辅助检查', '4', 'focus_data_source_2', '' , '', 'N', 103, 1, sysdate(), null, null, '辅助检查');
+insert ignore into sys_dict_data values(22193, '000000', 5, '数字疗法', '5', 'focus_data_source_2', '' , '', 'N', 103, 1, sysdate(), null, null, '数字疗法');
+insert ignore into sys_dict_data values(22194, '000000', 6, '家庭', '6', 'focus_data_source_2', '' , '', 'N', 103, 1, sysdate(), null, null, '家庭');
+insert ignore into sys_dict_data values(22195, '000000', 7, '学校', '7', 'focus_data_source_2', '' , '', 'N', 103, 1, sysdate(), null, null, '学校');
+insert ignore into sys_dict_data values(22196, '000000', 8, '转介', '8', 'focus_data_source_2', '' , '', 'N', 103, 1, sysdate(), null, null, '转介');
+insert ignore into sys_dict_data values(22197, '000000', 9, 'AI 生成', '9', 'focus_data_source_2', '' , '', 'N', 103, 1, sysdate(), null, null, 'AI 生成');
+insert ignore into sys_dict_data values(22198, '000000', 10, '模拟数据', '10', 'focus_data_source_2', '' , '', 'N', 103, 1, sysdate(), null, null, '模拟数据');
+
+-- 既有字典扩展（5 类；v1.0 缺失类型时补齐母版）
+insert ignore into sys_dict_type values(21053, '000000', '同意范围', 'focus_consent_scope', 103, 1, sysdate(), null, null, '同意范围');
+insert ignore into sys_dict_data values(22501, '000000', 1, '筛查视频', '8', 'focus_consent_scope', '' , '', 'N', 103, 1, sysdate(), null, null, '筛查视频');
+insert ignore into sys_dict_data values(22502, '000000', 2, '辅助检查', '16', 'focus_consent_scope', '' , '', 'N', 103, 1, sysdate(), null, null, '辅助检查');
+insert ignore into sys_dict_data values(22503, '000000', 3, '数字疗法与AI对话', '32', 'focus_consent_scope', '' , '', 'N', 103, 1, sysdate(), null, null, '数字疗法与AI对话');
+insert ignore into sys_dict_data values(22504, '000000', 4, '家庭任务与打卡', '64', 'focus_consent_scope', '' , '', 'N', 103, 1, sysdate(), null, null, '家庭任务与打卡');
+insert ignore into sys_dict_data values(22505, '000000', 5, '课堂观察与融合教育', '128', 'focus_consent_scope', '' , '', 'N', 103, 1, sysdate(), null, null, '课堂观察与融合教育');
+insert ignore into sys_dict_data values(22506, '000000', 6, '跨机构共享升级', '256', 'focus_consent_scope', '' , '', 'N', 103, 1, sysdate(), null, null, '跨机构共享升级');
+insert ignore into sys_dict_data values(22507, '000000', 7, '远程督导', '512', 'focus_consent_scope', '' , '', 'N', 103, 1, sysdate(), null, null, '远程督导');
+insert ignore into sys_dict_type values(21054, '000000', '机构类型', 'focus_org_type', 103, 1, sysdate(), null, null, '机构类型');
+insert ignore into sys_dict_data values(22508, '000000', 1, '普通学校', '6', 'focus_org_type', '' , '', 'N', 103, 1, sysdate(), null, null, '普通学校');
+insert ignore into sys_dict_type values(21055, '000000', '观察来源', 'focus_observation_source', 103, 1, sysdate(), null, null, '观察来源');
+insert ignore into sys_dict_data values(22509, '000000', 1, '设备采集', '1', 'focus_observation_source', '' , '', 'N', 103, 1, sysdate(), null, null, '设备采集');
+insert ignore into sys_dict_data values(22510, '000000', 2, '专业观察', '2', 'focus_observation_source', '' , '', 'N', 103, 1, sysdate(), null, null, '专业观察');
+insert ignore into sys_dict_data values(22511, '000000', 3, '模拟数据', '3', 'focus_observation_source', '' , '', 'N', 103, 1, sysdate(), null, null, '模拟数据');
+insert ignore into sys_dict_data values(22512, '000000', 4, '家庭', '4', 'focus_observation_source', '' , '', 'N', 103, 1, sysdate(), null, null, '家庭');
+insert ignore into sys_dict_data values(22513, '000000', 5, '学校', '5', 'focus_observation_source', '' , '', 'N', 103, 1, sysdate(), null, null, '学校');
+insert ignore into sys_dict_type values(21056, '000000', '儿童来源', 'focus_child_source', 103, 1, sysdate(), null, null, '儿童来源');
+insert ignore into sys_dict_data values(22514, '000000', 1, '机构登记', '1', 'focus_child_source', '' , '', 'N', 103, 1, sysdate(), null, null, '机构登记');
+insert ignore into sys_dict_data values(22515, '000000', 2, '转介转入', '2', 'focus_child_source', '' , '', 'N', 103, 1, sysdate(), null, null, '转介转入');
+insert ignore into sys_dict_data values(22516, '000000', 3, '筛查', '3', 'focus_child_source', '' , '', 'N', 103, 1, sysdate(), null, null, '筛查');
+insert ignore into sys_dict_data values(22517, '000000', 4, '学校', '4', 'focus_child_source', '' , '', 'N', 103, 1, sysdate(), null, null, '学校');
+insert ignore into sys_dict_type values(21057, '000000', '模板类型', 'focus_template_type', 103, 1, sysdate(), null, null, '模板类型');
+insert ignore into sys_dict_data values(22518, '000000', 1, 'IEP', '1', 'focus_template_type', '' , '', 'N', 103, 1, sysdate(), null, null, 'IEP');
+insert ignore into sys_dict_data values(22519, '000000', 2, '报告', '2', 'focus_template_type', '' , '', 'N', 103, 1, sysdate(), null, null, '报告');
+insert ignore into sys_dict_data values(22520, '000000', 3, '评估表', '3', 'focus_template_type', '' , '', 'N', 103, 1, sysdate(), null, null, '评估表');
+insert ignore into sys_dict_data values(22521, '000000', 4, '同意书', '4', 'focus_template_type', '' , '', 'N', 103, 1, sysdate(), null, null, '同意书');
+insert ignore into sys_dict_data values(22522, '000000', 5, '家长版报告', '5', 'focus_template_type', '' , '', 'N', 103, 1, sysdate(), null, null, '家长版报告');
+insert ignore into sys_dict_data values(22523, '000000', 6, '筛查视频单独同意', '6', 'focus_template_type', '' , '', 'N', 103, 1, sysdate(), null, null, '筛查视频单独同意');
+
+
+-- 2.0 系统参数（28 项，000000 母版；focus.ai.enabled 复用既有 20013 并更新为 true）
+update sys_config set config_value = 'true', update_time = sysdate() where tenant_id = '000000' and config_key = 'focus.ai.enabled';
+insert ignore into sys_config values(21001, '000000', '筛查视频留存天数', 'focus.screen.video.retention.days', '0', 'Y', 103, 1, sysdate(), null, null, '筛查视频留存天数；0 即分析完成即删；上限 7 硬编码，读取时 min(配置,7)');
+insert ignore into sys_config values(21002, '000000', '拍摄时长目标 3 分钟', 'focus.screen.video.max-duration-seconds', '180', 'Y', 103, 1, sysdate(), null, null, '拍摄时长目标 3 分钟；前端允许 150–210 秒，超过 210 本地拦截');
+insert ignore into sys_config values(21003, '000000', '筛查分析失败最大重试次数', 'focus.screen.analysis.max-retry', '3', 'Y', 103, 1, sysdate(), null, null, '筛查分析失败最大重试次数；超过提示重新采集');
+insert ignore into sys_config values(21004, '000000', '筛查转介默认共享天数', 'focus.screen.referral.share-days.default', '30', 'Y', 103, 1, sysdate(), null, null, '筛查转介默认共享天数');
+insert ignore into sys_config values(21005, '000000', '筛查转介共享天数上限', 'focus.screen.referral.share-days.max', '90', 'Y', 103, 1, sysdate(), null, null, '筛查转介共享天数上限');
+insert ignore into sys_config values(21006, '000000', '线索自动分配：ROUND_ROBIN 轮询 / FIXED 指定人', 'focus.screen.lead.assign.mode', 'ROUND_ROBIN', 'Y', 103, 1, sysdate(), null, null, '线索自动分配：ROUND_ROBIN 轮询 / FIXED 指定人');
+insert ignore into sys_config values(21007, '000000', 'FIXED 模式下的指定人用户ID', 'focus.screen.lead.assign.user-id', '', 'Y', 103, 1, sysdate(), null, null, 'FIXED 模式下的指定人用户ID');
+insert ignore into sys_config values(21008, '000000', '眼动注视采集时长', 'focus.assist.eye.sample-seconds', '60', 'Y', 103, 1, sysdate(), null, null, '眼动注视采集时长（秒）');
+insert ignore into sys_config values(21009, '000000', '眼动校准点数', 'focus.assist.eye.calibration-points', '5', 'Y', 103, 1, sysdate(), null, null, '眼动校准点数（默认 5 点云朵）');
+insert ignore into sys_config values(21010, '000000', '行为标注双人一致性阈值', 'focus.assist.kappa.threshold', '0.60', 'Y', 103, 1, sysdate(), null, null, '行为标注双人一致性阈值；低于该值置需复核');
+insert ignore into sys_config values(21011, '000000', '辅助检查 AI 草稿开关', 'focus.assist.ai-draft.enabled', 'true', 'Y', 103, 1, sysdate(), null, null, '辅助检查 AI 草稿开关；草稿只读且带 AI 标识');
+insert ignore into sys_config values(21012, '000000', '数字疗法 NPC 引擎：PRESET 预置话术 / LLM 大模型', 'focus.dtx.engine', 'PRESET', 'Y', 103, 1, sysdate(), null, null, '数字疗法 NPC 引擎：PRESET 预置话术 / LLM 大模型');
+insert ignore into sys_config values(21013, '000000', '处方单次时长默认值', 'focus.dtx.session.default-minutes', '15', 'Y', 103, 1, sysdate(), null, null, '处方单次时长默认值');
+insert ignore into sys_config values(21014, '000000', '处方单次时长硬上限', 'focus.dtx.session.max-minutes', '30', 'Y', 103, 1, sysdate(), null, null, '处方单次时长硬上限（≤30）');
+insert ignore into sys_config values(21015, '000000', 'AI 对话抽检比例', 'focus.dtx.sampling.rate', '100', 'Y', 103, 1, sysdate(), null, null, 'AI 对话抽检比例（%）；试点 100，稳定后 ≥10');
+insert ignore into sys_config values(21016, '000000', '敏感词库版本号', 'focus.dtx.npc.sensitive-version', 'v1', 'Y', 103, 1, sysdate(), null, null, '敏感词库版本号；变更需发布新版本并留痕');
+insert ignore into sys_config values(21017, '000000', '转介待家长确认 / 待接收分别计时天数', 'focus.referral.expire.days', '7', 'Y', 103, 1, sysdate(), null, null, '转介待家长确认 / 待接收分别计时天数');
+insert ignore into sys_config values(21018, '000000', '转介到期前提醒小时数', 'focus.referral.remind-hours', '24', 'Y', 103, 1, sysdate(), null, null, '转介到期前提醒小时数');
+insert ignore into sys_config values(21019, '000000', '共享授权最长天数', 'focus.share-grant.max-days', '30', 'Y', 103, 1, sysdate(), null, null, '共享授权最长天数（续期总跨度≤30）');
+insert ignore into sys_config values(21020, '000000', '超期后允许补卡的小时数', 'focus.hometask.late-hours', '48', 'Y', 103, 1, sysdate(), null, null, '超期后允许补卡的小时数；超过自动关闭');
+insert ignore into sys_config values(21021, '000000', '家庭打卡视频最大时长', 'focus.hometask.video.max-seconds', '30', 'Y', 103, 1, sysdate(), null, null, '家庭打卡视频最大时长（秒）');
+insert ignore into sys_config values(21022, '000000', '课堂快评每生每周建议次数', 'focus.classroom.weekly-limit', '1', 'Y', 103, 1, sysdate(), null, null, '课堂快评每生每周建议次数；仅软提示不阻断（C24）');
+insert ignore into sys_config values(21023, '000000', '是否允许在有效授权下引用已完成评估', 'focus.eval-reuse.allow', 'true', 'Y', 103, 1, sysdate(), null, null, '是否允许在有效授权下引用已完成评估');
+insert ignore into sys_config values(21024, '000000', '主索引辅助匹配键', 'focus.global-index.assist-keys.enabled', 'true', 'Y', 103, 1, sysdate(), null, null, '主索引辅助匹配键（监护人姓名、证件尾号4、区域码）是否启用');
+insert ignore into sys_config values(21025, '000000', '区域看板 / 筛查看板小样本抑制阈值', 'focus.region.min-sample', '10', 'Y', 103, 1, sysdate(), null, null, '区域看板 / 筛查看板小样本抑制阈值');
+insert ignore into sys_config values(21026, '000000', '区域上报导出模板版本', 'focus.region.export.template', 'REGION_V1', 'Y', 103, 1, sysdate(), null, null, '区域上报导出模板版本');
+insert ignore into sys_config values(21027, '000000', '家长端模板消息静默时段', 'focus.family.msg.quiet-hours', '21:00-08:00', 'Y', 103, 1, sysdate(), null, null, '家长端模板消息静默时段；站内信不受限');
+
+
+-- 2.0 业务编号前缀初始行（9 类；实际周期行由 BizNoGenerator 原子 upsert 生成）
+insert ignore into focus_number_seq (id, tenant_id, prefix, period, current_val, update_time) values (21101, '000000', 'SCR', '0', 0, sysdate());
+insert ignore into focus_number_seq (id, tenant_id, prefix, period, current_val, update_time) values (21102, '000000', 'GL', '0', 0, sysdate());
+insert ignore into focus_number_seq (id, tenant_id, prefix, period, current_val, update_time) values (21103, '000000', 'AE', '0', 0, sysdate());
+insert ignore into focus_number_seq (id, tenant_id, prefix, period, current_val, update_time) values (21104, '000000', 'RX', '0', 0, sysdate());
+insert ignore into focus_number_seq (id, tenant_id, prefix, period, current_val, update_time) values (21105, '000000', 'RL', '0', 0, sysdate());
+insert ignore into focus_number_seq (id, tenant_id, prefix, period, current_val, update_time) values (21106, '000000', 'SG', '0', 0, sysdate());
+insert ignore into focus_number_seq (id, tenant_id, prefix, period, current_val, update_time) values (21107, '000000', 'ER', '0', 0, sysdate());
+insert ignore into focus_number_seq (id, tenant_id, prefix, period, current_val, update_time) values (21108, '000000', 'HT', '0', 0, sysdate());
+insert ignore into focus_number_seq (id, tenant_id, prefix, period, current_val, update_time) values (21109, '000000', 'CO', '0', 0, sysdate());
+
+-- 2.0 菜单：7 目录 + 32 页面（8 隐藏）
+insert ignore into sys_menu values('20100', '早期筛查', '0', 20, 'screen', null, '', 1, 0, 'M', '0', '0', 'focus:screenLead:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20101', '筛查线索列表', '20100', 1, 'lead', 'focus/screen/lead/index', '', 1, 0, 'C', '0', '0', 'focus:screenLead:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20102', '筛查线索详情', '20100', 2, 'lead-detail/:id', 'focus/screen/lead/detail', '', 1, 0, 'C', '1', '0', 'focus:screenLead:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20110', '辅助检查', '0', 21, 'assist', null, '', 1, 0, 'M', '0', '0', 'focus:assist:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20111', '辅助检查列表', '20110', 1, 'exam', 'focus/assist/index', '', 1, 0, 'C', '0', '0', 'focus:assist:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20112', '辅助检查详情', '20110', 2, 'exam-detail/:id', 'focus/assist/detail', '', 1, 0, 'C', '1', '0', 'focus:assist:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20113', '设备台账', '20110', 3, 'device', 'focus/device/index', '', 1, 0, 'C', '0', '0', 'focus:device:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20120', '数字疗法', '0', 22, 'dtx', null, '', 1, 0, 'M', '0', '0', 'focus:dtxRx:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20121', '数字疗法场景库', '20120', 1, 'scene', 'focus/dtx/scene/index', '', 1, 0, 'C', '0', '0', 'focus:dtxScene:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20122', '数字疗法处方列表', '20120', 2, 'rx', 'focus/dtx/rx/index', '', 1, 0, 'C', '0', '0', 'focus:dtxRx:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20123', '处方详情 / 开方', '20120', 3, 'rx-detail/:id', 'focus/dtx/rx/detail', '', 1, 0, 'C', '1', '0', 'focus:dtxRx:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20124', '数字疗法场次', '20120', 4, 'session', 'focus/dtx/session/index', '', 1, 0, 'C', '0', '0', 'focus:dtxSession:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20125', 'AI 对话抽检', '20120', 5, 'review', 'focus/dtx/review/index', '', 1, 0, 'C', '0', '0', 'focus:dtxReview:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20126', '情景编辑器', '20120', 6, 'editor', 'focus/dtx/editor', '', 1, 0, 'C', '1', '0', 'focus:dtxScene:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20130', '家庭支持', '0', 23, 'family', null, '', 1, 0, 'M', '0', '0', 'focus:homeTask:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20131', '家庭任务列表', '20130', 1, 'task', 'focus/family/task/index', '', 1, 0, 'C', '0', '0', 'focus:homeTask:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20132', '家庭任务详情 / 点评', '20130', 2, 'task-detail/:id', 'focus/family/task/detail', '', 1, 0, 'C', '1', '0', 'focus:homeTask:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20133', '居家干预指导库', '20130', 3, 'library', 'focus/family/library/index', '', 1, 0, 'C', '0', '0', 'focus:guidance:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20134', '家庭观察记录', '20130', 4, 'observation', 'focus/family/observation/index', '', 1, 0, 'C', '0', '0', 'focus:familyObs:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20140', '融合教育', '0', 24, 'inclusive', null, '', 1, 0, 'M', '0', '0', 'focus:classroomObs:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20141', '课堂快评列表', '20140', 1, 'observation', 'focus/inclusive/observation/index', '', 1, 0, 'C', '0', '0', 'focus:classroomObs:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20142', '课堂适配策略卡', '20140', 2, 'adapt', 'focus/inclusive/adapt/index', '', 1, 0, 'C', '0', '0', 'focus:strategyCard:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20143', '支持策略模板库', '20140', 3, 'strategy', 'focus/inclusive/strategy/index', '', 1, 0, 'C', '0', '0', 'focus:strategyTemplate:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20144', '课堂支持工具包', '20140', 4, 'kit', 'focus/inclusive/kit/index', '', 1, 0, 'C', '0', '0', 'focus:inclusiveKit:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20145', '资源教室排课', '20140', 5, 'room', 'focus/inclusive/room/index', '', 1, 0, 'C', '0', '0', 'focus:inclusiveRoom:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20146', '巡回指导记录', '20140', 6, 'itinerant', 'focus/inclusive/itinerant/index', '', 1, 0, 'C', '0', '0', 'focus:itinerant:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20150', '全生命周期', '0', 25, 'lifecycle', null, '', 1, 0, 'M', '0', '0', 'focus:timeline:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20151', '儿童 360 时间轴', '20150', 1, 'timeline/:childId', 'focus/lifecycle/timeline', '', 1, 0, 'C', '1', '0', 'focus:timeline:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20152', '转介闭环列表', '20150', 2, 'loop', 'focus/referral/loop/index', '', 1, 0, 'C', '0', '0', 'focus:referralLoop:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20153', '转介闭环详情', '20150', 3, 'loop-detail/:id', 'focus/referral/loop/detail', '', 1, 0, 'C', '1', '0', 'focus:referralLoop:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20154', '共享与评估复用记录', '20150', 4, 'share', 'focus/share/index', '', 1, 0, 'C', '0', '0', 'focus:shareGrant:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20155', '五维协同工作台', '20150', 5, 'collab', 'focus/collab/index', '', 1, 0, 'C', '0', '0', 'focus:collab:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20156', '数据中台 / 指标口径', '20150', 6, 'data-hub', 'focus/dataHub/index', '', 1, 0, 'C', '0', '0', 'focus:metric:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20157', '区域看板', '20150', 7, 'region', 'focus/dashboard/region', '', 1, 0, 'C', '0', '0', 'focus:regionDashboard:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20160', '平台治理', '0', 90, 'platform-govern', null, '', 1, 0, 'M', '0', '0', 'focus:globalIndex:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20161', '主索引管理（平台端）', '20160', 1, 'child-index', 'platform/childIndex/index', '', 1, 0, 'C', '0', '0', 'focus:globalIndex:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20162', '主索引详情（平台端）', '20160', 2, 'child-index-detail/:id', 'platform/childIndex/detail', '', 1, 0, 'C', '1', '0', 'focus:globalIndex:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20163', '筛查模型版本（平台端）', '20160', 3, 'screen-model', 'platform/screenModel/index', '', 1, 0, 'C', '0', '0', 'focus:screenModel:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20164', '开放接口配置（平台端）', '20160', 4, 'open-api', 'platform/openApi/index', '', 1, 0, 'C', '0', '0', 'focus:openApi:query', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20200', '筛查线索-分配线索', '20101', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenLead:assign', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20201', '筛查线索-跟进', '20101', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenLead:follow', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20202', '筛查线索-转建档', '20101', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenLead:convert', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20203', '筛查线索-关闭', '20101', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenLead:close', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20204', '筛查线索-重开', '20101', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenLead:reopen', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20205', '筛查记录-作废', '20101', 6, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenRecord:invalidate', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20206', '筛查记录-重试分析', '20101', 7, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenRecord:retry', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20207', '筛查模型-新增', '20163', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenModel:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20208', '筛查模型-编辑', '20163', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenModel:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20209', '筛查模型-发布', '20163', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenModel:publish', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20210', '筛查模型-回滚', '20163', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenModel:rollback', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20211', '筛查模型-下线', '20163', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:screenModel:offline', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20212', '辅助检查-新增', '20111', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:assist:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20213', '辅助检查-编辑', '20111', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:assist:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20214', '辅助检查-开始', '20111', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:assist:start', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20215', '辅助检查-提交', '20111', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:assist:submit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20216', '辅助检查-复核', '20111', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:assist:review', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20217', '辅助检查-确认', '20111', 6, '', null, '', 1, 0, 'F', '0', '0', 'focus:assist:confirm', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20218', '辅助检查-作废', '20111', 7, '', null, '', 1, 0, 'F', '0', '0', 'focus:assist:invalidate', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20219', '辅助检查-导出', '20111', 8, '', null, '', 1, 0, 'F', '0', '0', 'focus:assist:export', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20220', '设备-新增', '20113', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:device:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20221', '设备-编辑', '20113', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:device:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20222', '设备-启用', '20113', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:device:enable', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20223', '设备-停用', '20113', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:device:disable', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20224', '设备-维护', '20113', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:device:maintenance', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20225', '数疗场景-新增', '20121', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxScene:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20226', '数疗场景-编辑', '20121', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxScene:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20227', '数疗场景-提交', '20121', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxScene:submit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20228', '数疗场景-审核通过', '20121', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxScene:approve', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20229', '数疗场景-下线', '20121', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxScene:offline', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20230', '数疗场景-新建版本', '20121', 6, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxScene:newVersion', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20231', '数疗处方-新增', '20122', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxRx:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20232', '数疗处方-编辑', '20122', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxRx:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20233', '数疗处方-开始', '20122', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxRx:start', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20234', '数疗处方-停用', '20122', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxRx:stop', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20235', '数疗处方-完成', '20122', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxRx:complete', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20236', '数疗场次-导出', '20124', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxSession:export', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20237', '对话抽检-标记抽检', '20125', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:dtxReview:mark', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20238', '家庭任务-新增', '20131', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:homeTask:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20239', '家庭任务-编辑', '20131', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:homeTask:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20240', '家庭任务-关闭', '20131', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:homeTask:close', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20241', '家庭任务-点评', '20131', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:homeTask:comment', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20242', '家庭任务-预约督导', '20131', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:homeTask:supervision', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20243', '指导库-新增', '20133', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:guidance:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20244', '指导库-编辑', '20133', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:guidance:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20245', '指导库-提交', '20133', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:guidance:submit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20246', '指导库-审核通过', '20133', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:guidance:approve', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20247', '指导库-下线', '20133', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:guidance:offline', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20248', '家庭观察-复核', '20134', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:familyObs:review', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20249', '课堂快评-复核', '20141', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:classroomObs:review', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20250', '策略卡-新增', '20142', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:strategyCard:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20251', '策略卡-编辑', '20142', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:strategyCard:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20252', '策略卡-生成', '20142', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:strategyCard:generate', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20253', '策略卡-确认', '20142', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:strategyCard:confirm', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20254', '策略卡-停用', '20142', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:strategyCard:stop', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20255', '策略模板-新增', '20143', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:strategyTemplate:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20256', '策略模板-编辑', '20143', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:strategyTemplate:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20257', '策略模板-发布', '20143', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:strategyTemplate:publish', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20258', '策略模板-下线', '20143', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:strategyTemplate:offline', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20259', '支持工具包-导出', '20144', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:inclusiveKit:export', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20260', '资源教室排课-编辑', '20145', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:inclusiveRoom:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20261', '巡回指导-新增', '20146', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:itinerant:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20262', '巡回指导-编辑', '20146', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:itinerant:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20263', '巡回指导-标记已阅', '20146', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:itinerant:read', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20264', '融合教育范围-编辑', '20140', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:inclusiveScope:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20265', '转介闭环-新增', '20152', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:referralLoop:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20266', '转介闭环-提交', '20152', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:referralLoop:submit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20267', '转介闭环-撤回', '20152', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:referralLoop:withdraw', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20268', '转介闭环-重发', '20152', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:referralLoop:resend', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20269', '转介闭环-接案', '20152', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:referralLoop:accept', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20270', '转介闭环-拒收', '20152', 6, '', null, '', 1, 0, 'F', '0', '0', 'focus:referralLoop:reject', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20271', '转介闭环-开始', '20152', 7, '', null, '', 1, 0, 'F', '0', '0', 'focus:referralLoop:start', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20272', '转介闭环-完成', '20152', 8, '', null, '', 1, 0, 'F', '0', '0', 'focus:referralLoop:complete', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20273', '共享授权-确认', '20154', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:shareGrant:confirm', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20274', '共享授权-revoke', '20154', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:shareGrant:revoke', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20275', '共享授权-续期', '20154', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:shareGrant:renew', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20276', '共享授权-查看访问日志', '20154', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:shareGrant:accessLog', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20277', '评估复用-新增', '20154', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:evalRef:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20278', '评估复用-发起复评', '20154', 6, '', null, '', 1, 0, 'F', '0', '0', 'focus:evalRef:reassessment', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20279', '五维协同-新增', '20155', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:collab:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20280', '五维协同-编辑', '20155', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:collab:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20281', '五维协同-协同任务', '20155', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:collab:task', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20282', '五维协同-协同会议', '20155', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:collab:meeting', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20283', '五维协同-解散', '20155', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:collab:dissolve', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20284', '指标口径-新增', '20156', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:metric:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20285', '指标口径-编辑', '20156', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:metric:edit', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20286', '指标口径-发布', '20156', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:metric:publish', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20287', '指标口径-下线', '20156', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:metric:offline', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20288', '指标口径-指标数据查询', '20156', 5, '', null, '', 1, 0, 'F', '0', '0', 'focus:metric:dataQuery', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20289', '区域看板-导出', '20157', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:regionDashboard:export', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20290', '筛查看板-导出', '20157', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:regionScreen:export', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20291', '主索引-新增', '20161', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:globalIndex:add', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20292', '主索引-合并', '20161', 2, '', null, '', 1, 0, 'F', '0', '0', 'focus:globalIndex:merge', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20293', '主索引-拆分', '20161', 3, '', null, '', 1, 0, 'F', '0', '0', 'focus:globalIndex:split', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20294', '主索引-回滚', '20161', 4, '', null, '', 1, 0, 'F', '0', '0', 'focus:globalIndex:rollback', '#', 103, 1, sysdate(), null, null, '');
+insert ignore into sys_menu values('20295', '开放接口-编辑', '20164', 1, '', null, '', 1, 0, 'F', '0', '0', 'focus:openApi:edit', '#', 103, 1, sysdate(), null, null, '');
+
+
+-- 2.0 租户套餐：3001–3004 追加 2.0 菜单/按钮；新增 3005 融合教育（普通学校）
+update sys_tenant_package set menu_ids = '20001,20002,20010,20011,20012,20013,20014,20015,20020,20021,20022,20023,20030,20031,20032,20033,20034,20035,20040,20041,20042,20043,20044,20050,20051,20052,20070,20071,20072,20080,20081,20082,20083,20084,20085,20086,20087,20090,20091,20100,20101,20102,20130,20131,20132,20133,20134,20140,20141,20142,20143,20144,20145,20146,20150,20151,20152,20153,20154,20200,20201,20202,20203,20204,20205,20206,20238,20239,20240,20241,20242,20243,20244,20245,20246,20247,20248,20249,20250,20251,20252,20253,20254,20255,20256,20257,20258,20259,20260,20261,20262,20263,20264,20265,20266,20267,20268,20269,20270,20271,20272,20273,20274,20275,20276,20277,20278,30001,30002,30003,30004,30005,30006,30007,30008,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024,30025,30026,30027,30028,30029,30030,30031,30032,30033,30034,30035,30036,30037,30038,30039,30040,30041,30042,30043,30044,30045,30046,30047,30048,30049,30050,30059,30060,30061,30062,30063,30064,30065,30066,30067,30068,30069,30070,30071,30074,30075,30076,30077,30078,30079,30080' where package_id = 3001;
+update sys_tenant_package set menu_ids = '20001,20002,20010,20011,20012,20013,20014,20015,20020,20021,20022,20023,20030,20031,20032,20033,20034,20035,20040,20041,20042,20043,20044,20050,20051,20052,20060,20061,20062,20063,20070,20071,20072,20080,20081,20082,20083,20084,20085,20086,20087,20090,20091,20100,20101,20102,20110,20111,20112,20113,20120,20121,20122,20123,20124,20125,20126,20130,20131,20132,20133,20134,20140,20141,20142,20143,20144,20145,20146,20150,20151,20152,20153,20154,20155,20156,20157,20200,20201,20202,20203,20204,20205,20206,20212,20213,20214,20215,20216,20217,20218,20219,20220,20221,20222,20223,20224,20225,20226,20227,20228,20229,20230,20231,20232,20233,20234,20235,20236,20237,20238,20239,20240,20241,20242,20243,20244,20245,20246,20247,20248,20249,20250,20251,20252,20253,20254,20255,20256,20257,20258,20259,20260,20261,20262,20263,20264,20265,20266,20267,20268,20269,20270,20271,20272,20273,20274,20275,20276,20277,20278,20279,20280,20281,20282,20283,20284,20285,20286,20287,20288,20289,20290,30001,30002,30003,30004,30005,30006,30007,30008,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024,30025,30026,30027,30028,30029,30030,30031,30032,30033,30034,30035,30036,30037,30038,30039,30040,30041,30042,30043,30044,30045,30046,30047,30048,30049,30050,30051,30052,30053,30054,30055,30056,30057,30058,30059,30060,30061,30062,30063,30064,30065,30066,30067,30068,30069,30070,30071,30074,30075,30076,30077,30078,30079,30080' where package_id = 3002;
+update sys_tenant_package set menu_ids = '20001,20002,20010,20011,20012,20013,20014,20015,20020,20021,20022,20023,20030,20031,20032,20033,20034,20035,20040,20041,20042,20043,20044,20050,20051,20052,20060,20061,20062,20063,20070,20071,20072,20080,20081,20082,20083,20084,20085,20086,20087,20090,20091,20100,20101,20102,20110,20111,20112,20113,20120,20121,20122,20123,20124,20125,20126,20130,20131,20132,20133,20134,20140,20141,20142,20143,20144,20145,20146,20150,20151,20152,20153,20154,20155,20156,20157,20200,20201,20202,20203,20204,20205,20206,20212,20213,20214,20215,20216,20217,20218,20219,20220,20221,20222,20223,20224,20225,20226,20227,20228,20229,20230,20231,20232,20233,20234,20235,20236,20237,20238,20239,20240,20241,20242,20243,20244,20245,20246,20247,20248,20249,20250,20251,20252,20253,20254,20255,20256,20257,20258,20259,20260,20261,20262,20263,20264,20265,20266,20267,20268,20269,20270,20271,20272,20273,20274,20275,20276,20277,20278,20279,20280,20281,20282,20283,20284,20285,20286,20287,20288,20289,20290,30001,30002,30003,30004,30005,30006,30007,30008,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024,30025,30026,30027,30028,30029,30030,30031,30032,30033,30034,30035,30036,30037,30038,30039,30040,30041,30042,30043,30044,30045,30046,30047,30048,30049,30050,30051,30052,30053,30054,30055,30056,30057,30058,30059,30060,30061,30062,30063,30064,30065,30066,30067,30068,30069,30070,30071,30074,30075,30076,30077,30078,30079,30080' where package_id = 3003;
+update sys_tenant_package set menu_ids = '20001,20002,20010,20011,20012,20013,20014,20015,20020,20021,20022,20023,20030,20031,20032,20033,20034,20035,20040,20041,20042,20043,20044,20050,20051,20052,20060,20061,20062,20063,20070,20071,20072,20080,20081,20082,20083,20084,20085,20086,20087,20090,20091,20092,20093,20100,20101,20102,20110,20111,20112,20113,20120,20121,20122,20123,20124,20125,20126,20130,20131,20132,20133,20134,20140,20141,20142,20143,20144,20145,20146,20150,20151,20152,20153,20154,20155,20156,20157,20200,20201,20202,20203,20204,20205,20206,20212,20213,20214,20215,20216,20217,20218,20219,20220,20221,20222,20223,20224,20225,20226,20227,20228,20229,20230,20231,20232,20233,20234,20235,20236,20237,20238,20239,20240,20241,20242,20243,20244,20245,20246,20247,20248,20249,20250,20251,20252,20253,20254,20255,20256,20257,20258,20259,20260,20261,20262,20263,20264,20265,20266,20267,20268,20269,20270,20271,20272,20273,20274,20275,20276,20277,20278,20279,20280,20281,20282,20283,20284,20285,20286,20287,20288,20289,20290,30001,30002,30003,30004,30005,30006,30007,30008,30009,30010,30011,30012,30013,30014,30015,30016,30017,30018,30019,30020,30021,30022,30023,30024,30025,30026,30027,30028,30029,30030,30031,30032,30033,30034,30035,30036,30037,30038,30039,30040,30041,30042,30043,30044,30045,30046,30047,30048,30049,30050,30051,30052,30053,30054,30055,30056,30057,30058,30059,30060,30061,30062,30063,30064,30065,30066,30067,30068,30069,30070,30071,30072,30073,30074,30075,30076,30077,30078,30079,30080' where package_id = 3004;
+insert ignore into sys_tenant_package values(3005, '融合教育（普通学校）', '20130,20131,20132,20140,20141,20142,20143,20144,20145,20146,20150,20151,20152,20153,20154,20238,20239,20240,20241,20242,20249,20250,20251,20252,20253,20254,20255,20256,20257,20258,20259,20260,20261,20262,20263', '2.0 融合教育普通学校版：简版家庭任务 + 融合教育 + 转介/共享只读', 1, '0', '0', 103, 1, sysdate(), null, null);
+update sys_tenant_package set package_name = '融合教育（普通学校）', menu_ids = '20130,20131,20132,20140,20141,20142,20143,20144,20145,20146,20150,20151,20152,20153,20154,20238,20239,20240,20241,20242,20249,20250,20251,20252,20253,20254,20255,20256,20257,20258,20259,20260,20261,20262,20263', remark = '2.0 融合教育普通学校版：简版家庭任务 + 融合教育 + 转介/共享只读', status = '0' where package_id = 3005;
+
+-- 2.0 full 增量：演示租户 100002（融合教育示范校 / 套餐 3005）
+-- 仅 full 脚本包含；base 不包含演示数据
+insert ignore into sys_tenant values(100002, '100002', '演示管理员', '0531-00000000', '融合教育示范校', null, '演示地址（虚构）', '2.0 融合教育普通学校演示租户', null, '2.0 演示租户', 3005, '2030-12-31', -1, '0', '0', 103, 1, sysdate(), null, null);
+insert ignore into focus_org_profile values(21001, '100002', '融合教育示范校', '6', '0', null, null, null, null, null, '演示管理员', null, '演示地址（虚构）', '2.0 融合教育普通学校演示租户', '1', sysdate(), '2.0 演示租户预置', '0', 103, 1, sysdate(), null, null);
+insert ignore into sys_dept values(21001, '100002', 0, '0', '融合教育示范校', null, 1, null, '05310000000', null, '0', '0', 103, 1, sysdate(), null, null);
+insert ignore into sys_dept values(21002, '100002', 21001, '0,21001', '资源教室', null, 1, null, '05310000000', null, '0', '0', 103, 1, sysdate(), null, null);
+
+-- 2.0 V2_0_04：租户角色模板与 2.0 菜单绑定（幂等）
+-- 3 个学校角色：资源教师 / 班主任 / 巡回指导师（套餐 3005 时由 TenantProvisioningService 同源创建）
+insert ignore into sys_role (role_id, tenant_id, role_name, role_key, role_sort, data_scope, menu_check_strictly, dept_check_strictly, status, del_flag, create_dept, create_by, create_time, update_by, update_time, remark) select 21101, '100002', '资源教师', 'focus_resource_teacher', 5, '1', 1, 1, '0', '0', 103, 1, sysdate(), null, null, '2.0 学校租户默认业务角色' from dual where exists (select 1 from sys_tenant where tenant_id = '100002');
+insert ignore into sys_role_menu (role_id, menu_id) select 21101, m.menu_id from (select 20140 as menu_id union all select 20141 union all select 20142 union all select 20143 union all select 20144 union all select 20145 union all select 20146 union all select 20249 union all select 20250 union all select 20251 union all select 20252 union all select 20253 union all select 20254 union all select 20255 union all select 20256 union all select 20257 union all select 20258 union all select 20259 union all select 20260 union all select 20261 union all select 20262 union all select 20263 union all select 20264) m where exists (select 1 from sys_role where role_id = 21101);
+insert ignore into sys_role (role_id, tenant_id, role_name, role_key, role_sort, data_scope, menu_check_strictly, dept_check_strictly, status, del_flag, create_dept, create_by, create_time, update_by, update_time, remark) select 21102, '100002', '班主任', 'focus_class_teacher', 6, '1', 1, 1, '0', '0', 103, 1, sysdate(), null, null, '2.0 学校租户默认业务角色' from dual where exists (select 1 from sys_tenant where tenant_id = '100002');
+insert ignore into sys_role_menu (role_id, menu_id) select 21102, m.menu_id from (select 20140 as menu_id union all select 20141 union all select 20142 union all select 20143 union all select 20144 union all select 20250 union all select 20251 union all select 20252 union all select 20253 union all select 20254 union all select 20255 union all select 20256 union all select 20257 union all select 20258 union all select 20259) m where exists (select 1 from sys_role where role_id = 21102);
+insert ignore into sys_role (role_id, tenant_id, role_name, role_key, role_sort, data_scope, menu_check_strictly, dept_check_strictly, status, del_flag, create_dept, create_by, create_time, update_by, update_time, remark) select 21103, '100002', '巡回指导师', 'focus_itinerant_teacher', 7, '1', 1, 1, '0', '0', 103, 1, sysdate(), null, null, '2.0 学校租户默认业务角色' from dual where exists (select 1 from sys_tenant where tenant_id = '100002');
+insert ignore into sys_role_menu (role_id, menu_id) select 21103, m.menu_id from (select 20140 as menu_id union all select 20141 union all select 20142 union all select 20143 union all select 20144 union all select 20146 union all select 20250 union all select 20251 union all select 20252 union all select 20253 union all select 20254 union all select 20255 union all select 20256 union all select 20257 union all select 20258 union all select 20259 union all select 20261 union all select 20262 union all select 20263) m where exists (select 1 from sys_role where role_id = 21103);
+-- v1.0 既有角色追授 2.0 菜单/按钮（仅非平台治理菜单）
+insert ignore into sys_role_menu (role_id, menu_id) select r.role_id, m.menu_id from sys_role r join (select 20100 as menu_id union all select 20101 union all select 20102 union all select 20130 union all select 20131 union all select 20132 union all select 20133 union all select 20134 union all select 20140 union all select 20141 union all select 20142 union all select 20143 union all select 20144 union all select 20145 union all select 20146 union all select 20150 union all select 20151 union all select 20152 union all select 20153 union all select 20154 union all select 20200 union all select 20201 union all select 20202 union all select 20203 union all select 20204 union all select 20205 union all select 20206 union all select 20238 union all select 20239 union all select 20240 union all select 20241 union all select 20242 union all select 20243 union all select 20244 union all select 20245 union all select 20246 union all select 20247 union all select 20248 union all select 20249 union all select 20250 union all select 20251 union all select 20252 union all select 20253 union all select 20254 union all select 20255 union all select 20256 union all select 20257 union all select 20258 union all select 20259 union all select 20260 union all select 20261 union all select 20262 union all select 20263 union all select 20264 union all select 20265 union all select 20266 union all select 20267 union all select 20268 union all select 20269 union all select 20270 union all select 20271 union all select 20272 union all select 20273 union all select 20274 union all select 20275 union all select 20276 union all select 20277 union all select 20278) m where r.role_key = 'focus_teacher' and r.del_flag = '0';
+insert ignore into sys_role_menu (role_id, menu_id) select r.role_id, m.menu_id from sys_role r join (select 20100 as menu_id union all select 20101 union all select 20110 union all select 20111 union all select 20112 union all select 20113 union all select 20120 union all select 20121 union all select 20122 union all select 20123 union all select 20124 union all select 20125 union all select 20126 union all select 20130 union all select 20131 union all select 20132 union all select 20133 union all select 20134 union all select 20150 union all select 20151 union all select 20152 union all select 20153 union all select 20154 union all select 20200 union all select 20201 union all select 20202 union all select 20203 union all select 20204 union all select 20205 union all select 20206 union all select 20212 union all select 20213 union all select 20214 union all select 20215 union all select 20216 union all select 20217 union all select 20218 union all select 20219 union all select 20220 union all select 20221 union all select 20222 union all select 20223 union all select 20224 union all select 20225 union all select 20226 union all select 20227 union all select 20228 union all select 20229 union all select 20230 union all select 20231 union all select 20232 union all select 20233 union all select 20234 union all select 20235 union all select 20236 union all select 20237 union all select 20238 union all select 20239 union all select 20240 union all select 20241 union all select 20242 union all select 20243 union all select 20244 union all select 20245 union all select 20246 union all select 20247 union all select 20248 union all select 20265 union all select 20266 union all select 20267 union all select 20268 union all select 20269 union all select 20270 union all select 20271 union all select 20272 union all select 20273 union all select 20274 union all select 20275 union all select 20276 union all select 20277 union all select 20278) m where r.role_key = 'focus_therapist' and r.del_flag = '0';
+insert ignore into sys_role_menu (role_id, menu_id) select r.role_id, m.menu_id from sys_role r join (select 20100 as menu_id union all select 20101 union all select 20110 union all select 20111 union all select 20112 union all select 20113 union all select 20120 union all select 20121 union all select 20122 union all select 20123 union all select 20124 union all select 20125 union all select 20126 union all select 20150 union all select 20151 union all select 20152 union all select 20153 union all select 20154 union all select 20200 union all select 20201 union all select 20202 union all select 20203 union all select 20204 union all select 20205 union all select 20206 union all select 20212 union all select 20213 union all select 20214 union all select 20215 union all select 20216 union all select 20217 union all select 20218 union all select 20219 union all select 20220 union all select 20221 union all select 20222 union all select 20223 union all select 20224 union all select 20225 union all select 20226 union all select 20227 union all select 20228 union all select 20229 union all select 20230 union all select 20231 union all select 20232 union all select 20233 union all select 20234 union all select 20235 union all select 20236 union all select 20237 union all select 20265 union all select 20266 union all select 20267 union all select 20268 union all select 20269 union all select 20270 union all select 20271 union all select 20272 union all select 20273 union all select 20274 union all select 20275 union all select 20276 union all select 20277 union all select 20278) m where r.role_key = 'focus_doctor' and r.del_flag = '0';

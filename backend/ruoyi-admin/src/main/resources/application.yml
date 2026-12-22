@@ -132,6 +132,21 @@ tenant:
     - sys_client
     - sys_oss_config
     - focus_data_grant
+    # 2.0 平台/家长/协同表（共 15 张，均需显式带 tenant_id 或归属条件）
+    - focus_child_global_index
+    - focus_child_index_link
+    - focus_cross_org_referral
+    - focus_referral_event
+    - focus_data_share_grant
+    - focus_data_access_log
+    - focus_eval_reference
+    - focus_metric_definition
+    - focus_family_guardian
+    - focus_family_binding
+    - focus_collab_team
+    - focus_collab_member
+    - focus_collab_task
+    - focus_collab_meeting
 
 # MyBatisPlus配置
 # https://baomidou.com/config/

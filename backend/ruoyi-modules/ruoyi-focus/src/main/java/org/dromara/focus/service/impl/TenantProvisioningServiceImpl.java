@@ -81,6 +81,27 @@ public class TenantProvisioningServiceImpl implements ITenantProvisioningService
 
     private static final List<String> BUSINESS_ROLE_KEYS = List.of("focus_teacher", "focus_therapist", "focus_doctor");
 
+    /** 2.0 学校租户默认 3 个角色（套餐 3005） */
+    private static final List<String> SCHOOL_ROLE_KEYS = List.of(
+        "focus_resource_teacher", "focus_class_teacher", "focus_itinerant_teacher");
+
+    /** 资源教师：融合教育全量页面 + 20140–20146 匹配按钮 */
+    private static final List<Long> RESOURCE_TEACHER_MENU_IDS = List.of(
+        20140L, 20141L, 20142L, 20143L, 20144L, 20145L, 20146L,
+        20249L, 20250L, 20251L, 20252L, 20253L, 20254L, 20255L, 20256L,
+        20257L, 20258L, 20259L, 20260L, 20261L, 20262L, 20263L, 20264L);
+
+    /** 班主任：课堂快评、策略卡、策略模板、支持工具包 */
+    private static final List<Long> CLASS_TEACHER_MENU_IDS = List.of(
+        20140L, 20141L, 20142L, 20143L, 20144L,
+        20250L, 20251L, 20252L, 20253L, 20254L, 20255L, 20256L, 20257L, 20258L, 20259L);
+
+    /** 巡回指导师：融合教育页面 + 巡回指导记录 */
+    private static final List<Long> ITINERANT_TEACHER_MENU_IDS = List.of(
+        20140L, 20141L, 20142L, 20143L, 20144L, 20146L,
+        20250L, 20251L, 20252L, 20253L, 20254L, 20255L, 20256L, 20257L,
+        20258L, 20259L, 20261L, 20262L, 20263L);
+
     private static final List<String> SUGGESTED_DEPTS = List.of("康复科", "教研组", "资源教室");
 
     private final FocusOrgProfileMapper orgProfileMapper;
@@ -141,7 +162,7 @@ public class TenantProvisioningServiceImpl implements ITenantProvisioningService
                 TenantHelper.dynamic(tenantId, () -> orgProfileMapper.updateById(upd));
             }
             // ③ 业务角色
-            TenantHelper.dynamic(tenantId, () -> ensureBusinessRoles(tenantId));
+            TenantHelper.dynamic(tenantId, () -> ensureBusinessRoles(tenantId, packageId));
             // ④ 建议子部门
             TenantHelper.dynamic(tenantId, () -> ensureSubDepts(tenantId));
             // ⑤ 字典同步（框架方法，幂等）
@@ -177,7 +198,7 @@ public class TenantProvisioningServiceImpl implements ITenantProvisioningService
         }
     }
 
-    /** 套餐 → 机构类型：3001 特教学校→1；3002/3003 康复医院/定点机构→3；3004 试点→5 */
+    /** 套餐 → 机构类型：3001 特教学校→1；3002/3003 康复医院/定点机构→3；3004 试点→5；3005 普通学校→6 */
     private String mapOrgType(Long packageId) {
         if (packageId == null) {
             return "5";
@@ -188,10 +209,13 @@ public class TenantProvisioningServiceImpl implements ITenantProvisioningService
         if (packageId == FocusConstants.PACKAGE_HOSPITAL || packageId == FocusConstants.PACKAGE_AGENCY) {
             return "3";
         }
+        if (packageId == FocusConstants.PACKAGE_INCLUSIVE_SCHOOL) {
+            return "6";
+        }
         return "5";
     }
 
-    private void ensureBusinessRoles(String tenantId) {
+    private void ensureBusinessRoles(String tenantId, Long packageId) {
         List<SysRole> existRoles = roleMapper.selectList(new LambdaQueryWrapper<SysRole>()
             .eq(SysRole::getTenantId, tenantId)
             .in(SysRole::getRoleKey, BUSINESS_ROLE_KEYS));
@@ -206,6 +230,26 @@ public class TenantProvisioningServiceImpl implements ITenantProvisioningService
             List<Long> doctorMenus = new ArrayList<>(BASE_MENU_IDS);
             doctorMenus.addAll(DOCTOR_EXTRA_MENU_IDS);
             createRole(tenantId, "医师", "focus_doctor", 4, doctorMenus);
+        }
+        if (packageId != null && packageId == FocusConstants.PACKAGE_INCLUSIVE_SCHOOL) {
+            ensureSchoolRoles(tenantId);
+        }
+    }
+
+    /** 2.0 学校租户（套餐 3005）默认 3 个角色，幂等 */
+    private void ensureSchoolRoles(String tenantId) {
+        List<SysRole> existRoles = roleMapper.selectList(new LambdaQueryWrapper<SysRole>()
+            .eq(SysRole::getTenantId, tenantId)
+            .in(SysRole::getRoleKey, SCHOOL_ROLE_KEYS));
+        Set<String> existKeys = existRoles.stream().map(SysRole::getRoleKey).collect(Collectors.toSet());
+        if (!existKeys.contains("focus_resource_teacher")) {
+            createRole(tenantId, "资源教师", "focus_resource_teacher", 5, RESOURCE_TEACHER_MENU_IDS);
+        }
+        if (!existKeys.contains("focus_class_teacher")) {
+            createRole(tenantId, "班主任", "focus_class_teacher", 6, CLASS_TEACHER_MENU_IDS);
+        }
+        if (!existKeys.contains("focus_itinerant_teacher")) {
+            createRole(tenantId, "巡回指导师", "focus_itinerant_teacher", 7, ITINERANT_TEACHER_MENU_IDS);
         }
     }
 
