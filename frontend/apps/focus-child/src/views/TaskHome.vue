@@ -11,7 +11,7 @@ import OfflineBanner from '#/components/OfflineBanner.vue';
 import TaskCard from '#/components/TaskCard.vue';
 import { useAuthStore } from '#/stores/auth';
 import { useOfflineStore } from '#/stores/offline';
-import { TASKS_CACHE_KEY } from '#/utils/storage';
+import { TASKS_CACHE_KEY, TASKS_LOCAL_PREFIX } from '#/utils/storage';
 
 defineOptions({ name: 'TaskHomeView' });
 
@@ -25,9 +25,33 @@ const errorMessage = ref('');
 const selectedTask = ref<ChildTask | null>(null);
 const confirmVisible = ref(false);
 
+function localCacheKey(): string {
+  const operator = auth.operator;
+  if (!operator) return '';
+  return `${TASKS_LOCAL_PREFIX}${operator.tenantId}_${operator.userId}`;
+}
+
+function parseTasks(raw: null | string): ChildTasks | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<ChildTasks>;
+    if (!parsed || !Array.isArray(parsed.tasks) || !parsed.operator) {
+      return null;
+    }
+    return parsed as ChildTasks;
+  } catch {
+    return null;
+  }
+}
+
 function cacheTasks(data: ChildTasks): void {
   try {
-    sessionStorage.setItem(TASKS_CACHE_KEY, JSON.stringify(data));
+    const serialized = JSON.stringify(data);
+    sessionStorage.setItem(TASKS_CACHE_KEY, serialized);
+    const key = localCacheKey();
+    if (key) {
+      localStorage.setItem(key, serialized);
+    }
   } catch {
     // ignore
   }
@@ -35,13 +59,10 @@ function cacheTasks(data: ChildTasks): void {
 
 function readCachedTasks(): ChildTasks | null {
   try {
-    const raw = sessionStorage.getItem(TASKS_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<ChildTasks>;
-    if (!parsed || !Array.isArray(parsed.tasks) || !parsed.operator) {
-      return null;
-    }
-    return parsed as ChildTasks;
+    const fromSession = parseTasks(sessionStorage.getItem(TASKS_CACHE_KEY));
+    if (fromSession) return fromSession;
+    const key = localCacheKey();
+    return key ? parseTasks(localStorage.getItem(key)) : null;
   } catch {
     return null;
   }
@@ -79,10 +100,6 @@ async function fetchTasks(): Promise<void> {
 }
 
 function onStartTask(task: ChildTask): void {
-  if (task.taskType !== 'assess') {
-    errorMessage.value = '训练小任务马上就来啦，先去试试评估吧';
-    return;
-  }
   selectedTask.value = task;
   confirmVisible.value = true;
 }
@@ -94,12 +111,19 @@ function closeConfirm(): void {
 async function confirmStart(): Promise<void> {
   const task = selectedTask.value;
   if (!task) return;
-  if (task.status === '0') {
+  if (task.taskType === 'assess' && task.status === '0') {
     confirmVisible.value = false;
     errorMessage.value = '老师还没开始这项任务，请稍微等一下';
     return;
   }
   confirmVisible.value = false;
+  if (task.taskType === 'train') {
+    await router.push({
+      name: 'train-prepare',
+      params: { planItemId: String(task.planItemId ?? task.id) },
+    });
+    return;
+  }
   await router.push({ name: 'assess', params: { id: String(task.id) } });
 }
 

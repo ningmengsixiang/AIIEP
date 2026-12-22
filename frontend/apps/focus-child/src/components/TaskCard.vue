@@ -15,15 +15,29 @@ const emit = defineEmits<{
   start: [task: ChildTask];
 }>();
 
+const isTrain = computed(() => props.task.taskType === 'train');
+
 const accentClass = computed(() => {
+  if (isTrain.value) return 'task-card--mint';
   if (props.task.assessType === '2') return 'task-card--peach';
   if (props.task.assessType === '3') return 'task-card--lavender';
   return 'task-card--sky';
 });
 
-const statusLabel = computed(() =>
-  props.task.status === '0' ? '等待老师开始' : '可以开始啦',
+const statusLabel = computed(() => {
+  if (isTrain.value) return '可以开始训练啦';
+  return props.task.status === '0' ? '等待老师开始' : '可以开始啦';
+});
+
+const kickerText = computed(() =>
+  isTrain.value ? '今天的训练' : '今天的陪练',
 );
+
+const badgeText = computed(() =>
+  isTrain.value ? '训练小关卡' : props.task.title,
+);
+
+const buttonText = computed(() => (isTrain.value ? '开始训练' : '开始陪练'));
 
 function handleStart(): void {
   emit('start', props.task);
@@ -34,22 +48,30 @@ function handleStart(): void {
   <article class="task-card" :class="accentClass">
     <div class="task-card__top">
       <span class="task-card__child">{{ task.childName }}</span>
-      <span class="task-card__type">{{ task.title }}</span>
+      <span class="task-card__type">{{ badgeText }}</span>
     </div>
     <div class="task-card__body">
-      <p class="task-card__kicker">今天的陪练</p>
+      <p class="task-card__kicker">{{ kickerText }}</p>
       <h2 class="task-card__title">{{ task.title }}</h2>
       <div class="task-card__meta">
         <span>约 {{ task.minutes }} 分钟</span>
         <span class="task-card__dot" aria-hidden="true">·</span>
-        <span>{{ task.assessDate }}</span>
-        <span class="task-card__dot" aria-hidden="true">·</span>
+        <span v-if="task.assessDate || task.levelCode">
+          {{ task.assessDate || task.levelCode }}
+        </span>
+        <span
+          v-if="task.assessDate || task.levelCode"
+          class="task-card__dot"
+          aria-hidden="true"
+        >
+          ·
+        </span>
         <span>{{ statusLabel }}</span>
       </div>
     </div>
     <div class="task-card__foot">
       <span class="task-card__hint">老师会陪在旁边，慢慢来就好</span>
-      <BigButton @click="handleStart">开始陪练</BigButton>
+      <BigButton @click="handleStart">{{ buttonText }}</BigButton>
     </div>
   </article>
 </template>
@@ -89,6 +111,10 @@ function handleStart(): void {
 
 .task-card--lavender::before {
   background: var(--block-lavender);
+}
+
+.task-card--mint::before {
+  background: var(--block-mint);
 }
 
 .task-card:hover {

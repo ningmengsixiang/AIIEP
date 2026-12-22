@@ -1,6 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
 import { useAuthStore } from '#/stores/auth';
+import OfflinePending from '#/views/OfflinePending.vue';
+import TrainDone from '#/views/TrainDone.vue';
+import TrainPrepare from '#/views/TrainPrepare.vue';
+import TrainRun from '#/views/TrainRun.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -21,7 +25,22 @@ const router = createRouter({
       path: '/assess/:id',
     },
     {
-      component: () => import('#/views/OfflinePending.vue'),
+      component: TrainPrepare,
+      name: 'train-prepare',
+      path: '/train/:planItemId',
+    },
+    {
+      component: TrainRun,
+      name: 'train-run',
+      path: '/train/:planItemId/run',
+    },
+    {
+      component: TrainDone,
+      name: 'train-done',
+      path: '/train/:planItemId/done',
+    },
+    {
+      component: OfflinePending,
       name: 'offline',
       path: '/offline',
     },

@@ -1,8 +1,11 @@
 <script lang="ts" setup>
+import type { OfflineQueueItem } from '#/utils/offlineQueue';
+
 import { computed, onMounted } from 'vue';
 
 import BigButton from '#/components/BigButton.vue';
 import { useOfflineStore } from '#/stores/offline';
+import { formatDuration } from '#/utils/train';
 
 defineOptions({ name: 'OfflinePendingView' });
 
@@ -20,12 +23,44 @@ function formatTime(value: string): string {
   });
 }
 
+function itemKindLabel(item: OfflineQueueItem): string {
+  if (item.kind === 'assessItem') return '评估记录';
+  return item.payload.status === '1' ? '训练场次 · 完成' : '训练中止';
+}
+
+function itemTitle(item: OfflineQueueItem): string {
+  if (item.kind === 'assessItem') {
+    return item.payload.taskName || '评估小任务';
+  }
+  const child = item.payload.childName ? `${item.payload.childName} · ` : '';
+  return `${child}${item.payload.title || '训练小关卡'}`;
+}
+
+function itemMeta(item: OfflineQueueItem): string {
+  if (item.kind === 'assessItem') {
+    return '等联网后同步';
+  }
+  const payload = item.payload;
+  const rawDuration = Math.max(
+    0,
+    Math.round(
+      (new Date(payload.endTime.replace(' ', 'T')).getTime() -
+        new Date(payload.startTime.replace(' ', 'T')).getTime()) /
+        1000,
+    ),
+  );
+  return Number.isFinite(rawDuration) && rawDuration > 0
+    ? `练习了 ${formatDuration(rawDuration)}`
+    : '等联网后同步';
+}
+
 async function syncNow(): Promise<void> {
   await offline.syncPending();
 }
 
 onMounted(() => {
   offline.loadQueue();
+  void offline.hydrateQueue();
 });
 </script>
 
@@ -57,12 +92,15 @@ onMounted(() => {
       </div>
 
       <p class="offline-panel__hint">
-        没有网络时点选的表现会先记在本机，联网后会自动同步到系统；
-        如果老师换了账号，请换回原来的账号再同步。
+        没有网络时点选的评估表现和完成的训练场次会先记在本机（离线队列），
+        联网后会自动同步到系统；如果老师换了账号，请换回原来的账号再同步。
       </p>
 
+      <p v-if="!offline.online" class="offline-panel__message" role="status">
+        现在没有网络，联网后会自动同步
+      </p>
       <p
-        v-if="offline.lastMessage"
+        v-else-if="offline.lastMessage"
         class="offline-panel__message"
         role="status"
       >
@@ -81,14 +119,21 @@ onMounted(() => {
       <ul v-else class="offline-list">
         <li v-for="item in items" :key="item.id" class="offline-item">
           <div class="offline-item__main">
-            <span class="child-pill child-pill--lavender"> 评估记录 </span>
-            <span class="offline-item__name">
-              {{ item.payload.taskName || '评估小任务' }}
+            <span
+              :class="
+                item.kind === 'trainSession'
+                  ? 'child-pill--peach'
+                  : 'child-pill--lavender'
+              "
+              class="child-pill"
+            >
+              {{ itemKindLabel(item) }}
             </span>
+            <span class="offline-item__name">{{ itemTitle(item) }}</span>
           </div>
           <div class="offline-item__meta">
             <span>{{ formatTime(item.createdAt) }}</span>
-            <span>等联网后同步</span>
+            <span>{{ itemMeta(item) }}</span>
           </div>
         </li>
       </ul>
