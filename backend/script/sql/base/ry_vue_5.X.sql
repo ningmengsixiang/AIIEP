@@ -2770,6 +2770,8 @@ create table focus_ai_generation_log (
   create_dept   bigint       default null comment '创建部门',
   create_by     bigint       default null comment '创建者',
   create_time   datetime     default null comment '创建时间',
+  update_by     bigint       default null comment '更新者',
+  update_time   datetime     default null comment '更新时间',
     primary key (id),
   key idx_ai_log_user (tenant_id, user_id, create_time)
 ) engine=innodb comment='AI 生成记录';

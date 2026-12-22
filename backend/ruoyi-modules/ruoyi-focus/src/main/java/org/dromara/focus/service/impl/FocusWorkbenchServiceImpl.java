@@ -90,6 +90,8 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
             FocusConstants.DEFAULT_AGREEMENT_REMIND_DAYS);
         int grantDays = configDays(FocusConstants.CONFIG_GRANT_REMIND_DAYS,
             FocusConstants.DEFAULT_GRANT_REMIND_DAYS);
+        int rescueDays = configDays(FocusConstants.CONFIG_RESCUE_REMIND_DAYS,
+            FocusConstants.DEFAULT_RESCUE_REMIND_DAYS);
 
         List<FocusWorkbenchCardVo> cards = new ArrayList<>();
         if (can("focus:assessment:review")) {
@@ -115,6 +117,9 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
         cards.add(planDueCard(tenantId, visibleChildIds, planDays));
         cards.add(agreementDueCard(tenantId, agreementDays));
         cards.add(grantDueCard(tenantId, grantDays));
+        if (can("focus:rescue:list")) {
+            cards.add(rescueDueCard(tenantId, visibleChildIds, rescueDays));
+        }
         summary.setCards(cards);
         return summary;
     }
@@ -379,6 +384,51 @@ public class FocusWorkbenchServiceImpl implements IFocusWorkbenchService {
         card.setTotal(1);
         card.setState(expired ? "expired" : "dueSoon");
         card.setStatusText(expired ? "已过期" : "即将到期");
+        card.setTone(expired ? "red" : "orange");
+        return card;
+    }
+
+    private FocusWorkbenchCardVo rescueDueCard(String tenantId, List<Long> visible, int remindDays) {
+        LocalDate today = LocalDate.now();
+        LocalDate threshold = today.plusDays(remindDays);
+        LocalDate historyFloor = today.minusDays(30);
+        List<Object> args = new ArrayList<>();
+        StringBuilder sql = new StringBuilder(
+            " from focus_rescue_record r left join focus_child c on c.id = r.child_id and c.tenant_id = r.tenant_id "
+                + "where r.tenant_id = ? and r.del_flag = '0' and r.status in ('2','3','4','6') "
+                + "and r.end_date is not null and r.end_date <= ? and r.end_date >= ?");
+        args.add(tenantId);
+        args.add(java.sql.Date.valueOf(threshold));
+        args.add(java.sql.Date.valueOf(historyFloor));
+        appendChildFilter(sql, args, "r.child_id", visible);
+        int total = queryCount("select count(*)" + sql, args);
+        FocusWorkbenchCardVo card = reminderCard("rescueDue", "救助到期提醒",
+            "集中救助期限到期前 " + remindDays + " 天提醒；期满继续需 3 名以上专家联合评估（F9.5）",
+            total, "暂无即将到期的救助周期", remindDays, "/focus/rescue/record");
+        if (total == 0) {
+            return card;
+        }
+        String listSql = "select r.id, r.rescue_no, r.child_id, c.name child_name, r.end_date, r.status"
+            + sql + " order by r.end_date asc, r.id asc limit " + MAX_ITEMS;
+        card.setItems(jdbcTemplate.query(listSql, (rs, rowNum) -> {
+            long id = rs.getLong("id");
+            long childId = rs.getLong("child_id");
+            String childName = StrUtil.blankToDefault(rs.getString("child_name"), "-");
+            LocalDate endDate = toLocalDate(rs.getDate("end_date"));
+            long daysLeft = ChronoUnit.DAYS.between(today, endDate);
+            boolean expired = daysLeft < 0 || "6".equals(rs.getString("status"));
+            String statusText = expired ? "已到期" : daysText(daysLeft);
+            String subtitle = childName + " · 救助周期至 " + endDate
+                + (expired ? "（已到期 " + Math.max(0, -daysLeft) + " 天）" : "");
+            FocusWorkbenchItemVo item = newItem(String.valueOf(id), rs.getString("rescue_no"),
+                subtitle, statusText, expired ? "red" : "orange", endDate.toString(), daysLeft,
+                childId, childName);
+            item.setLinkPath("/focus/rescue/record?id=" + id);
+            return item;
+        }, args.toArray()));
+        boolean expired = card.getItems().stream().anyMatch(i -> "已到期".equals(i.getStatusText()));
+        card.setState(expired ? "expired" : "dueSoon");
+        card.setStatusText(expired ? "已到期" : total + " 项即将到期");
         card.setTone(expired ? "red" : "orange");
         return card;
     }

@@ -608,6 +608,16 @@ public class FocusChildServiceImpl implements IFocusChildService {
             + "and del_flag = '0' and signed_by is not null and signed_by <> ''", tenantId, childId);
         addCheck(vo, "sign", "签字确认", "未找到计划签字或报告签发记录", planSign + reportSign > 0);
 
+        Long rescueCount = count("select count(*) from focus_rescue_record where tenant_id = ? and child_id = ? "
+            + "and del_flag = '0' and status in ('2','3','4','5','6')", tenantId, childId);
+        if (rescueCount > 0) {
+            Long rescueFiled = count("select count(*) from focus_rescue_record where tenant_id = ? and child_id = ? "
+                + "and del_flag = '0' and status in ('2','3','4','5','6') "
+                + "and agreement_no is not null and agreement_no <> '' and filing_no is not null and filing_no <> ''",
+                tenantId, childId);
+            addCheck(vo, "rescueFiling", "救助协议备案", "救助对象缺少协议编号或备案回执号", rescueFiled > 0);
+        }
+
         vo.setPassed(vo.getMissing().isEmpty());
         return vo;
     }

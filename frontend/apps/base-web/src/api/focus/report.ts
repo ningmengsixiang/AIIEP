@@ -274,12 +274,25 @@ export interface FocusReportTrendPoint {
 }
 
 /** 历史报告趋势 */
+export interface FocusReportTrendMissing {
+  hint?: string;
+  planId?: number | string;
+  planNo?: string;
+  planVersion?: number;
+  reviewDate?: string;
+  reviewId?: number | string;
+  reviewNo?: string;
+  status?: string;
+  statusLabel?: string;
+}
+
 export interface FocusReportTrend {
   childId?: number | string;
   childName?: string;
   childNo?: string;
   dimensionCodes?: string[];
   dimensionNames?: Record<string, string>;
+  missingReports?: FocusReportTrendMissing[];
   points?: FocusReportTrendPoint[];
   reportCount?: number;
 }

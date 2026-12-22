@@ -560,6 +560,11 @@ const latestTrendPoint = computed(() => {
   const pts = trendData.value?.points ?? [];
   return pts.length > 0 ? pts[pts.length - 1] : undefined;
 });
+const hasTrendContent = computed(
+  () =>
+    (trendData.value?.points?.length ?? 0) > 0 ||
+    (trendData.value?.missingReports?.length ?? 0) > 0,
+);
 const trendColumns = [
   { dataIndex: 'period', key: 'period', title: '报告周期', width: 190 },
   { dataIndex: 'reportNo', key: 'reportNo', title: '报告编号', width: 180 },
@@ -830,10 +835,7 @@ onMounted(async () => {
         正在加载历史趋势…
       </div>
       <template v-else-if="trendData">
-        <div
-          v-if="(trendData.points?.length ?? 0) === 0"
-          class="rp-trend-empty"
-        >
+        <div v-if="!hasTrendContent" class="rp-trend-empty">
           该儿童暂无已签发报告，签发报告后可在此查看趋势。
         </div>
         <template v-else>
@@ -866,11 +868,40 @@ onMounted(async () => {
             </div>
           </div>
           <ReportTrendChart
+            v-if="(trendData.points?.length ?? 0) > 0"
             :dimension-codes="trendData.dimensionCodes"
             :dimension-names="trendData.dimensionNames"
             :points="trendData.points ?? []"
           />
-          <div class="rp-trend-table">
+          <div
+            v-if="(trendData.missingReports?.length ?? 0) > 0"
+            class="rp-missing"
+            data-testid="report-trend-missing"
+          >
+            <div class="rp-missing__title">
+              未生成（已确认阶段评量
+              {{ trendData.missingReports?.length }} 项尚未签发报告）
+            </div>
+            <div
+              v-for="m in trendData.missingReports"
+              :key="m.reviewId"
+              class="rp-missing__item"
+            >
+              <BaseStatusTag text="未生成" tone="orange" />
+              <span class="rp-missing__main">
+                阶段评量 {{ m.reviewNo || '-' }}（{{ fmtDate(m.reviewDate) }}）
+              </span>
+              <span class="rp-sub">
+                {{ m.planNo || ''
+                }}{{ m.planVersion ? ` V${m.planVersion}` : '' }} ·
+                {{ m.hint || '尚未生成已签发报告' }}
+              </span>
+            </div>
+          </div>
+          <div
+            v-if="(trendData.points?.length ?? 0) > 0"
+            class="rp-trend-table"
+          >
             <Table
               :columns="trendColumns"
               :data-source="trendData.points ?? []"
@@ -1136,5 +1167,33 @@ onMounted(async () => {
   .rp-trend-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.rp-missing {
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: #fffbe6;
+  border: 1px solid #ffe58f;
+  border-radius: 8px;
+}
+
+.rp-missing__title {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ad6800;
+}
+
+.rp-missing__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.rp-missing__main {
+  font-weight: 500;
 }
 </style>

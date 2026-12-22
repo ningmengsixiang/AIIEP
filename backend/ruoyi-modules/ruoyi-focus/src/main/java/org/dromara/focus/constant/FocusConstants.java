@@ -231,4 +231,37 @@ public interface FocusConstants {
 
     /** 报告固定合规声明 */
     String REPORT_DISCLAIMER = ASSESS_DISCLAIMER;
+
+    /** 救助状态（focus_rescue_record.status：0 待申请 1 审核中 2 已备案 3 服务中 4 待结算 5 已结算 6 已到期 7 已作废） */
+    String RESCUE_STATUS_PENDING = "0";
+    String RESCUE_STATUS_AUDITING = "1";
+    String RESCUE_STATUS_FILED = "2";
+    String RESCUE_STATUS_SERVING = "3";
+    String RESCUE_STATUS_SETTLING = "4";
+    String RESCUE_STATUS_SETTLED = "5";
+    String RESCUE_STATUS_EXPIRED = "6";
+    String RESCUE_STATUS_VOID = "7";
+
+    /** 救助类型（1 0-6 集中 2 7+ 机构+社区+家庭 3 7+ 集中 4 视力） */
+    String RESCUE_TYPE_0_6_CENTER = "1";
+    String RESCUE_TYPE_7_PLUS_COMMUNITY = "2";
+    String RESCUE_TYPE_7_PLUS_CENTER = "3";
+    String RESCUE_TYPE_VISION = "4";
+
+    /** 救助到期提醒天数配置（默认 90 天） */
+    String CONFIG_RESCUE_REMIND_DAYS = "focus.rescue.remind.days";
+    int DEFAULT_RESCUE_REMIND_DAYS = 90;
+
+    /** 月度结算默认救助标准金额（未配置时取 0） */
+    String CONFIG_RESCUE_MONTHLY_AMOUNT = "focus.rescue.monthly.amount";
+
+    /** AI 辅助总开关（false / true） */
+    String CONFIG_AI_ENABLED = "focus.ai.enabled";
+    String AI_SCENE_PLAN = "1";
+    String AI_SCENE_REPORT = "2";
+    String AI_SCENE_QA = "3";
+    String AI_MODEL_VERSION = "local-rule-2026.12";
+    String AI_KB_VERSION = "policy-kb-2025.1";
+    String AI_NOTICE = "AI 生成，仅供专业人员参考，须经人工核对确认后使用，不会自动保存为正式目标";
+    String AI_QA_NOTICE = "AI 基于内置政策知识库检索生成，仅供参考，请以最新政策和主管部门解释为准";
 }

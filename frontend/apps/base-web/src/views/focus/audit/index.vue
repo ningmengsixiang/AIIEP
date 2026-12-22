@@ -24,6 +24,7 @@ import {
 defineOptions({ name: 'FocusAudit' });
 
 const MODULE_LABELS: Record<string, string> = {
+  ai: 'AI 辅助',
   assessment: '评估',
   audit: '审计',
   child: '儿童档案',
@@ -33,17 +34,21 @@ const MODULE_LABELS: Record<string, string> = {
   meeting: '会议',
   observation: '观察记录',
   org: '机构',
+  parent: '家长端',
   plan: '计划',
   referral: '转介安置',
   report: '报告',
   rescue: '救助',
   review: '阶段评量',
+  serviceLog: '救助服务记录',
+  settlement: '月度结算',
   tenant: '租户',
   training: '训练',
 };
 
 const ACTION_LABELS: Record<string, string> = {
   add: '新增',
+  adopt: 'AI 采纳',
   archive: '归档',
   audit_query: '审计查询',
   calibrate: '校准阈值',
@@ -64,6 +69,9 @@ const ACTION_LABELS: Record<string, string> = {
   grant: '授权',
   invalidate: '作废',
   pause: '暂停',
+  plan_suggest: 'AI 计划建议',
+  qa: 'AI 政策问答',
+  report_suggest: 'AI 报告解读',
   read_cross: '跨机构读取',
   remove: '删除',
   resolve: '目标变更确认',
@@ -82,6 +90,7 @@ const ACTION_LABELS: Record<string, string> = {
 
 const ACTION_TONES: Record<string, BaseTone> = {
   add: 'green',
+  adopt: 'purple',
   archive: 'teal',
   attendance: 'teal',
   start: 'blue',
@@ -102,8 +111,11 @@ const ACTION_TONES: Record<string, BaseTone> = {
   grant: 'orange',
   invalidate: 'red',
   pause: 'orange',
+  plan_suggest: 'purple',
+  qa: 'purple',
   read_cross: 'rose',
   remove: 'red',
+  report_suggest: 'purple',
   resolve: 'purple',
   resume: 'green',
   review: 'blue',

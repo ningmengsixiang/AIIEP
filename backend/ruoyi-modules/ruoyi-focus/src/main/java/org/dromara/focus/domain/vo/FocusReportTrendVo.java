@@ -4,6 +4,7 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,4 +32,21 @@ public class FocusReportTrendVo implements Serializable {
     private Map<String, String> dimensionNames = new LinkedHashMap<>();
     /** 按报告周期升序排列的趋势点（仅 status=2 已签发报告） */
     private List<FocusReportTrendPointVo> points = new ArrayList<>();
+    /** 已确认阶段评量但尚未生成已签发报告的缺失项（F8.5 标注「未生成」） */
+    private List<MissingReport> missingReports = new ArrayList<>();
+
+    @Data
+    public static class MissingReport implements Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+        private Long reviewId;
+        private String reviewNo;
+        private LocalDate reviewDate;
+        private Long planId;
+        private String planNo;
+        private Integer planVersion;
+        private String status = "missing";
+        private String statusLabel = "未生成";
+        private String hint = "已确认阶段评量尚未生成已签发报告";
+    }
 }

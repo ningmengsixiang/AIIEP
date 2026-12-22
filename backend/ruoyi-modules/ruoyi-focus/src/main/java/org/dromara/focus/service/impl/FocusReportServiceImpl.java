@@ -428,7 +428,8 @@ public class FocusReportServiceImpl implements IFocusReportService {
             planVersion = plan == null ? null : plan.getStr("versionNo");
         }
         String modeLabel = "parent".equals(m) ? "家长版" : "标准版";
-        String version = modeLabel + (StrUtil.isBlank(planVersion) ? "" : "·计划V" + planVersion);
+        String version = modeLabel + (StrUtil.isBlank(planVersion) ? "" : "·计划V" + planVersion)
+            + ("1".equals(report.getAiFlag()) ? "·AI 生成" : "");
         String watermark = buildWatermark(safeOrg, operator, exportedAt, version);
         File dir = null;
         File pdfFile = null;
@@ -567,6 +568,25 @@ public class FocusReportServiceImpl implements IFocusReportService {
         vo.setDimensionCodes(new ArrayList<>(dimensionNames.keySet()));
         vo.setDimensionNames(dimensionNames);
         vo.setPoints(points);
+        vo.setMissingReports(jdbcTemplate.query(
+            "select s.id review_id, s.review_no, s.review_date, s.plan_id, p.plan_no, p.version_no "
+                + "from focus_stage_review s join focus_iep_plan p on p.id = s.plan_id and p.tenant_id = s.tenant_id "
+                + "where s.tenant_id = ? and s.child_id = ? and s.del_flag = '0' and s.status = '2' "
+                + "and not exists (select 1 from focus_report r where r.tenant_id = s.tenant_id "
+                + "and r.child_id = s.child_id and r.review_id = s.id and r.del_flag = '0' and r.status = '2') "
+                + "order by s.review_date asc, s.id asc",
+            (rs, rowNum) -> {
+                FocusReportTrendVo.MissingReport m = new FocusReportTrendVo.MissingReport();
+                m.setReviewId(rs.getLong("review_id"));
+                m.setReviewNo(rs.getString("review_no"));
+                java.sql.Date rd = rs.getDate("review_date");
+                m.setReviewDate(rd == null ? null : rd.toLocalDate());
+                long planId = rs.getLong("plan_id");
+                m.setPlanId(planId);
+                m.setPlanNo(rs.getString("plan_no"));
+                m.setPlanVersion(rs.getInt("version_no"));
+                return m;
+            }, tenantId, childId));
         return vo;
     }
 

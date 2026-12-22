@@ -79,3 +79,76 @@ export async function getFocusWorkbenchSummaryApi() {
     }
   );
 }
+
+/** 机构看板周趋势点（F11.1 / T23） */
+export interface FocusDashboardWeeklyPoint {
+  attendanceRate?: number | string;
+  sessionCount?: number;
+  weekEnd?: string;
+  weekStart?: string;
+}
+
+/** 机构看板 GET /focus/dashboard/org */
+export interface FocusDashboardOrg {
+  assessmentCompletionRate?: number | string;
+  attendanceRate?: number | string;
+  childCount?: number;
+  generatedAt?: string;
+  goalAchievementRate?: number | string;
+  iepCoverageRate?: number | string;
+  monthServiceCount?: number;
+  orgName?: string;
+  reportSignedCount?: number;
+  rescueActiveCount?: number;
+  settlementPendingCount?: number;
+  weekEnd?: string;
+  weekStart?: string;
+  weekTrainingCount?: number;
+  weeklyTrend: FocusDashboardWeeklyPoint[];
+}
+
+/** 教师工作量明细 */
+export interface FocusTeacherWorkload {
+  assessmentCount?: number;
+  attendanceRate?: number | string;
+  childCount?: number;
+  nickName?: string;
+  reportCount?: number;
+  roleNames?: string;
+  sessionCount?: number;
+  totalMinutes?: number;
+  userId?: number | string;
+  userName?: string;
+}
+
+/** 教师工作量 GET /focus/dashboard/workload */
+export interface FocusDashboardWorkload {
+  avgMinutesPerTeacher?: number | string;
+  avgSessionsPerTeacher?: number | string;
+  from?: string;
+  generatedAt?: string;
+  teacherCount?: number;
+  teachers: FocusTeacherWorkload[];
+  to?: string;
+  totalMinutes?: number;
+  totalSessionCount?: number;
+}
+
+export async function getFocusDashboardOrgApi() {
+  const res = await requestClient.get<{ data?: FocusDashboardOrg }>(
+    '/focus/dashboard/org',
+  );
+  return res.data ?? { weeklyTrend: [] };
+}
+
+export async function getFocusDashboardWorkloadApi(params?: {
+  from?: string;
+  to?: string;
+  userId?: number | string;
+}) {
+  const res = await requestClient.get<{ data?: FocusDashboardWorkload }>(
+    '/focus/dashboard/workload',
+    { params },
+  );
+  return res.data ?? { teachers: [] };
+}
