@@ -9,7 +9,8 @@
 | 儿童端（apps/focus-child） | 5780（S2 切片 T13 创建） |
 | 数据库 | MySQL `aiep_focus`（脚本 `backend/script/sql/{base,full}/ry_vue_5.X.sql`） |
 | 业务模块 | `backend/ruoyi-modules/ruoyi-focus`，包 `org.dromara.focus` |
-| 默认账号 | admin / admin123（租户号 000000） |
+| 平台账号 | admin / admin123（租户号 000000） |
+| 演示机构账号 | 济宁智善儿童康复医院：租户号 813599，管理员 zhishan / Zs@123456；教师 zhishan_teacher_a、zhishan_teacher_b（同密码） |
 
 ## 快速开始
 
