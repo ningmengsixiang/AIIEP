@@ -10,6 +10,7 @@ import org.dromara.focus.domain.vo.FocusChildDetailVo;
 import org.dromara.focus.domain.vo.FocusChildDuplicateVo;
 import org.dromara.focus.domain.vo.FocusChildExportVo;
 import org.dromara.focus.domain.vo.FocusChildOptionsVo;
+import org.dromara.focus.domain.vo.FocusChildProfileVo;
 import org.dromara.focus.domain.vo.FocusChildSensitiveVo;
 import org.dromara.focus.domain.vo.FocusChildVo;
 
@@ -28,6 +29,9 @@ public interface IFocusChildService {
 
     /** 详情（成员、同意摘要、计划摘要；先鉴权，无权 40303 并写审计） */
     FocusChildDetailVo queryDetail(Long id);
+
+    /** 360° 全景档案：KPI、九维雷达、评估/训练曲线、计划目标、评量、观察与成长时间轴（先鉴权） */
+    FocusChildProfileVo queryProfile(Long id);
 
     /** 查重：姓名 + 出生日期 + 证件后四位（命中仅提示，不硬拦） */
     List<FocusChildDuplicateVo> checkDuplicate(String name, LocalDate birthDate, String certTail);

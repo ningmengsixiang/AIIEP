@@ -6,6 +6,8 @@ import type {
   FocusChildDetail,
   FocusChildExport,
   FocusChildMember,
+  FocusChildProfile,
+  FocusChildProfileGoal,
   FocusChildSensitive,
   FocusChildUserOption,
 } from '#/api/focus/child';
@@ -22,6 +24,7 @@ import {
   Button,
   Descriptions,
   DescriptionsItem,
+  Empty,
   Form,
   FormItem,
   Input,
@@ -39,10 +42,14 @@ import {
   getFocusChildArchiveCheckApi,
   getFocusChildDetailApi,
   getFocusChildOptionsApi,
+  getFocusChildProfileApi,
   getFocusChildSensitiveApi,
   saveFocusChildMembersApi,
 } from '#/api/focus/child';
 import { dictLabel, getDictsApi } from '#/api/system/dict';
+
+import AssessmentRadarChart from '../assessment/components/AssessmentRadarChart.vue';
+import ChildTrendChart from './components/ChildTrendChart.vue';
 
 defineOptions({ name: 'FocusChildDetail' });
 
@@ -139,6 +146,9 @@ const canExport = computed(() => hasPerm('focus:child:export'));
 const childId = computed(() => String(route.query.id ?? ''));
 const loading = ref(false);
 const detail = ref<FocusChildDetail>();
+const profile = ref<FocusChildProfile>();
+const profileLoading = ref(false);
+const activeTab = ref<'archive' | 'profile'>('profile');
 
 const childStatusDict = ref<DictDataItem[]>([]);
 const consentStatusDict = ref<DictDataItem[]>([]);
@@ -226,6 +236,20 @@ async function loadDetail() {
     detail.value = undefined;
   } finally {
     loading.value = false;
+  }
+}
+
+async function loadProfile() {
+  if (!childId.value) {
+    return;
+  }
+  profileLoading.value = true;
+  try {
+    profile.value = await getFocusChildProfileApi(childId.value);
+  } catch {
+    profile.value = undefined;
+  } finally {
+    profileLoading.value = false;
   }
 }
 
@@ -379,7 +403,7 @@ async function submitMembers() {
     await saveFocusChildMembersApi(childId.value, members);
     message.success('团队成员已保存');
     membersOpen.value = false;
-    await loadDetail();
+    await Promise.all([loadDetail(), loadProfile()]);
   } finally {
     membersSaving.value = false;
   }
@@ -408,7 +432,7 @@ async function openAction(kind: ActionKind) {
       onOk: async () => {
         await focusChildActionApi(childId.value, 'resume');
         message.success('已恢复在训');
-        await loadDetail();
+        await Promise.all([loadDetail(), loadProfile()]);
       },
     });
     return;
@@ -462,7 +486,7 @@ async function submitAction() {
       message.success('操作成功');
     }
     actionOpen.value = false;
-    await loadDetail();
+    await Promise.all([loadDetail(), loadProfile()]);
   } finally {
     actionSubmitting.value = false;
   }
@@ -513,17 +537,247 @@ async function doExport() {
   }
 }
 
+
+/* ===== 360° 全景档案看板 ===== */
+const dims = computed(() => profile.value?.dimensions ?? []);
+const assessmentTrend = computed(() => profile.value?.assessmentTrend ?? []);
+const trainingTrend = computed(() => profile.value?.trainingTrend ?? []);
+const goals = computed(() => profile.value?.goals ?? []);
+const reviews = computed(() => profile.value?.reviews ?? []);
+const observations = computed(() => profile.value?.observations ?? []);
+const recentSessions = computed(() => profile.value?.recentSessions ?? []);
+const timeline = computed(() => (profile.value?.timeline ?? []).slice(0, 8));
+const currentPlan = computed(() => profile.value?.currentPlan);
+
+function num(value: null | number | string | undefined, fallback = 0) {
+  if (value === null || value === undefined || value === '') {
+    return fallback;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function fmtScore(value: null | number | string | undefined) {
+  if (value === null || value === undefined || value === '') {
+    return '—';
+  }
+  const parsed = num(value, Number.NaN);
+  return Number.isFinite(parsed) ? parsed.toFixed(1) : String(value);
+}
+
+function fmtPct(value: null | number | string | undefined, digits = 0) {
+  if (value === null || value === undefined || value === '') {
+    return '—';
+  }
+  const parsed = num(value, Number.NaN);
+  return Number.isFinite(parsed) ? `${parsed.toFixed(digits)}%` : String(value);
+}
+
+function shortDate(value?: string) {
+  if (!value) return '—';
+  return value.slice(5, 10).replace('-', '/');
+}
+
+function fullDate(value?: string) {
+  return value ? value.slice(0, 10) : '—';
+}
+
+function timeOnly(value?: string) {
+  return value && value.length >= 16 ? value.slice(11, 16) : '';
+}
+
+function durationText(seconds?: number) {
+  const sec = seconds ?? 0;
+  if (sec <= 0) return '0 秒';
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  if (m <= 0) return `${s} 秒`;
+  return s > 0 ? `${m} 分 ${s} 秒` : `${m} 分`;
+}
+
+function deltaText(value: null | number | string | undefined) {
+  if (value === null || value === undefined || value === '') return '—';
+  const parsed = num(value);
+  return `${parsed >= 0 ? '+' : ''}${parsed.toFixed(1)}`;
+}
+
+const ageText = computed(() => {
+  const months = profile.value?.ageMonths ?? 0;
+  if (months <= 0) return '—';
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  if (years <= 0) return `${rest} 个月`;
+  return rest > 0 ? `${years} 岁 ${rest} 个月` : `${years} 岁`;
+});
+
+const stayDays = computed(() => {
+  if (!detail.value?.intakeDate) return 0;
+  const start = new Date(`${detail.value.intakeDate}T00:00:00`).getTime();
+  if (Number.isNaN(start)) return 0;
+  return Math.max(0, Math.floor((Date.now() - start) / 86_400_000));
+});
+
+const latestScoreText = computed(() => fmtScore(profile.value?.latestScore));
+const baselineScoreText = computed(() => fmtScore(profile.value?.baselineScore));
+const scoreDeltaNum = computed(() => num(profile.value?.scoreDelta));
+const scoreDeltaText = computed(() =>
+  profile.value?.latestScore ? deltaText(profile.value?.scoreDelta) : '待评估',
+);
+const hasAssessment = computed(() => assessmentTrend.value.length > 0);
+
+const radarLabels = computed(() =>
+  dims.value.map((d) => d.dimensionName || d.dimensionCode),
+);
+const radarSeries = computed(() => [
+  {
+    color: '#c4b5fd',
+    name: '基线评估',
+    values: dims.value.map((d) => num(d.baselineRatio)),
+  },
+  {
+    color: '#6d4aff',
+    name: '最新评估',
+    values: dims.value.map((d) => num(d.latestRatio)),
+  },
+]);
+const radarRawTexts = computed(() => [
+  dims.value.map((d) => `${num(d.baselineRatio).toFixed(0)}%`),
+  dims.value.map((d) => `${num(d.latestRatio).toFixed(0)}%`),
+]);
+const hasRadar = computed(
+  () => dims.value.length >= 3 && assessmentTrend.value.length > 0,
+);
+
+const gaugeRadius = 62;
+const gaugeCirc = 2 * Math.PI * gaugeRadius;
+const gaugeScore = computed(() =>
+  Math.max(0, Math.min(100, num(profile.value?.latestScore))),
+);
+const gaugeOffset = computed(() =>
+  (gaugeCirc * (1 - gaugeScore.value / 100)).toFixed(1),
+);
+
+const levelCounts = computed(() => {
+  const counts = { advantage: 0, growing: 0, steady: 0, support: 0 };
+  for (const d of dims.value) {
+    if (d.levelLabel === '优势表现') counts.advantage++;
+    else if (d.levelLabel === '稳步发展') counts.steady++;
+    else if (d.levelLabel === '持续提升') counts.growing++;
+    else if (d.levelLabel === '重点支持') counts.support++;
+  }
+  return counts;
+});
+
+const improvedCount = computed(
+  () => dims.value.filter((d) => num(d.delta) > 0).length,
+);
+const topImproved = computed(() =>
+  [...dims.value]
+    .filter((d) => num(d.delta) > 0)
+    .sort((a, b) => num(b.delta) - num(a.delta))
+    .slice(0, 3),
+);
+
+const insights = computed<string[]>(() => {
+  const list: string[] = [];
+  const p = profile.value;
+  if (!p) return list;
+  if (p.latestScore && p.baselineScore) {
+    const diff = num(p.scoreDelta);
+    if (diff > 0) {
+      list.push(
+        `综合发展得分由基线 ${fmtScore(p.baselineScore)} 提升至 ${fmtScore(p.latestScore)}，净增 ${diff.toFixed(1)} 分，成长曲线整体向上。`,
+      );
+    } else if (diff < 0) {
+      list.push(
+        `综合发展得分较基线回落 ${Math.abs(diff).toFixed(1)} 分，建议复核目标难度与训练强度。`,
+      );
+    } else {
+      list.push(
+        `综合发展得分与基线持平（${fmtScore(p.latestScore)} 分），建议关注下一阶段训练迁移效果。`,
+      );
+    }
+  }
+  if (dims.value.length > 0) {
+    const topNames = topImproved.value.map((d) => d.dimensionName).join('、');
+    list.push(
+      improvedCount.value > 0
+        ? `${dims.value.length} 个能力维度中 ${improvedCount.value} 项较基线提升${topNames ? `，${topNames}进步最明显` : ''}。`
+        : '各能力维度较基线保持稳定，可继续巩固优势表现。',
+    );
+  }
+  if ((p.totalSessions ?? 0) > 0) {
+    list.push(
+      `已累计完成 ${p.totalSessions} 次训练、${p.totalMinutes} 分钟，坚持 ${p.trainingDays} 个训练日，训练完成率 ${fmtPct(p.completionRate)}。`,
+    );
+  }
+  if ((p.totalGoalCount ?? 0) > 0) {
+    list.push(
+      `当前计划共 ${p.totalGoalCount} 项目标，已达成 ${p.achievedGoalCount ?? 0} 项${p.goalRate ? `，阶段达成率 ${fmtPct(p.goalRate, 1)}` : ''}。`,
+    );
+  }
+  return list.slice(0, 4);
+});
+
+const assessmentLabels = computed(() =>
+  assessmentTrend.value.map((p) => shortDate(p.assessDate)),
+);
+const assessmentValues = computed(() =>
+  assessmentTrend.value.map((p) => num(p.totalScore)),
+);
+const assessmentNodes = computed(() =>
+  assessmentTrend.value.map((p, index, arr) => ({
+    ...p,
+    delta:
+      index > 0
+        ? num(p.totalScore) - num(arr[index - 1]?.totalScore)
+        : null,
+  })),
+);
+
+const trainingLabels = computed(() => trainingTrend.value.map((w) => w.label));
+const trainingValues = computed(() => trainingTrend.value.map((w) => w.minutes));
+
+const planProgressPct = computed(() =>
+  Math.max(0, Math.min(100, num(profile.value?.goalRate))),
+);
+
+function goalState(goal: FocusChildProfileGoal) {
+  if (goal.status === '3') return 'done';
+  if (goal.status === '4' || goal.achieveLevel === '3') return 'risk';
+  if (goal.status === '2' || goal.achieveLevel === '2') return 'doing';
+  return 'idle';
+}
+
+function goalBadge(goal: FocusChildProfileGoal) {
+  if (goal.achieveLabel) return goal.achieveLabel;
+  return goal.statusLabel || '待评量';
+}
+
+const TIMELINE_ICONS: Record<string, string> = {
+  assessment: '📋',
+  intake: '🌱',
+  observation: '👀',
+  plan: '🎯',
+  report: '📄',
+  review: '✅',
+  training: '🧩',
+};
+
+function timelineIcon(type?: string) {
+  return TIMELINE_ICONS[type ?? ''] ?? '•';
+}
+
+
 function backToList() {
   router.push('/focus/child/index');
 }
 
 onMounted(async () => {
   await Promise.all([loadDicts(), loadOptions()]);
-  await loadDetail();
+  await Promise.all([loadDetail(), loadProfile()]);
 });
-</script>
-
-<template>
+</script><template>
   <BasePage>
     <div class="base-action-bar">
       <Button @click="backToList">返回列表</Button>
@@ -599,7 +853,7 @@ onMounted(async () => {
         查看明文
       </Button>
       <span class="base-action-bar__tip">
-        档案详情（F2.1）
+        儿童 360° 档案（F2.1）
         <template v-if="isArchived">· 已归档，全档只读（AC-18）</template>
       </span>
     </div>
@@ -612,8 +866,541 @@ onMounted(async () => {
       type="info"
     />
 
-    <Spin :spinning="loading">
+    <div class="prof-tabs">
+      <button
+        class="prof-tab"
+        :class="{ 'is-active': activeTab === 'profile' }"
+        type="button"
+        @click="activeTab = 'profile'"
+      >
+        <span class="prof-tab__badge">360°</span>
+        全景发展档案
+      </button>
+      <button
+        class="prof-tab"
+        :class="{ 'is-active': activeTab === 'archive' }"
+        type="button"
+        @click="activeTab = 'archive'"
+      >
+        基础档案与团队成员
+      </button>
+      <span class="prof-tabs__hint">
+        实时聚合评估、计划、训练、评量与观察记录
+      </span>
+    </div>
+
+    <Spin :spinning="loading || profileLoading">
       <template v-if="detail">
+        <!-- ==================== 360° 全景发展档案 ==================== -->
+        <div v-if="activeTab === 'profile'" class="prof-view">
+          <!-- 档案头卡 -->
+          <section class="prof-hero">
+            <div class="prof-hero__orb prof-hero__orb--one"></div>
+            <div class="prof-hero__orb prof-hero__orb--two"></div>
+            <div class="prof-hero__profile">
+              <div class="prof-hero__avatar">
+                <span>{{ detail.name?.slice(0, 1) ?? '儿' }}</span>
+                <em>360°</em>
+              </div>
+              <div class="prof-hero__info">
+                <div class="prof-hero__title-row">
+                  <h1>{{ detail.name ?? '儿童档案' }}</h1>
+                  <span class="prof-hero__id">{{ detail.childNo ?? '—' }}</span>
+                  <BaseStatusTag
+                    :text="statusText(detail.status)"
+                    :tone="STATUS_TONE[detail.status ?? ''] ?? 'blue'"
+                  />
+                </div>
+                <div class="prof-hero__tags">
+                  <span class="prof-hero__tag">{{ genderText(detail.gender) }} · {{ ageText }}</span>
+                  <span class="prof-hero__tag">{{ detail.className || '未分班' }}</span>
+                  <span class="prof-hero__tag">主责 {{ detail.primaryUserName || '待分配' }}</span>
+                  <span class="prof-hero__tag">入训 {{ stayDays }} 天</span>
+                </div>
+                <div class="prof-hero__sub">
+                  <span>{{ detail.deptName || '康复科' }}</span>
+                  <span>知情同意：{{ consentText(detail.consentStatus) }}</span>
+                  <span>救助资格：{{ rescueText(detail.rescueEligible) }}</span>
+                  <span>入训日期：{{ detail.intakeDate || '—' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="prof-hero__stats">
+              <div class="prof-hero__stat prof-hero__stat--primary">
+                <span>综合发展得分</span>
+                <strong>{{ latestScoreText }}</strong>
+                <em v-if="hasAssessment">较基线 {{ scoreDeltaText }}</em>
+                <em v-else>待完成评估</em>
+              </div>
+              <div class="prof-hero__stat">
+                <span>累计训练</span>
+                <strong>{{ profile?.totalSessions ?? 0 }}<i>次</i></strong>
+                <em>{{ profile?.totalMinutes ?? 0 }} 分钟 · {{ profile?.trainingDays ?? 0 }} 个训练日</em>
+              </div>
+              <div class="prof-hero__stat">
+                <span>目标达成率</span>
+                <strong>{{ fmtPct(profile?.goalRate, 1) }}</strong>
+                <em>{{ profile?.achievedGoalCount ?? 0 }} / {{ profile?.totalGoalCount ?? 0 }} 项目标已达成</em>
+              </div>
+              <div class="prof-hero__stat">
+                <span>全维记录</span>
+                <strong>{{ profile?.assessmentCount ?? 0 }}<i>评估</i> · {{ reviews.length }}<i>评量</i></strong>
+                <em>{{ profile?.observationCount ?? 0 }} 条观察 · {{ profile?.reportCount ?? 0 }} 份报告</em>
+              </div>
+            </div>
+          </section>
+
+          <!-- 360° 全景分析 -->
+          <div class="prof-section-head">
+            <div>
+              <span class="prof-section-head__eyebrow">360° OVERVIEW</span>
+              <h2>360° 全景分析</h2>
+            </div>
+            <p>九大能力维度横向对比，一屏看清优势表现、成长变化与支持重点</p>
+          </div>
+
+          <section class="prof-grid-360">
+            <div class="prof-card prof-radar-card">
+              <div class="prof-card__head">
+                <div>
+                  <h3>九维能力雷达</h3>
+                  <p>基线评估 vs 最新评估 · 各维度表现率 0–100</p>
+                </div>
+                <div class="prof-legend">
+                  <span><i style="background: #c4b5fd"></i>基线</span>
+                  <span><i style="background: #6d4aff"></i>最新</span>
+                </div>
+              </div>
+              <div v-if="hasRadar" class="prof-radar-wrap">
+                <AssessmentRadarChart
+                  :labels="radarLabels"
+                  :raw-texts="radarRawTexts"
+                  :series="radarSeries"
+                />
+              </div>
+              <Empty v-else description="暂无已完成评估，无法生成能力雷达" />
+
+              <div v-if="dims.length" class="prof-dim-grid">
+                <div
+                  v-for="d in dims"
+                  :key="d.dimensionCode"
+                  class="prof-dim-tile"
+                >
+                  <div class="prof-dim-tile__top">
+                    <span>{{ d.dimensionName }}</span>
+                    <em>{{ d.levelLabel || '待评估' }}</em>
+                  </div>
+                  <div class="prof-dim-tile__score">
+                    <strong>{{ Math.round(num(d.latestRatio)) }}%</strong>
+                    <span>基线 {{ Math.round(num(d.baselineRatio)) }}%</span>
+                    <i :class="{ up: num(d.delta) > 0, down: num(d.delta) < 0 }">
+                      {{ num(d.delta) > 0 ? `↑${Math.round(num(d.delta))}` : num(d.delta) < 0 ? `↓${Math.round(Math.abs(num(d.delta)))}` : '持平' }}
+                    </i>
+                  </div>
+                  <div class="prof-dim-tile__bar">
+                    <span :style="{ width: `${Math.max(2, num(d.latestRatio))}%` }"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="prof-side">
+              <div class="prof-card prof-gauge-card">
+                <div class="prof-card__head">
+                  <div>
+                    <h3>综合发展指数</h3>
+                    <p>基于最新一次已完成评估</p>
+                  </div>
+                  <span
+                    v-if="hasAssessment && scoreDeltaNum > 0"
+                    class="prof-chip prof-chip--green"
+                  >
+                    ↑ {{ scoreDeltaText }}
+                  </span>
+                  <span
+                    v-else-if="hasAssessment && scoreDeltaNum < 0"
+                    class="prof-chip prof-chip--red"
+                  >
+                    ↓ {{ Math.abs(scoreDeltaNum).toFixed(1) }}
+                  </span>
+                </div>
+                <div class="prof-gauge">
+                  <div class="prof-gauge__ring">
+                    <svg aria-label="综合发展得分" role="img" viewBox="0 0 160 160">
+                      <defs>
+                        <linearGradient id="profGaugeGrad" x1="0" x2="1" y1="0" y2="1">
+                          <stop offset="0%" stop-color="#8b5cf6" />
+                          <stop offset="100%" stop-color="#4f46e5" />
+                        </linearGradient>
+                      </defs>
+                      <circle class="prof-gauge__track" cx="80" cy="80" :r="gaugeRadius" />
+                      <circle
+                        class="prof-gauge__bar"
+                        cx="80"
+                        cy="80"
+                        :r="gaugeRadius"
+                        :stroke-dasharray="gaugeCirc"
+                        :stroke-dashoffset="gaugeOffset"
+                        transform="rotate(-90 80 80)"
+                      />
+                    </svg>
+                    <div class="prof-gauge__label">
+                      <strong>{{ hasAssessment ? latestScoreText : '—' }}</strong>
+                      <span>综合得分 / 100</span>
+                    </div>
+                  </div>
+                  <div class="prof-gauge__meta">
+                    <div class="prof-gauge__from">
+                      <span>基线 {{ baselineScoreText }}</span>
+                      <i>→</i>
+                      <span>最新 {{ latestScoreText }}</span>
+                    </div>
+                    <div class="prof-level-pills">
+                      <span class="is-advantage">优势 {{ levelCounts.advantage }}</span>
+                      <span class="is-steady">稳步 {{ levelCounts.steady }}</span>
+                      <span class="is-growing">提升 {{ levelCounts.growing }}</span>
+                      <span class="is-support">支持 {{ levelCounts.support }}</span>
+                    </div>
+                    <p class="prof-gauge__summary">
+                      {{ improvedCount > 0 ? `${dims.length} 项维度中 ${improvedCount} 项较基线提升` : '各维度表现较基线保持稳定' }}
+                    </p>
+                  </div>
+                </div>
+                <ul v-if="insights.length" class="prof-insights">
+                  <li v-for="(line, index) in insights.slice(0, 2)" :key="index">
+                    <span class="prof-insights__dot"></span>
+                    <span>{{ line }}</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="prof-card prof-top-card">
+                <div class="prof-card__head">
+                  <div>
+                    <h3>进步最快维度</h3>
+                    <p>较基线提升百分点 Top 3</p>
+                  </div>
+                </div>
+                <div v-if="topImproved.length" class="prof-top-list">
+                  <div
+                    v-for="(d, index) in topImproved"
+                    :key="d.dimensionCode"
+                    class="prof-top-item"
+                  >
+                    <div class="prof-top-item__rank">{{ index + 1 }}</div>
+                    <div class="prof-top-item__body">
+                      <div class="prof-top-item__row">
+                        <strong>{{ d.dimensionName }}</strong>
+                        <span>{{ fmtScore(d.baselineRatio) }}% → {{ fmtScore(d.latestRatio) }}%</span>
+                        <em>+{{ fmtScore(d.delta) }}</em>
+                      </div>
+                      <div class="prof-top-item__bar">
+                        <span :style="{ width: `${Math.max(10, num(d.latestRatio))}%` }"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div v-else class="prof-empty-text">暂无维度提升数据</div>
+              </div>
+
+              <div class="prof-card prof-record-card">
+                <div class="prof-records">
+                  <div><span>能力评估</span><strong>{{ profile?.assessmentCount ?? 0 }}<i>次</i></strong></div>
+                  <div><span>训练完成</span><strong>{{ profile?.totalSessions ?? 0 }}<i>次</i></strong></div>
+                  <div><span>阶段评量</span><strong>{{ reviews.length }}<i>次</i></strong></div>
+                  <div><span>观察记录</span><strong>{{ profile?.observationCount ?? 0 }}<i>条</i></strong></div>
+                  <div><span>成长报告</span><strong>{{ profile?.reportCount ?? 0 }}<i>份</i></strong></div>
+                  <div><span>训练安排</span><strong>{{ currentPlan?.itemCount ?? 0 }}<i>项</i></strong></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 变化跟踪曲线 -->
+          <div class="prof-section-head">
+            <div>
+              <span class="prof-section-head__eyebrow">GROWTH TRACKING</span>
+              <h2>变化跟踪曲线</h2>
+            </div>
+            <p>用评估曲线看能力发展，用训练曲线看投入与坚持</p>
+          </div>
+
+          <section class="prof-grid-2">
+            <div class="prof-card prof-chart-card">
+              <div class="prof-card__head">
+                <div>
+                  <h3>能力发展曲线</h3>
+                  <p>各评估节点综合得分变化（满分 100 分）</p>
+                </div>
+                <div v-if="hasAssessment" class="prof-trend-badge">
+                  <span>{{ baselineScoreText }}</span>
+                  <i>→</i>
+                  <strong>{{ latestScoreText }}</strong>
+                  <em :class="{ down: scoreDeltaNum < 0 }">{{ scoreDeltaText }}</em>
+                </div>
+              </div>
+              <ChildTrendChart
+                v-if="hasAssessment"
+                color="#6d4aff"
+                :labels="assessmentLabels"
+                :max="100"
+                :values="assessmentValues"
+                unit=""
+              />
+              <Empty v-else description="暂无已完成评估" />
+
+              <div v-if="assessmentNodes.length" class="prof-assess-nodes">
+                <div
+                  v-for="node in assessmentNodes"
+                  :key="node.assessmentId"
+                  class="prof-assess-node"
+                >
+                  <span class="prof-assess-node__dot"></span>
+                  <div class="prof-assess-node__body">
+                    <span>{{ node.assessTypeLabel }} · {{ fullDate(node.assessDate) }}</span>
+                    <strong>
+                      {{ fmtScore(node.totalScore) }} 分
+                      <em
+                        v-if="node.delta !== null"
+                        :class="{ down: node.delta < 0 }"
+                      >
+                        {{ deltaText(node.delta) }}
+                      </em>
+                    </strong>
+                    <small>{{ node.assessmentNo }}</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="prof-card prof-chart-card">
+              <div class="prof-card__head">
+                <div>
+                  <h3>训练投入曲线</h3>
+                  <p>近 8 周每周完成训练时长（分钟）</p>
+                </div>
+                <div class="prof-mini-total">
+                  <strong>{{ profile?.totalMinutes ?? 0 }}</strong>
+                  <span>累计分钟</span>
+                </div>
+              </div>
+              <ChildTrendChart
+                v-if="trainingTrend.length"
+                color="#f59e0b"
+                :labels="trainingLabels"
+                :values="trainingValues"
+                unit=""
+              />
+              <div class="prof-train-summary">
+                <div><span>累计训练</span><strong>{{ profile?.totalSessions ?? 0 }} 次</strong></div>
+                <div><span>训练时长</span><strong>{{ profile?.totalMinutes ?? 0 }} 分钟</strong></div>
+                <div><span>训练日</span><strong>{{ profile?.trainingDays ?? 0 }} 天</strong></div>
+                <div><span>完成率</span><strong>{{ fmtPct(profile?.completionRate, 1) }}</strong></div>
+              </div>
+              <div class="prof-week-pills">
+                <div
+                  v-for="week in trainingTrend.slice(-4)"
+                  :key="week.weekStart"
+                  class="prof-week-pill"
+                >
+                  <span>{{ week.label }} 当周</span>
+                  <strong>{{ week.sessionCount }} 次 · {{ week.minutes }} 分钟</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 训练计划与近期训练 -->
+          <div class="prof-section-head">
+            <div>
+              <span class="prof-section-head__eyebrow">INDIVIDUALIZED PLAN</span>
+              <h2>个别化训练计划</h2>
+            </div>
+            <p>当前执行版本、目标达成进度与最近训练表现</p>
+          </div>
+
+          <section class="prof-grid-plan">
+            <div class="prof-card prof-plan-card">
+              <div class="prof-card__head">
+                <div>
+                  <h3>当前计划与目标</h3>
+                  <p v-if="currentPlan">
+                    {{ currentPlan.planNo }} · {{ currentPlan.planTypeLabel }} · 第 {{ currentPlan.versionNo }} 版
+                  </p>
+                </div>
+                <span v-if="currentPlan" class="prof-chip prof-chip--purple">
+                  {{ currentPlan.statusLabel }}
+                </span>
+              </div>
+              <template v-if="currentPlan">
+                <div class="prof-plan-summary">
+                  {{ currentPlan.summary || '暂无计划摘要' }}
+                </div>
+                <div class="prof-plan-meta">
+                  <div>
+                    <span>执行周期</span>
+                    <strong>{{ fullDate(currentPlan.cycleStart) }} ~ {{ fullDate(currentPlan.cycleEnd) }}</strong>
+                  </div>
+                  <div>
+                    <span>训练安排</span>
+                    <strong>{{ currentPlan.itemCount ?? 0 }} 项<em>运行中 {{ currentPlan.runningItemCount ?? 0 }} 项</em></strong>
+                  </div>
+                  <div>
+                    <span>目标达成率</span>
+                    <strong>{{ fmtPct(profile?.goalRate, 1) }}</strong>
+                  </div>
+                  <div>
+                    <span>下一次复评</span>
+                    <strong>{{ currentPlan.nextReviewDate ? fullDate(currentPlan.nextReviewDate) : '待排期' }}</strong>
+                  </div>
+                </div>
+                <div class="prof-plan-progress">
+                  <span :style="{ width: `${planProgressPct}%` }"></span>
+                </div>
+                <div class="prof-goals">
+                  <div class="prof-goals__head">
+                    <span>个别化目标</span>
+                    <em>{{ profile?.achievedGoalCount ?? 0 }} / {{ profile?.totalGoalCount ?? 0 }} 已达成</em>
+                  </div>
+                  <div
+                    v-for="goal in goals"
+                    :key="goal.id"
+                    class="prof-goal"
+                    :class="`is-${goalState(goal)}`"
+                  >
+                    <div class="prof-goal__icon">
+                      {{ goal.status === '3' ? '✓' : goal.status === '2' ? '◐' : '○' }}
+                    </div>
+                    <div class="prof-goal__body">
+                      <div class="prof-goal__title">
+                        <strong>{{ goal.goalNo }}</strong>
+                        <span>{{ goal.goalDesc }}</span>
+                      </div>
+                      <div class="prof-goal__meta">
+                        <span v-if="goal.dimensionName" class="prof-goal__dim">
+                          {{ goal.dimensionName }}
+                        </span>
+                        <span v-if="goal.baselineValue || goal.targetValue">
+                          基线 {{ goal.baselineValue || '—' }} → 目标 {{ goal.targetValue || '—' }}
+                        </span>
+                        <span class="prof-goal__badge">{{ goalBadge(goal) }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="!goals.length" class="prof-empty-text">当前计划暂未维护个别化目标</div>
+                </div>
+              </template>
+              <Empty v-else description="暂无个别化训练计划" />
+            </div>
+
+            <div class="prof-card prof-session-card">
+              <div class="prof-card__head">
+                <div>
+                  <h3>近期训练记录</h3>
+                  <p>最近完成的训练场次与表现</p>
+                </div>
+                <span class="prof-chip">{{ profile?.totalSessions ?? 0 }} 次累计</span>
+              </div>
+              <div v-if="recentSessions.length" class="prof-sessions">
+                <div
+                  v-for="session in recentSessions.slice(0, 5)"
+                  :key="session.id"
+                  class="prof-session"
+                >
+                  <div class="prof-session__icon">✦</div>
+                  <div class="prof-session__body">
+                    <div class="prof-session__title">
+                      <strong>{{ session.levelName || '训练任务' }}</strong>
+                      <span>{{ fullDate(session.startTime) }} {{ timeOnly(session.startTime) }}</span>
+                    </div>
+                    <div class="prof-session__meta">
+                      <span>{{ durationText(session.durationSec) }}</span>
+                      <span v-if="session.planItemNo">{{ session.planItemNo }}</span>
+                      <span
+                        v-if="num(session.accuracy) > 0"
+                        class="prof-session__ok"
+                      >
+                        准确率 {{ session.accuracy }}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <Empty v-else description="暂无已完成训练记录" />
+            </div>
+          </section>
+
+          <!-- 成长观察与时间轴 -->
+          <div class="prof-section-head">
+            <div>
+              <span class="prof-section-head__eyebrow">GROWTH STORY</span>
+              <h2>成长观察与时间轴</h2>
+            </div>
+            <p>把课堂、训练、家庭里的关键瞬间，串成儿童完整的成长故事</p>
+          </div>
+
+          <section class="prof-grid-2">
+            <div class="prof-card prof-obs-card">
+              <div class="prof-card__head">
+                <div>
+                  <h3>观察记录</h3>
+                  <p>课堂、训练与家庭场景中的真实表现</p>
+                </div>
+                <span class="prof-chip">{{ profile?.observationCount ?? 0 }} 条</span>
+              </div>
+              <div v-if="observations.length" class="prof-obs-list">
+                <div
+                  v-for="obs in observations.slice(0, 4)"
+                  :key="obs.id"
+                  class="prof-obs"
+                >
+                  <div class="prof-obs__head">
+                    <span class="prof-obs__scene" :class="`scene-${obs.scene}`">
+                      {{ obs.sceneLabel }}
+                    </span>
+                    <span class="prof-obs__meta">
+                      {{ fullDate(obs.obsTime) }} · {{ obs.recorderName || '记录人' }}
+                    </span>
+                  </div>
+                  <p>{{ obs.content }}</p>
+                </div>
+              </div>
+              <Empty v-else description="暂无观察记录" />
+            </div>
+
+            <div class="prof-card prof-timeline-card">
+              <div class="prof-card__head">
+                <div>
+                  <h3>成长时间轴</h3>
+                  <p>从入训建档到每一次评估、计划与训练里程碑</p>
+                </div>
+              </div>
+              <div v-if="timeline.length" class="prof-timeline">
+                <div
+                  v-for="item in timeline"
+                  :key="`${item.occurredAt}-${item.type}-${item.title}`"
+                  class="prof-timeline__item"
+                >
+                  <div class="prof-timeline__icon" :class="`type-${item.type}`">
+                    {{ timelineIcon(item.type) }}
+                  </div>
+                  <div class="prof-timeline__body">
+                    <div class="prof-timeline__head">
+                      <strong>{{ item.title }}</strong>
+                      <span>{{ fullDate(item.occurredAt) }} {{ timeOnly(item.occurredAt) }}</span>
+                    </div>
+                    <p>{{ item.description }}</p>
+                  </div>
+                </div>
+              </div>
+              <Empty v-else description="暂无成长事件" />
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== 基础档案与团队成员 ==================== -->
+        <div v-else class="prof-card archive-panel">
         <Descriptions bordered :column="2" size="small">
           <DescriptionsItem label="儿童编号">
             {{ detail.childNo ?? '-' }}
@@ -773,6 +1560,7 @@ onMounted(async () => {
             </template>
           </template>
         </Table>
+        </div>
       </template>
       <Alert
         v-else-if="!loading"
@@ -1009,3 +1797,1400 @@ onMounted(async () => {
     </Modal>
   </BasePage>
 </template>
+<style scoped>
+/* ==================== 儿童 360° 全景档案 ==================== */
+.prof-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.prof-tab {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b6488;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #e8e3f8;
+  border-radius: 999px;
+  transition: all 0.18s ease;
+}
+
+.prof-tab:hover {
+  color: #5b3df5;
+  border-color: #c9bdf9;
+}
+
+.prof-tab.is-active {
+  color: #fff;
+  background: linear-gradient(135deg, #6d4aff 0%, #8b5cf6 100%);
+  border-color: transparent;
+  box-shadow: 0 8px 18px rgb(109 74 255 / 24%);
+}
+
+.prof-tab__badge {
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  background: rgb(109 74 255 / 10%);
+  border-radius: 999px;
+}
+
+.prof-tab.is-active .prof-tab__badge {
+  background: rgb(255 255 255 / 22%);
+}
+
+.prof-tabs__hint {
+  margin-left: auto;
+  font-size: 12px;
+  color: #9a94b2;
+}
+
+.prof-view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- 头卡 ---------- */
+.prof-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr);
+  gap: 20px;
+  align-items: center;
+  padding: 24px 28px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(circle at 82% 8%, rgb(255 255 255 / 18%) 0, transparent 34%),
+    linear-gradient(120deg, #3f26c9 0%, #5c3bf0 42%, #8a6bff 100%);
+  border-radius: 24px;
+  box-shadow: 0 18px 40px rgb(75 46 214 / 24%);
+}
+
+.prof-hero__orb {
+  position: absolute;
+  pointer-events: none;
+  background: rgb(255 255 255 / 10%);
+  border-radius: 50%;
+  filter: blur(2px);
+}
+
+.prof-hero__orb--one {
+  top: -70px;
+  right: -30px;
+  width: 220px;
+  height: 220px;
+}
+
+.prof-hero__orb--two {
+  bottom: -90px;
+  left: 32%;
+  width: 190px;
+  height: 190px;
+  background: rgb(255 255 255 / 7%);
+}
+
+.prof-hero__profile {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  min-width: 0;
+}
+
+.prof-hero__avatar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  background: linear-gradient(145deg, rgb(255 255 255 / 32%), rgb(255 255 255 / 12%));
+  border: 3px solid rgb(255 255 255 / 55%);
+  border-radius: 28px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    0 12px 24px rgb(32 16 112 / 26%);
+}
+
+.prof-hero__avatar span {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 4px 10px rgb(32 16 112 / 30%);
+}
+
+.prof-hero__avatar em {
+  position: absolute;
+  right: -10px;
+  bottom: -8px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 800;
+  color: #5132e0;
+  background: #fff;
+  border-radius: 999px;
+  box-shadow: 0 4px 10px rgb(32 16 112 / 24%);
+}
+
+.prof-hero__info {
+  min-width: 0;
+}
+
+.prof-hero__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.prof-hero__title-row h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.5px;
+}
+
+.prof-hero__id {
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgb(255 255 255 / 16%);
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+}
+
+.prof-hero__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.prof-hero__tag {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgb(255 255 255 / 14%);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 8px;
+}
+
+.prof-hero__sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: rgb(255 255 255 / 78%);
+}
+
+.prof-hero__stats {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.prof-hero__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: rgb(255 255 255 / 12%);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 16px;
+  backdrop-filter: blur(4px);
+}
+
+.prof-hero__stat--primary {
+  background: rgb(255 255 255 / 22%);
+  border-color: rgb(255 255 255 / 38%);
+}
+
+.prof-hero__stat span {
+  font-size: 11px;
+  color: rgb(255 255 255 / 78%);
+}
+
+.prof-hero__stat strong {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.prof-hero__stat strong i {
+  margin-left: 3px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  opacity: 0.86;
+}
+
+.prof-hero__stat em {
+  font-size: 11px;
+  font-style: normal;
+  color: rgb(255 255 255 / 82%);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- 模块标题 ---------- */
+.prof-section-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 4px 4px 0;
+}
+
+.prof-section-head__eyebrow {
+  font-size: 10px;
+  font-weight: 800;
+  color: #9a86e8;
+  letter-spacing: 1.4px;
+}
+
+.prof-section-head h2 {
+  margin: 3px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #251c4d;
+}
+
+.prof-section-head p {
+  margin: 0;
+  font-size: 12px;
+  color: #8b85a3;
+}
+
+/* ---------- 通用卡片 ---------- */
+.prof-card {
+  padding: 20px 22px;
+  background: rgb(255 255 255 / 94%);
+  border: 1px solid #ece8fa;
+  border-radius: 20px;
+  box-shadow: 0 10px 28px rgb(74 46 160 / 6%);
+}
+
+.prof-card__head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.prof-card__head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #2c2356;
+}
+
+.prof-card__head p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #918ba8;
+}
+
+.prof-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b6488;
+  background: #f4f2fb;
+  border-radius: 999px;
+}
+
+.prof-chip--green {
+  color: #047857;
+  background: #e7f9f1;
+}
+
+.prof-chip--red {
+  color: #be123c;
+  background: #ffe9ee;
+}
+
+.prof-chip--purple {
+  color: #5b3df5;
+  background: #eeeaff;
+}
+
+.prof-empty-text {
+  padding: 18px 0;
+  font-size: 12px;
+  color: #9a94b2;
+  text-align: center;
+}
+
+/* ---------- 360° 布局 ---------- */
+.prof-grid-360 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(330px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.prof-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.prof-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: #7a7593;
+}
+
+.prof-legend span {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.prof-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.prof-radar-wrap {
+  display: flex;
+  justify-content: center;
+  margin: -2px 0 4px;
+}
+
+.prof-radar-wrap :deep(.radar-chart__svg) {
+  max-width: 440px;
+}
+
+.prof-radar-wrap :deep(.radar-chart__legend) {
+  display: none;
+}
+
+.prof-dim-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.prof-dim-tile {
+  padding: 10px 12px;
+  background: #faf9ff;
+  border: 1px solid #eeeafb;
+  border-radius: 14px;
+  transition: all 0.18s ease;
+}
+
+.prof-dim-tile:hover {
+  border-color: #cfc3fc;
+  box-shadow: 0 6px 14px rgb(109 74 255 / 10%);
+  transform: translateY(-1px);
+}
+
+.prof-dim-tile__top {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.prof-dim-tile__top span {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  color: #3f3668;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prof-dim-tile__top em {
+  flex: none;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-style: normal;
+  color: #6d4aff;
+  background: #eeeaff;
+  border-radius: 999px;
+}
+
+.prof-dim-tile__score {
+  display: flex;
+  gap: 5px;
+  align-items: baseline;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+
+.prof-dim-tile__score strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #2c2356;
+}
+
+.prof-dim-tile__score span {
+  overflow: hidden;
+  font-size: 10px;
+  color: #9a94b2;
+  text-overflow: ellipsis;
+}
+
+.prof-dim-tile__score i {
+  margin-left: auto;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  color: #9a94b2;
+}
+
+.prof-dim-tile__score i.up {
+  color: #059669;
+}
+
+.prof-dim-tile__score i.down {
+  color: #e11d48;
+}
+
+.prof-dim-tile__bar {
+  height: 5px;
+  margin-top: 8px;
+  overflow: hidden;
+  background: #ebe6fd;
+  border-radius: 999px;
+}
+
+.prof-dim-tile__bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #5b3df5);
+  border-radius: inherit;
+}
+
+/* 综合指数 */
+.prof-gauge {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.prof-gauge__ring {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 132px;
+}
+
+.prof-gauge__ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.prof-gauge__track {
+  fill: none;
+  stroke: #efebfd;
+  stroke-width: 12;
+}
+
+.prof-gauge__bar {
+  fill: none;
+  stroke: url(#profGaugeGrad);
+  stroke-linecap: round;
+  stroke-width: 12;
+  transition: stroke-dashoffset 0.6s ease;
+}
+
+.prof-gauge__label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.prof-gauge__label strong {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  color: #2c2356;
+}
+
+.prof-gauge__label span {
+  margin-top: 4px;
+  font-size: 10px;
+  color: #9a94b2;
+}
+
+.prof-gauge__meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.prof-gauge__from {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: #6b6488;
+}
+
+.prof-gauge__from i {
+  font-style: normal;
+  color: #b6afd0;
+}
+
+.prof-level-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.prof-level-pills span {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.prof-level-pills .is-advantage {
+  color: #047857;
+  background: #e7f9f1;
+}
+
+.prof-level-pills .is-steady {
+  color: #4338ca;
+  background: #eef0ff;
+}
+
+.prof-level-pills .is-growing {
+  color: #b45309;
+  background: #fff5e6;
+}
+
+.prof-level-pills .is-support {
+  color: #be123c;
+  background: #ffe9ee;
+}
+
+.prof-gauge__summary {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #8b85a3;
+}
+
+.prof-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 13px;
+  margin: 14px 0 0;
+  list-style: none;
+  background: #f7f4ff;
+  border-radius: 14px;
+}
+
+.prof-insights li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #5b547a;
+}
+
+.prof-insights__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  background: linear-gradient(135deg, #8b5cf6, #4f46e5);
+  border-radius: 50%;
+}
+
+/* 进步最快 */
+.prof-top-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prof-top-item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.prof-top-item__rank {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: linear-gradient(145deg, #8b5cf6, #5b3df5);
+  border-radius: 9px;
+}
+
+.prof-top-item__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.prof-top-item__row {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 12px;
+}
+
+.prof-top-item__row strong {
+  color: #3f3668;
+}
+
+.prof-top-item__row span {
+  color: #9a94b2;
+}
+
+.prof-top-item__row em {
+  margin-left: auto;
+  font-style: normal;
+  font-weight: 800;
+  color: #059669;
+}
+
+.prof-top-item__bar {
+  height: 5px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: #f0edfc;
+  border-radius: 999px;
+}
+
+.prof-top-item__bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #a78bfa, #6d4aff);
+  border-radius: inherit;
+}
+
+/* 全维记录 */
+.prof-record-card {
+  padding: 14px;
+}
+
+.prof-records {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.prof-records > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 9px 10px;
+  background: #faf9ff;
+  border: 1px solid #f0edfb;
+  border-radius: 12px;
+}
+
+.prof-records span {
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-records strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: #362c66;
+}
+
+.prof-records i {
+  margin-left: 2px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  color: #9a94b2;
+}
+
+/* ---------- 两列图表 ---------- */
+.prof-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.prof-trend-badge {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 11px;
+  font-size: 12px;
+  background: #f5f2ff;
+  border-radius: 999px;
+}
+
+.prof-trend-badge span {
+  color: #7a7593;
+}
+
+.prof-trend-badge i {
+  font-style: normal;
+  color: #b6afd0;
+}
+
+.prof-trend-badge strong {
+  font-size: 15px;
+  color: #4c2ee0;
+}
+
+.prof-trend-badge em {
+  font-style: normal;
+  font-weight: 800;
+  color: #059669;
+}
+
+.prof-trend-badge em.down,
+.prof-assess-node__body em.down {
+  color: #e11d48;
+}
+
+.prof-mini-total {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.prof-mini-total strong {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+  color: #d97706;
+}
+
+.prof-mini-total span {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-chart-card :deep(.ctc) {
+  margin-top: 4px;
+}
+
+.prof-chart-card :deep(.ctc__svg) {
+  max-height: 248px;
+}
+
+.prof-assess-nodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.prof-assess-node {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 180px;
+  padding: 10px 12px;
+  background: #faf9ff;
+  border: 1px solid #eeeafb;
+  border-radius: 14px;
+}
+
+.prof-assess-node__dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  background: linear-gradient(135deg, #a78bfa, #5b3df5);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgb(109 74 255 / 12%);
+}
+
+.prof-assess-node__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.prof-assess-node__body > span {
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-assess-node__body strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #33295f;
+}
+
+.prof-assess-node__body strong em {
+  margin-left: 4px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+  color: #059669;
+}
+
+.prof-assess-node__body small {
+  font-size: 10px;
+  color: #b0aac7;
+}
+
+.prof-train-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 0 10px;
+  border-top: 1px solid #f1edfc;
+}
+
+.prof-train-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 8px;
+  border-right: 1px solid #f1edfc;
+}
+
+.prof-train-summary > div:last-child {
+  border-right: none;
+}
+
+.prof-train-summary span {
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-train-summary strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #3a3068;
+}
+
+.prof-week-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.prof-week-pill {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 112px;
+  padding: 8px 10px;
+  background: #fffaf1;
+  border: 1px solid #fbeccf;
+  border-radius: 12px;
+}
+
+.prof-week-pill span {
+  font-size: 11px;
+  color: #b28a52;
+}
+
+.prof-week-pill strong {
+  font-size: 12px;
+  color: #7c5316;
+}
+
+/* ---------- 训练计划 ---------- */
+.prof-grid-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(320px, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.prof-plan-summary {
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #4a436a;
+  background: #f7f4ff;
+  border-left: 3px solid #8b5cf6;
+  border-radius: 10px;
+}
+
+.prof-plan-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.prof-plan-meta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  background: #faf9ff;
+  border: 1px solid #f0edfb;
+  border-radius: 12px;
+}
+
+.prof-plan-meta span {
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-plan-meta strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: #3a3068;
+}
+
+.prof-plan-meta em {
+  display: block;
+  margin-top: 1px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 500;
+  color: #059669;
+}
+
+.prof-plan-progress {
+  height: 8px;
+  margin: 12px 0 14px;
+  overflow: hidden;
+  background: #efebfd;
+  border-radius: 999px;
+}
+
+.prof-plan-progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #5b3df5);
+  border-radius: inherit;
+  transition: width 0.5s ease;
+}
+
+.prof-goals__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4a436a;
+}
+
+.prof-goals__head em {
+  font-style: normal;
+  font-weight: 600;
+  color: #059669;
+}
+
+.prof-goal {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: #faf9ff;
+  border: 1px solid #eeeafb;
+  border-radius: 14px;
+}
+
+.prof-goal:last-child {
+  margin-bottom: 0;
+}
+
+.prof-goal__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #6d4aff;
+  background: #eeeaff;
+  border-radius: 9px;
+}
+
+.prof-goal.is-done .prof-goal__icon {
+  color: #047857;
+  background: #d9f7e9;
+}
+
+.prof-goal.is-doing .prof-goal__icon {
+  color: #b45309;
+  background: #fff0d9;
+}
+
+.prof-goal.is-risk .prof-goal__icon {
+  color: #be123c;
+  background: #ffe4eb;
+}
+
+.prof-goal__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.prof-goal__title {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13px;
+  color: #3a3068;
+}
+
+.prof-goal__title strong {
+  flex: none;
+  font-size: 11px;
+  color: #8b5cf6;
+}
+
+.prof-goal__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-goal__dim {
+  padding: 2px 8px;
+  font-weight: 700;
+  color: #5b3df5;
+  background: #f1edff;
+  border-radius: 999px;
+}
+
+.prof-goal__badge {
+  padding: 2px 8px;
+  font-weight: 700;
+  color: #047857;
+  background: #e7f9f1;
+  border-radius: 999px;
+}
+
+.prof-goal.is-doing .prof-goal__badge {
+  color: #b45309;
+  background: #fff2df;
+}
+
+.prof-goal.is-idle .prof-goal__badge {
+  color: #6b6488;
+  background: #f1eff8;
+}
+
+.prof-goal.is-risk .prof-goal__badge {
+  color: #be123c;
+  background: #ffe7ed;
+}
+
+/* 近期训练 */
+.prof-sessions {
+  display: flex;
+  flex-direction: column;
+}
+
+.prof-session {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 2px;
+  border-bottom: 1px dashed #ede9fa;
+}
+
+.prof-session:last-child {
+  border-bottom: none;
+}
+
+.prof-session__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  font-size: 13px;
+  color: #fff;
+  background: linear-gradient(145deg, #a78bfa, #6d4aff);
+  border-radius: 11px;
+  box-shadow: 0 6px 12px rgb(109 74 255 / 20%);
+}
+
+.prof-session__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.prof-session__title {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.prof-session__title strong {
+  overflow: hidden;
+  font-size: 13px;
+  color: #3a3068;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prof-session__title span {
+  flex: none;
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-session__meta {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-session__ok {
+  color: #059669;
+  font-weight: 700;
+}
+
+/* ---------- 观察与时间轴 ---------- */
+.prof-obs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prof-obs {
+  padding: 11px 13px;
+  background: #faf9ff;
+  border: 1px solid #eeeafb;
+  border-radius: 14px;
+}
+
+.prof-obs__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.prof-obs__scene {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #4338ca;
+  background: #eef0ff;
+  border-radius: 999px;
+}
+
+.prof-obs__scene.scene-1 {
+  color: #1d4ed8;
+  background: #e4efff;
+}
+
+.prof-obs__scene.scene-2 {
+  color: #5b3df5;
+  background: #eeeaff;
+}
+
+.prof-obs__scene.scene-3 {
+  color: #b45309;
+  background: #fff2df;
+}
+
+.prof-obs__meta {
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-obs p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #50486f;
+}
+
+.prof-timeline {
+  position: relative;
+}
+
+.prof-timeline__item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+
+.prof-timeline__item:last-child {
+  padding-bottom: 0;
+}
+
+.prof-timeline__item:not(:last-child)::before {
+  position: absolute;
+  top: 30px;
+  bottom: 2px;
+  left: 15px;
+  width: 1px;
+  content: '';
+  background: #e9e4f8;
+}
+
+.prof-timeline__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 31px;
+  height: 31px;
+  font-size: 13px;
+  background: #f1edff;
+  border: 1px solid #e4dcff;
+  border-radius: 10px;
+}
+
+.prof-timeline__icon.type-training {
+  background: #fff7e8;
+  border-color: #fbeccf;
+}
+
+.prof-timeline__icon.type-assessment {
+  background: #eef0ff;
+  border-color: #dfe3ff;
+}
+
+.prof-timeline__icon.type-report {
+  background: #eaf8ff;
+  border-color: #d5efff;
+}
+
+.prof-timeline__icon.type-review {
+  background: #e9faf1;
+  border-color: #cff2e1;
+}
+
+.prof-timeline__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.prof-timeline__head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.prof-timeline__head strong {
+  font-size: 13px;
+  color: #3a3068;
+}
+
+.prof-timeline__head span {
+  flex: none;
+  font-size: 11px;
+  color: #9a94b2;
+}
+
+.prof-timeline__body p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #7a7593;
+}
+
+/* 基础档案 tab */
+.archive-panel {
+  padding: 20px 22px;
+}
+
+@media (max-width: 1180px) {
+  .prof-hero,
+  .prof-grid-360,
+  .prof-grid-plan,
+  .prof-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .prof-hero__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .prof-hero {
+    padding: 20px;
+  }
+
+  .prof-hero__profile {
+    align-items: flex-start;
+  }
+
+  .prof-hero__stats,
+  .prof-dim-grid,
+  .prof-plan-meta,
+  .prof-train-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prof-records {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .prof-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .prof-tabs__hint {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .prof-gauge {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+</style>

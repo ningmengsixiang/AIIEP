@@ -18,6 +18,7 @@ import org.dromara.focus.domain.vo.FocusChildDetailVo;
 import org.dromara.focus.domain.vo.FocusChildDuplicateVo;
 import org.dromara.focus.domain.vo.FocusChildExportVo;
 import org.dromara.focus.domain.vo.FocusChildOptionsVo;
+import org.dromara.focus.domain.vo.FocusChildProfileVo;
 import org.dromara.focus.domain.vo.FocusChildSensitiveVo;
 import org.dromara.focus.domain.vo.FocusChildVo;
 import org.dromara.focus.service.IFocusChildService;
@@ -67,6 +68,13 @@ public class FocusChildController extends BaseController {
     @GetMapping("/{id}")
     public R<FocusChildDetailVo> detail(@PathVariable Long id) {
         return R.ok(childService.queryDetail(id));
+    }
+
+    /** 儿童 360° 全景档案（KPI、九维雷达、评估/训练趋势、当前计划目标、评量、观察与时间轴） */
+    @SaCheckPermission("focus:child:query")
+    @GetMapping("/{id}/profile")
+    public R<FocusChildProfileVo> profile(@PathVariable Long id) {
+        return R.ok(childService.queryProfile(id));
     }
 
     /** 查重提示（姓名 + 出生日期 + 证件后四位；仅提示不硬拦） */

@@ -298,3 +298,144 @@ export async function getFocusChildSensitiveApi(id: number | string) {
   );
   return res.data;
 }
+
+/** 360° 档案 · 能力维度 */
+export interface FocusChildProfileDimension {
+  dimensionCode: string;
+  dimensionName: string;
+  maxScore?: string;
+  baselineScore?: string;
+  latestScore?: string;
+  baselineRatio?: string;
+  latestRatio?: string;
+  delta?: string;
+  levelLabel?: string;
+}
+
+/** 360° 档案 · 评估趋势点 */
+export interface FocusChildProfileAssessmentPoint {
+  assessmentId: number | string;
+  assessmentNo?: string;
+  assessType?: string;
+  assessTypeLabel?: string;
+  assessDate?: string;
+  totalScore?: string;
+  ratios?: Record<string, string>;
+}
+
+/** 360° 档案 · 周训练趋势点 */
+export interface FocusChildProfileTrainingWeek {
+  weekStart: string;
+  label: string;
+  sessionCount: number;
+  minutes: number;
+  days: number;
+  completionRate?: null | string;
+}
+
+/** 360° 档案 · 当前计划 */
+export interface FocusChildProfilePlan {
+  id: number | string;
+  planNo?: string;
+  planType?: string;
+  planTypeLabel?: string;
+  versionNo?: number;
+  status?: string;
+  statusLabel?: string;
+  cycleStart?: string;
+  cycleEnd?: string;
+  nextReviewDate?: string;
+  effectiveAt?: string;
+  summary?: string;
+  itemCount?: number;
+  runningItemCount?: number;
+}
+
+export interface FocusChildProfileGoal {
+  id: number | string;
+  goalNo?: string;
+  goalType?: string;
+  dimensionCode?: string;
+  dimensionName?: string;
+  goalDesc?: string;
+  baselineValue?: string;
+  targetValue?: string;
+  status?: string;
+  statusLabel?: string;
+  achieveLevel?: null | string;
+  achieveLabel?: null | string;
+}
+
+export interface FocusChildProfileReview {
+  id: number | string;
+  reviewNo?: string;
+  planNo?: string;
+  planVersion?: number;
+  reviewDate?: string;
+  status?: string;
+  statusLabel?: string;
+  overallRate?: string;
+  comment?: string;
+}
+
+export interface FocusChildProfileObservation {
+  id: number | string;
+  scene?: string;
+  sceneLabel?: string;
+  content?: string;
+  obsTime?: string;
+  recorderName?: string;
+}
+
+export interface FocusChildProfileSession {
+  id: number | string;
+  startTime?: string;
+  durationSec?: number;
+  levelName?: string;
+  planItemNo?: string;
+  accuracy?: string;
+  completion?: string;
+}
+
+export interface FocusChildProfileTimeline {
+  occurredAt?: string;
+  type?: string;
+  title?: string;
+  description?: string;
+}
+
+/** 儿童 360° 全景档案 */
+export interface FocusChildProfile {
+  childId: number | string;
+  ageMonths?: number;
+  trainingDays?: number;
+  totalSessions?: number;
+  totalMinutes?: number;
+  completionRate?: string;
+  assessmentCount?: number;
+  observationCount?: number;
+  reportCount?: number;
+  baselineScore?: string;
+  latestScore?: string;
+  scoreDelta?: string;
+  goalRate?: string;
+  achievedGoalCount?: number;
+  totalGoalCount?: number;
+  dimensions?: FocusChildProfileDimension[];
+  assessmentTrend?: FocusChildProfileAssessmentPoint[];
+  trainingTrend?: FocusChildProfileTrainingWeek[];
+  currentPlan?: FocusChildProfilePlan;
+  goals?: FocusChildProfileGoal[];
+  reviews?: FocusChildProfileReview[];
+  observations?: FocusChildProfileObservation[];
+  recentSessions?: FocusChildProfileSession[];
+  timeline?: FocusChildProfileTimeline[];
+}
+
+/** 儿童 360° 全景档案 GET /focus/child/{id}/profile */
+export async function getFocusChildProfileApi(id: number | string) {
+  const res = await requestClient.get<{ data?: FocusChildProfile }>(
+    `/focus/child/${id}/profile`,
+  );
+  return res.data;
+}

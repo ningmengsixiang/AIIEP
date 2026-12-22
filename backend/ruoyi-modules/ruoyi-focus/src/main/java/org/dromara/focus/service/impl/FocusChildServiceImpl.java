@@ -32,6 +32,7 @@ import org.dromara.focus.domain.vo.FocusChildDuplicateVo;
 import org.dromara.focus.domain.vo.FocusChildExportVo;
 import org.dromara.focus.domain.vo.FocusChildMemberVo;
 import org.dromara.focus.domain.vo.FocusChildOptionsVo;
+import org.dromara.focus.domain.vo.FocusChildProfileVo;
 import org.dromara.focus.domain.vo.FocusChildPlanBriefVo;
 import org.dromara.focus.domain.vo.FocusChildSensitiveVo;
 import org.dromara.focus.domain.vo.FocusChildVo;
@@ -41,6 +42,7 @@ import org.dromara.focus.service.AuditRecorder;
 import org.dromara.focus.service.BizNoGenerator;
 import org.dromara.focus.service.IFocusChildService;
 import org.dromara.focus.service.support.ChildArchivePackageBuilder;
+import org.dromara.focus.service.support.FocusChildProfileBuilder;
 import org.dromara.system.domain.SysDept;
 import org.dromara.system.domain.SysUser;
 import org.dromara.system.domain.vo.SysOssVo;
@@ -102,6 +104,7 @@ public class FocusChildServiceImpl implements IFocusChildService {
     private final AuditRecorder auditRecorder;
     private final BizNoGenerator bizNoGenerator;
     private final ChildArchivePackageBuilder archivePackageBuilder;
+    private final FocusChildProfileBuilder profileBuilder;
     private final JdbcTemplate jdbcTemplate;
     private final SysDeptMapper sysDeptMapper;
     private final SysUserMapper sysUserMapper;
@@ -144,6 +147,13 @@ public class FocusChildServiceImpl implements IFocusChildService {
         vo.setConsents(listConsents(child.getId()));
         vo.setPlans(listPlans(child.getId()));
         return vo;
+    }
+
+    @Override
+    public FocusChildProfileVo queryProfile(Long id) {
+        FocusChild child = requireChild(id);
+        scopeService.assertAccess(child);
+        return profileBuilder.build(child);
     }
 
     @Override
