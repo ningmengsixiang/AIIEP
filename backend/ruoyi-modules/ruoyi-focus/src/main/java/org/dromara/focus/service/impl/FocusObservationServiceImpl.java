@@ -219,6 +219,9 @@ public class FocusObservationServiceImpl implements IFocusObservationService {
         String tenantId = tenantId();
         Long userId = currentUserId();
         FocusObservation existing = requireObservation(tenantId, id);
+        if (StrUtil.isNotBlank(existing.getMirrorFromType())) {
+            throw new ServiceException("家庭/学校观察镜像记录只读，不可修改", 40904);
+        }
         requireAccessibleChild(tenantId, existing.getChildId());
         consentGuard.check(existing.getChildId(), FocusConstants.CONSENT_SCOPE_ASSESS_TRAIN);
         if (bo.getChildId() != null && !Objects.equals(bo.getChildId(), existing.getChildId())) {
@@ -274,6 +277,9 @@ public class FocusObservationServiceImpl implements IFocusObservationService {
         String tenantId = tenantId();
         Long userId = currentUserId();
         FocusObservation existing = requireObservation(tenantId, id);
+        if (StrUtil.isNotBlank(existing.getMirrorFromType())) {
+            throw new ServiceException("家庭/学校观察镜像记录只读，不可删除", 40904);
+        }
         requireAccessibleChild(tenantId, existing.getChildId());
         consentGuard.check(existing.getChildId(), FocusConstants.CONSENT_SCOPE_ASSESS_TRAIN);
         if (!Objects.equals(existing.getRecorderId(), userId) && !scopeService.isAdmin()) {
@@ -485,11 +491,34 @@ public class FocusObservationServiceImpl implements IFocusObservationService {
             }
             Date deadline = o.getCreateTime() == null ? null : new Date(o.getCreateTime().getTime()
                 + FocusConstants.OBS_EDIT_WINDOW_HOURS * 3600_000L);
-            vo.setEditable(Objects.equals(o.getRecorderId(), currentUserId) && deadline != null
-                && !now.after(deadline));
+            vo.setMirrorFromType(o.getMirrorFromType());
+            vo.setMirrorFromId(o.getMirrorFromId());
+            vo.setMirrorReadonly(StrUtil.isNotBlank(o.getMirrorFromType()));
+            vo.setDataSourceLabel(dataSourceLabel(o));
+            vo.setEditable(StrUtil.isBlank(o.getMirrorFromType()) && Objects.equals(o.getRecorderId(), currentUserId)
+                && deadline != null && !now.after(deadline));
             result.add(vo);
         }
         return result;
+    }
+
+    private String dataSourceLabel(FocusObservation o) {
+        if ("4".equals(o.getMirrorFromType()) || "4".equals(o.getDataSource())) {
+            return "家庭";
+        }
+        if ("5".equals(o.getMirrorFromType()) || "5".equals(o.getDataSource())) {
+            return "学校";
+        }
+        if (FocusConstants.OBS_DATA_SOURCE_DEVICE.equals(o.getDataSource())) {
+            return "设备采集";
+        }
+        if (FocusConstants.OBS_DATA_SOURCE_PRO.equals(o.getDataSource())) {
+            return "专业观察";
+        }
+        if ("3".equals(o.getDataSource())) {
+            return "模拟数据";
+        }
+        return o.getDataSource();
     }
 
     private Map<Long, String> userNames(String tenantId, Collection<Long> userIds) {

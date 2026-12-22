@@ -40,7 +40,12 @@ public class FocusObservationVo implements Serializable {
     private String recorderName;
     /** 数据来源（1设备 2专业观察 3模拟数据） */
     private String dataSource;
+    private String dataSourceLabel;
     private String remark;
+    /** 镜像来源类型（4家庭 5学校；非空为只读镜像） */
+    private String mirrorFromType;
+    private Long mirrorFromId;
+    private Boolean mirrorReadonly;
     /** 当前登录人是否可编辑（仅本人且 24 小时内） */
     private Boolean editable;
     private Date createTime;

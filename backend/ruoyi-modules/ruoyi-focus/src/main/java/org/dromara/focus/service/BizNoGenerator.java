@@ -153,6 +153,11 @@ public class BizNoGenerator {
         return next(FocusConstants.PREFIX_HOME_TASK);
     }
 
+    /** 居家干预指导内容编号：GL-YYYY-######（租户内按年；与平台主索引同前缀但租户不同） */
+    public String nextGuidanceNo() {
+        return next(FocusConstants.PREFIX_GLOBAL_INDEX);
+    }
+
     public String nextRescueNo() {
         return next(FocusConstants.PREFIX_RESCUE);
     }

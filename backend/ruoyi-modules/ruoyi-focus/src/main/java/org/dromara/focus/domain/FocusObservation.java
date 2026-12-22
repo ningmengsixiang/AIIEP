@@ -54,6 +54,12 @@ public class FocusObservation extends TenantEntity {
     /** 备注 */
     private String remark;
 
+    /** 镜像来源类型（4家庭 5学校；非空为只读镜像） */
+    private String mirrorFromType;
+
+    /** 镜像来源记录ID */
+    private Long mirrorFromId;
+
     /** 删除标志（0存在 1删除） */
     @TableLogic
     private String delFlag;

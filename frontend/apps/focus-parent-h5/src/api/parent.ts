@@ -388,3 +388,97 @@ export function parentMediaUrl(fileId: string) {
   const base = (import.meta.env.VITE_GLOB_API_URL as string) || '/prod-api';
   return `${base.replace(/\/$/, '')}/media/${fileId}`;
 }
+
+/* ===== T33 居家指导库与家庭观察 ===== */
+export interface ParentGuidance {
+  id: number;
+  title: string;
+  dimension: string;
+  dimensionLabel: string;
+  ageMin?: number;
+  ageMax?: number;
+  ageRange: string;
+  sceneTags: string[];
+  contentType: string;
+  contentTypeLabel: string;
+  mediaIds: string[];
+  mediaUrls: string[];
+  body: string;
+  viewCount: number;
+  isAiGenerated?: string;
+  aiFlag?: string;
+  updateTime?: string;
+}
+
+export interface ParentGuidanceListResult {
+  list: ParentGuidance[];
+  total: number;
+  pageNum: number;
+  pageSize: number;
+}
+
+export interface ParentFamilyObservation {
+  id: number;
+  childId: number;
+  childNo?: string;
+  childNameMask?: string;
+  guardianId?: number;
+  guardianNameMask?: string;
+  scene: string;
+  sceneLabel: string;
+  behaviorTags: string[];
+  behaviorLabels: string[];
+  freqOrDuration: string;
+  contextDesc: string;
+  photoFileIds: string[];
+  photoUrls: string[];
+  status: string;
+  statusLabel: string;
+  reviewerName?: string;
+  reviewComment?: string;
+  mirrorObservationId?: number;
+  dataSource?: string;
+  createTime?: string;
+  updateTime?: string;
+}
+
+export function getParentLibraryApi(params?: {
+  dimension?: string;
+  age?: number;
+  scene?: string;
+  keyword?: string;
+  pageNum?: number;
+  pageSize?: number;
+}) {
+  return request<ParentGuidanceListResult>({ method: 'GET', url: '/parent/library', params });
+}
+
+export function getParentLibraryDetailApi(id: string) {
+  return request<ParentGuidance>({
+    method: 'GET',
+    url: `/parent/library/${encodeURIComponent(id)}`,
+  });
+}
+
+export function getParentFamilyObservationsApi(childId?: string) {
+  return request<ParentFamilyObservation[]>({
+    method: 'GET',
+    url: '/parent/family-observations',
+    params: childId ? { childId } : undefined,
+  });
+}
+
+export function submitParentFamilyObservationApi(data: {
+  childId: number;
+  scene: string;
+  behaviorTags: string[];
+  freqOrDuration: string;
+  contextDesc: string;
+  photoFileIds?: string[];
+}) {
+  return request<ParentFamilyObservation>({
+    method: 'POST',
+    url: '/parent/family-observations',
+    data,
+  });
+}

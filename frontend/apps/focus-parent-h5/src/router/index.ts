@@ -53,7 +53,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/library',
     name: 'library',
-    component: PlaceholderView,
+    component: () => import('#/views/Library.vue'),
     meta: {
       title: '居家指导库',
       tab: 'library',
@@ -65,7 +65,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/library/:id',
     name: 'library-detail',
-    component: PlaceholderView,
+    component: () => import('#/views/LibraryDetail.vue'),
     meta: {
       title: '指导详情',
       icon: 'notes-o',
@@ -87,7 +87,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/observation/new',
     name: 'observation-new',
-    component: PlaceholderView,
+    component: () => import('#/views/ObservationNew.vue'),
     meta: {
       title: '家庭观察',
       requiresChild: true,
