@@ -30,6 +30,30 @@ const captcha = reactive<CaptchaResult>({
 const notice = ref('');
 const message = ref('');
 const submitting = ref(false);
+const demoLoadingKey = ref('');
+const demoError = ref('');
+
+interface DemoAccount {
+  key: string;
+  role: string;
+  username: string;
+  desc: string;
+}
+
+const demoAccounts: DemoAccount[] = [
+  {
+    key: 'teacher-a',
+    role: '康复教师 A',
+    username: 'zhishan_teacher_a',
+    desc: '陈小满、林朵朵 · 13 个任务',
+  },
+  {
+    key: 'teacher-b',
+    role: '康复教师 B',
+    username: 'zhishan_teacher_b',
+    desc: '周宇航 · 7 个任务',
+  },
+];
 
 async function loadCaptcha(): Promise<void> {
   try {
@@ -56,6 +80,42 @@ function friendlyError(error: unknown): string {
   return '登录没有成功，请再试一次';
 }
 
+async function enterAfterLogin(tenantId: string): Promise<void> {
+  setLastTenant(tenantId);
+  const redirect =
+    typeof route.query.redirect === 'string' &&
+    route.query.redirect.startsWith('/') &&
+    !route.query.redirect.startsWith('//')
+      ? route.query.redirect
+      : '/';
+  await router.replace(redirect);
+}
+
+async function handleDemoLogin(account: DemoAccount): Promise<void> {
+  if (submitting.value) return;
+  message.value = '';
+  demoError.value = '';
+  if (captcha.captchaEnabled) {
+    demoError.value = '当前环境已开启图形验证码，请先在上方输入验证码后登录';
+    return;
+  }
+  demoLoadingKey.value = account.key;
+  submitting.value = true;
+  try {
+    await auth.login({
+      password: 'Zs@123456',
+      tenantId: '813599',
+      username: account.username,
+    });
+    await enterAfterLogin('813599');
+  } catch (error) {
+    demoError.value = friendlyError(error);
+  } finally {
+    demoLoadingKey.value = '';
+    submitting.value = false;
+  }
+}
+
 async function handleSubmit(): Promise<void> {
   message.value = '';
   const tenantId = form.tenantId.trim();
@@ -77,14 +137,7 @@ async function handleSubmit(): Promise<void> {
       username,
       uuid: captcha.uuid || undefined,
     });
-    setLastTenant(tenantId);
-    const redirect =
-      typeof route.query.redirect === 'string' &&
-      route.query.redirect.startsWith('/') &&
-      !route.query.redirect.startsWith('//')
-        ? route.query.redirect
-        : '/';
-    await router.replace(redirect);
+    await enterAfterLogin(tenantId);
   } catch (error) {
     message.value = friendlyError(error);
     form.captchaCode = '';
@@ -130,6 +183,34 @@ onMounted(() => {
         <div>
           <h2 class="login-form__title">老师登录</h2>
           <p class="login-form__sub">输入机构和账号，开始今天的陪伴</p>
+        </div>
+
+        <div class="login-demo" aria-label="演示账号一键进入">
+          <div class="login-demo__head">
+            <span class="login-demo__title">演示账号 · 一键进入</span>
+            <span class="login-demo__hint">智善儿童康复医院</span>
+          </div>
+          <div class="login-demo__grid">
+            <button
+              v-for="account in demoAccounts"
+              :key="account.key"
+              :class="{ 'is-loading': demoLoadingKey === account.key }"
+              :disabled="submitting"
+              class="login-demo__card"
+              type="button"
+              @click="handleDemoLogin(account)"
+            >
+              <span class="login-demo__badge">老师端</span>
+              <span class="login-demo__role">{{ account.role }}</span>
+              <span class="login-demo__desc">{{ account.desc }}</span>
+              <span class="login-demo__arrow">
+                {{ demoLoadingKey === account.key ? '正在进入…' : '一键进入 →' }}
+              </span>
+            </button>
+          </div>
+          <p v-if="demoError" class="login-demo__error" role="alert">
+            {{ demoError }}
+          </p>
         </div>
 
         <p v-if="notice" class="login-form__notice" role="status">
@@ -439,5 +520,99 @@ onMounted(() => {
   .login-brand__lead {
     font-size: 18px;
   }
+}
+
+.login-demo {
+  padding: var(--space-3) var(--space-4);
+  background: linear-gradient(145deg, #fbf8ff 0%, #f3edff 100%);
+  border: 1px solid #e6dcff;
+  border-radius: var(--radius-lg);
+}
+
+.login-demo__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.login-demo__title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--aiep-purple-700);
+}
+
+.login-demo__hint {
+  font-size: 11px;
+  color: var(--ink-500);
+}
+
+.login-demo__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.login-demo__card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 9px 11px;
+  text-align: left;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #e7def8;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(76 29 149 / 5%);
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.login-demo__card:hover:not(:disabled) {
+  border-color: var(--aiep-purple-400);
+  box-shadow: 0 6px 16px rgb(109 40 217 / 12%);
+  transform: translateY(-1px);
+}
+
+.login-demo__card:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.login-demo__badge {
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #5b21b6;
+  background: #ede9fe;
+  border-radius: 999px;
+}
+
+.login-demo__role {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-700);
+}
+
+.login-demo__desc {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--ink-500);
+}
+
+.login-demo__arrow {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--aiep-purple-700);
+}
+
+.login-demo__error {
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  color: var(--state-coral);
 }
 </style>

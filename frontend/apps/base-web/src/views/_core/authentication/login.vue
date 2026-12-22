@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { VbenFormSchema } from '@vben/common-ui';
 
-import { computed, markRaw, onMounted } from 'vue';
+import { computed, markRaw, onMounted, ref } from 'vue';
 
 import { AuthenticationLogin, z } from '@vben/common-ui';
 import { $t } from '@vben/locales';
@@ -14,6 +14,86 @@ import { captchaState, refreshCaptcha } from './captcha-state';
 defineOptions({ name: 'Login' });
 
 const authStore = useAuthStore();
+
+const demoError = ref('');
+const demoLoadingKey = ref('');
+
+interface DemoAccount {
+  key: string;
+  endLabel: string;
+  roleLabel: string;
+  desc: string;
+  tenantId: string;
+  username: string;
+  password: string;
+  tone: 'gold' | 'lavender' | 'mint' | 'sky';
+}
+
+const demoAccounts: DemoAccount[] = [
+  {
+    key: 'platform',
+    endLabel: '平台端',
+    roleLabel: '平台管理员',
+    desc: '平台运营 / 租户与套餐管理',
+    tenantId: '000000',
+    username: 'admin',
+    password: 'admin123',
+    tone: 'gold',
+  },
+  {
+    key: 'org',
+    endLabel: '机构端',
+    roleLabel: '院长账号',
+    desc: '济宁智善儿童康复医院 · 全院数据',
+    tenantId: '813599',
+    username: 'zhishan',
+    password: 'Zs@123456',
+    tone: 'lavender',
+  },
+  {
+    key: 'teacher-a',
+    endLabel: '老师端',
+    roleLabel: '康复教师 A',
+    desc: '陈小满 / 林朵朵 · 13 个儿童端任务',
+    tenantId: '813599',
+    username: 'zhishan_teacher_a',
+    password: 'Zs@123456',
+    tone: 'mint',
+  },
+  {
+    key: 'teacher-b',
+    endLabel: '老师端',
+    roleLabel: '康复教师 B',
+    desc: '周宇航 · 7 个儿童端任务',
+    tenantId: '813599',
+    username: 'zhishan_teacher_b',
+    password: 'Zs@123456',
+    tone: 'sky',
+  },
+];
+
+async function handleDemoLogin(account: DemoAccount) {
+  if (authStore.loginLoading) return;
+  demoError.value = '';
+  if (captchaState.enabled) {
+    demoError.value = '当前环境已开启图形验证码，请先在上方表单填写验证码后登录';
+    return;
+  }
+  demoLoadingKey.value = account.key;
+  try {
+    await authStore.authLogin({
+      password: account.password,
+      tenantId: account.tenantId,
+      username: account.username,
+      uuid: captchaState.uuid,
+    });
+  } catch {
+    demoError.value = '一键登录没有成功，请稍后重试或使用上方账号密码登录';
+    refreshCaptcha();
+  } finally {
+    demoLoadingKey.value = '';
+  }
+}
 
 onMounted(refreshCaptcha);
 
@@ -96,6 +176,33 @@ async function handleSubmit(values: Record<string, any>) {
       </template>
     </AuthenticationLogin>
 
+    <section class="demo-entry" aria-label="演示账号一键进入">
+      <div class="demo-entry__head">
+        <span class="demo-entry__title">演示账号 · 一键进入</span>
+        <span class="demo-entry__sub">按端选择账号，点击直接登录</span>
+      </div>
+      <div class="demo-entry__grid">
+        <button
+          v-for="account in demoAccounts"
+          :key="account.key"
+          :class="[`demo-card--${account.tone}`, { 'is-loading': demoLoadingKey === account.key }]"
+          :disabled="authStore.loginLoading"
+          class="demo-card"
+          type="button"
+          @click="handleDemoLogin(account)"
+        >
+          <span class="demo-card__top">
+            <span class="demo-card__end">{{ account.endLabel }}</span>
+            <span class="demo-card__arrow">{{ demoLoadingKey === account.key ? '登录中…' : '进入 →' }}</span>
+          </span>
+          <span class="demo-card__role">{{ account.roleLabel }}</span>
+          <span class="demo-card__desc">{{ account.desc }}</span>
+        </button>
+      </div>
+      <p v-if="demoError" class="demo-entry__error" role="alert">{{ demoError }}</p>
+      <p class="demo-entry__foot">演示机构：济宁智善儿童康复医院（租户号 813599）</p>
+    </section>
+
     <p class="login-security">账号登录受安全审计保护，请妥善保管密码</p>
   </div>
 </template>
@@ -154,5 +261,135 @@ async function handleSubmit(values: Record<string, any>) {
   background: var(--base-success);
   border-radius: 50%;
   box-shadow: 0 0 0 3px rgb(82 168 119 / 14%);
+}
+</style>
+
+
+<style scoped>
+.demo-entry {
+  padding: 14px 16px 12px;
+  margin-top: 16px;
+  background: linear-gradient(145deg, #faf7ff 0%, #f4f0ff 100%);
+  border: 1px solid #e7ddff;
+  border-radius: 16px;
+}
+
+.demo-entry__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.demo-entry__title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #3b2372;
+  letter-spacing: 0.02em;
+}
+
+.demo-entry__sub {
+  font-size: 11px;
+  color: #8a7aa8;
+}
+
+.demo-entry__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.demo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  padding: 9px 11px;
+  text-align: left;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #e8e1f5;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(76 29 149 / 4%);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.demo-card:hover:not(:disabled) {
+  border-color: #8b5cf6;
+  box-shadow: 0 6px 16px rgb(109 40 217 / 12%);
+  transform: translateY(-1px);
+}
+
+.demo-card:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.demo-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.demo-card__end {
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.demo-card--gold .demo-card__end {
+  color: #8a5b00;
+  background: #fff3cf;
+}
+
+.demo-card--lavender .demo-card__end {
+  color: #5b21b6;
+  background: #ede9fe;
+}
+
+.demo-card--mint .demo-card__end {
+  color: #0f766e;
+  background: #d7f7ed;
+}
+
+.demo-card--sky .demo-card__end {
+  color: #0369a1;
+  background: #dcf2ff;
+}
+
+.demo-card__arrow {
+  font-size: 10px;
+  color: #8b5cf6;
+}
+
+.demo-card__role {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #241540;
+}
+
+.demo-card__desc {
+  font-size: 10px;
+  line-height: 1.35;
+  color: #7c6d96;
+}
+
+.demo-entry__error {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: #cf3d3d;
+}
+
+.demo-entry__foot {
+  margin: 9px 0 0;
+  font-size: 10px;
+  color: #9a8db3;
+  text-align: center;
 }
 </style>
