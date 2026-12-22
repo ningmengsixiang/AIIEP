@@ -10,6 +10,20 @@ import { useAuthStore } from '#/store';
 
 import { generateAccess } from './access';
 
+/** 兼容旧链接 / 菜单拍平前的父级路径，避免落到 404 */
+const LEGACY_PATH_REDIRECTS: Record<string, string> = {
+  '/home': '/focus/workbench',
+  '/focus/assessment': '/focus/assessment/index',
+  '/focus/audit': '/focus/audit/index',
+  '/focus/child': '/focus/child/index',
+  '/focus/config': '/focus/config/dimension',
+  '/focus/dashboard': '/focus/dashboard/org',
+  '/focus/plan': '/focus/plan/index',
+  '/focus/report': '/focus/report/index',
+  '/focus/rescue': '/focus/rescue/record',
+  '/focus/train': '/focus/train/plan',
+};
+
 /**
  * 通用守卫配置
  * @param router
@@ -19,6 +33,11 @@ function setupCommonGuard(router: Router) {
   const loadedPaths = new Set<string>();
 
   router.beforeEach((to) => {
+    const normalizedPath = to.path.replace(/\/+$/, '') || '/';
+    const legacyRedirect = LEGACY_PATH_REDIRECTS[normalizedPath];
+    if (legacyRedirect) {
+      return { path: legacyRedirect, query: to.query, replace: true };
+    }
     to.meta.loaded = loadedPaths.has(to.path);
 
     // 页面加载进度条

@@ -151,6 +151,14 @@ function moduleLabel(module?: string) {
   return MODULE_LABELS[module ?? ''] ?? module ?? '—';
 }
 
+function fmtDate(value?: string) {
+  return value ? value.slice(0, 10) : '-';
+}
+
+function fmtClock(value?: string) {
+  return value ? value.slice(11, 19) : '-';
+}
+
 function prettyJson(text?: string) {
   if (!text) {
     return '—';
@@ -185,7 +193,7 @@ const formOptions: VbenFormProps = {
       componentProps: {
         allowClear: true,
         options: ACTION_OPTIONS,
-        placeholder: '请选择动作（如：导出）',
+        placeholder: '选择动作',
       },
       fieldName: 'action',
       label: '动作',
@@ -195,7 +203,7 @@ const formOptions: VbenFormProps = {
       componentProps: {
         allowClear: true,
         options: MODULE_OPTIONS,
-        placeholder: '请选择模块',
+        placeholder: '选择模块',
       },
       fieldName: 'module',
       label: '模块',
@@ -208,7 +216,7 @@ const formOptions: VbenFormProps = {
     },
     {
       component: 'Input',
-      componentProps: { placeholder: '对象类型（如 org_profile）' },
+      componentProps: { placeholder: '对象类型' },
       fieldName: 'objType',
       label: '对象类型',
     },
@@ -220,7 +228,7 @@ const formOptions: VbenFormProps = {
           { label: '成功', value: '1' },
           { label: '失败', value: '0' },
         ],
-        placeholder: '请选择结果',
+        placeholder: '结果',
       },
       fieldName: 'result',
       label: '结果',
@@ -240,39 +248,15 @@ const formOptions: VbenFormProps = {
 
 const gridOptions: VxeTableGridOptions = {
   columns: [
-    { title: '序号', type: 'seq', width: 60 },
-    { field: 'opTime', title: '操作时间', width: 170 },
-    { field: 'userName', title: '操作人', width: 110 },
-    { field: 'roleName', title: '角色', width: 150 },
-    {
-      field: 'module',
-      slots: { default: 'module' },
-      title: '模块',
-      width: 110,
-    },
-    {
-      field: 'action',
-      slots: { default: 'action' },
-      title: '动作',
-      width: 110,
-    },
-    { field: 'objType', title: '对象类型', width: 120 },
-    { field: 'objName', title: '对象名称', minWidth: 140 },
-    { field: 'objId', title: '对象 ID', width: 110 },
-    {
-      field: 'result',
-      slots: { default: 'result' },
-      title: '结果',
-      width: 80,
-    },
-    { field: 'ip', title: 'IP', width: 120 },
-    {
-      field: 'detail',
-      fixed: 'right',
-      slots: { default: 'detail' },
-      title: '操作',
-      width: 80,
-    },
+    { title: '序号', type: 'seq', width: 50 },
+    { field: 'opTime', slots: { default: 'time' }, title: '操作时间', width: 118 },
+    { field: 'userName', slots: { default: 'user' }, title: '操作人', width: 130 },
+    { field: 'module', slots: { default: 'module' }, title: '模块', width: 82 },
+    { field: 'action', slots: { default: 'action' }, title: '动作', width: 118 },
+    { field: 'objName', slots: { default: 'object' }, title: '对象', minWidth: 235 },
+    { field: 'result', slots: { default: 'result' }, title: '结果', width: 68 },
+    { field: 'ip', title: 'IP', width: 96 },
+    { field: 'detail', fixed: 'right', slots: { default: 'detail' }, title: '操作', width: 58 },
   ],
   height: 'auto',
   keepSource: true,
@@ -289,6 +273,20 @@ const gridOptions: VxeTableGridOptions = {
 
 <template>
   <BaseSearchTablePage :form-options="formOptions" :grid-options="gridOptions">
+    <template #time="{ row }">
+      <div class="audit-cell">
+        <span class="audit-date">{{ fmtDate(row.opTime) }}</span>
+        <span class="audit-sub">{{ fmtClock(row.opTime) }}</span>
+      </div>
+    </template>
+    <template #user="{ row }">
+      <div class="audit-cell">
+        <span class="audit-user" :title="row.userName || ''">
+          {{ row.userName || '-' }}
+        </span>
+        <span class="audit-sub">{{ row.roleName || '-' }}</span>
+      </div>
+    </template>
     <template #module="{ row }">
       {{ moduleLabel(row.module) }}
     </template>
@@ -303,6 +301,20 @@ const gridOptions: VxeTableGridOptions = {
         :text="row.result === '1' ? '成功' : '失败'"
         :tone="row.result === '1' ? 'green' : 'red'"
       />
+    </template>
+    <template #object="{ row }">
+      <div class="audit-cell">
+        <span class="audit-obj-name" :title="row.objName || ''">
+          {{ row.objName || '—' }}
+        </span>
+        <span
+          class="audit-sub audit-obj-meta"
+          :title="`${row.objType || ''} ${row.objId || ''}`.trim()"
+        >
+          {{ row.objType || '—' }}
+          <template v-if="row.objId"> · {{ row.objId }}</template>
+        </span>
+      </div>
     </template>
     <template #detail="{ row }">
       <Button size="small" type="link" @click="openDetail(row)">详情</Button>
@@ -365,6 +377,56 @@ const gridOptions: VxeTableGridOptions = {
 </template>
 
 <style scoped>
+.audit-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.audit-date {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--base-ink);
+  white-space: nowrap;
+}
+
+.audit-user {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--base-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-sub {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--base-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-obj-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--base-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-obj-meta {
+  display: block;
+}
+
 .base-code-block {
   max-height: 200px;
   padding: 8px 12px;

@@ -519,14 +519,14 @@ async function submitInvalidate() {
     await invalidateFocusAssessmentApi(assessmentId.value, { reason });
     message.success('评估已作废');
     invalidateOpen.value = false;
-    router.push('/focus/assessment');
+    router.push('/focus/assessment/index');
   } finally {
     invalidateSaving.value = false;
   }
 }
 
 function backToList() {
-  router.push('/focus/assessment');
+  router.push('/focus/assessment/index');
 }
 
 onMounted(async () => {

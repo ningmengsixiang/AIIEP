@@ -104,6 +104,14 @@ function fmtTime(value?: string) {
   return value ? value.replace('T', ' ').slice(0, 19) : '-';
 }
 
+function fmtDate(value?: string) {
+  return value ? value.replace('T', ' ').slice(0, 10) : '-';
+}
+
+function fmtClock(value?: string) {
+  return value ? value.replace('T', ' ').slice(11, 19) : '-';
+}
+
 function durationText(sec?: number) {
   if (sec === null || sec === undefined) {
     return '-';
@@ -117,7 +125,7 @@ const formOptions = computed<VbenFormProps>(() => ({
   schema: [
     {
       component: 'Input',
-      componentProps: { placeholder: '场次ID / 设备标识' },
+      componentProps: { placeholder: '场次ID / 设备' },
       fieldName: 'keyword',
       label: '关键字',
     },
@@ -165,61 +173,16 @@ const formOptions = computed<VbenFormProps>(() => ({
 
 const gridOptions: VxeTableGridOptions = {
   columns: [
-    { title: '序号', type: 'seq', width: 60 },
-    {
-      field: 'sessionId',
-      slots: { default: 'sessionId' },
-      title: '场次ID',
-      width: 190,
-    },
-    {
-      field: 'childName',
-      slots: { default: 'child' },
-      title: '儿童 / 计划',
-      width: 190,
-    },
-    {
-      field: 'planItemNo',
-      slots: { default: 'content' },
-      title: '训练内容',
-      minWidth: 220,
-    },
-    {
-      field: 'levelName',
-      slots: { default: 'level' },
-      title: '关卡',
-      width: 150,
-    },
-    {
-      field: 'startTime',
-      slots: { default: 'time' },
-      title: '开始 / 结束',
-      width: 190,
-    },
-    {
-      field: 'durationSec',
-      slots: { default: 'duration' },
-      title: '时长',
-      width: 110,
-    },
-    {
-      field: 'status',
-      slots: { default: 'status' },
-      title: '状态',
-      width: 110,
-    },
-    {
-      field: 'source',
-      slots: { default: 'source' },
-      title: '来源',
-      width: 120,
-    },
-    {
-      fixed: 'right',
-      slots: { default: 'action' },
-      title: '操作',
-      width: 160,
-    },
+    { title: '序号', type: 'seq', width: 50 },
+    { field: 'sessionId', slots: { default: 'sessionId' }, title: '场次ID', width: 138 },
+    { field: 'childName', slots: { default: 'child' }, title: '儿童 / 计划', width: 108 },
+    { field: 'planItemNo', slots: { default: 'content' }, title: '训练内容', minWidth: 155 },
+    { field: 'levelName', slots: { default: 'level' }, title: '关卡', width: 92 },
+    { field: 'startTime', slots: { default: 'time' }, title: '开始 / 结束', width: 135 },
+    { field: 'durationSec', slots: { default: 'duration' }, title: '时长', width: 76 },
+    { field: 'status', slots: { default: 'status' }, title: '状态', width: 70 },
+    { field: 'source', slots: { default: 'source' }, title: '来源', width: 82 },
+    { fixed: 'right', slots: { default: 'action' }, title: '操作', width: 130 },
   ],
   height: 'auto',
   keepSource: true,
@@ -589,8 +552,10 @@ onMounted(async () => {
       </template>
       <template #time="{ row }">
         <div class="ss-cell">
-          <span class="ss-cell__title">{{ fmtTime(row.startTime) }}</span>
-          <span class="ss-cell__sub">{{ fmtTime(row.endTime) }}</span>
+          <span class="ss-cell__title">{{ fmtDate(row.startTime) }}</span>
+          <span class="ss-cell__sub ss-cell__time">
+            {{ fmtClock(row.startTime) }}–{{ fmtClock(row.endTime) }}
+          </span>
         </div>
       </template>
       <template #duration="{ row }">
@@ -949,7 +914,20 @@ onMounted(async () => {
 }
 
 .ss-link {
+  display: block;
+  width: 100%;
   padding: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ss-link :deep(span) {
+  display: inline;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ss-cell {
@@ -957,16 +935,26 @@ onMounted(async () => {
   flex-direction: column;
   gap: 2px;
   align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .ss-cell__title {
   font-size: 13px;
+  line-height: 1.4;
   color: var(--base-ink);
+  overflow-wrap: anywhere;
 }
 
 .ss-cell__sub {
   font-size: 12px;
+  line-height: 1.35;
   color: var(--base-muted);
+}
+
+.ss-cell__time {
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .ss-json {

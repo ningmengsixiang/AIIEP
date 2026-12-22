@@ -206,7 +206,7 @@ const columns = [
 ];
 
 function backToList() {
-  router.push('/focus/assessment');
+  router.push('/focus/assessment/index');
 }
 
 onMounted(async () => {

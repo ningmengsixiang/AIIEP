@@ -113,12 +113,6 @@ function scopeText(row: FocusDataGrantRecord) {
           .filter(Boolean);
   return labels.length > 0 ? labels.join('、') : '-';
 }
-function revokeText(row: FocusDataGrantRecord) {
-  if (!row.revokeReason) return '-';
-  return row.revokeTime
-    ? `${row.revokeReason}（${row.revokeTime}）`
-    : row.revokeReason;
-}
 
 function onModeChange() {
   refreshKey.value++;
@@ -192,34 +186,34 @@ const gridOptions = computed<VxeTableGridOptions>(() => {
   if (viewMode.value === 'received') {
     return {
       columns: [
-        { title: '序号', type: 'seq', width: 60 },
-        { field: 'grantNo', title: '授权编号', width: 140 },
-        { field: 'childName', title: '儿童姓名', width: 120 },
-        { field: 'childNo', title: '儿童编号', width: 120 },
+        { title: '序号', type: 'seq', width: 50 },
+        { field: 'grantNo', title: '授权编号', width: 120 },
+        { field: 'childName', title: '儿童姓名', width: 78 },
+        { field: 'childNo', title: '儿童编号', width: 88 },
         {
           field: 'fromTenantId',
           slots: { default: 'fromTenant' },
           title: '授权机构',
-          minWidth: 200,
+          minWidth: 125,
         },
         {
           field: 'scopeLabels',
           slots: { default: 'scope' },
           title: '授权范围',
-          minWidth: 170,
+          minWidth: 125,
         },
-        { field: 'expireTime', title: '到期时间', width: 160 },
+        { field: 'expireTime', title: '到期时间', width: 120 },
         {
           field: 'status',
           slots: { default: 'status' },
           title: '状态',
-          width: 90,
+          width: 82,
         },
         {
           fixed: 'right',
           slots: { default: 'action' },
           title: '操作',
-          width: 90,
+          width: 75,
         },
       ],
       height: 'auto',
@@ -236,42 +230,41 @@ const gridOptions = computed<VxeTableGridOptions>(() => {
   }
   return {
     columns: [
-      { title: '序号', type: 'seq', width: 60 },
-      { field: 'grantNo', title: '授权编号', width: 140 },
-      { field: 'childName', title: '儿童姓名', width: 120 },
-      { field: 'childNo', title: '儿童编号', width: 120 },
+      { title: '序号', type: 'seq', width: 50 },
+      { field: 'grantNo', title: '授权编号', width: 118 },
+      { field: 'childName', title: '儿童姓名', width: 78 },
       {
         field: 'toTenantId',
         slots: { default: 'toTenant' },
         title: '接收机构',
-        minWidth: 200,
+        minWidth: 120,
       },
       {
         field: 'scopeLabels',
         slots: { default: 'scope' },
         title: '授权范围',
-        minWidth: 170,
+        minWidth: 102,
       },
-      { field: 'startTime', title: '开始时间', width: 160 },
-      { field: 'expireTime', title: '到期时间', width: 160 },
+      { field: 'startTime', title: '开始时间', width: 112 },
+      { field: 'expireTime', title: '到期时间', width: 112 },
       {
         field: 'status',
         slots: { default: 'status' },
         title: '状态',
-        width: 90,
+        width: 82,
       },
-      { field: 'reason', title: '授权原因', minWidth: 140 },
+      { field: 'reason', title: '授权原因', minWidth: 88 },
       {
         field: 'revokeReason',
         slots: { default: 'revoke' },
         title: '撤销信息',
-        minWidth: 180,
+        minWidth: 115,
       },
       {
         fixed: 'right',
         slots: { default: 'action' },
         title: '操作',
-        width: 90,
+        width: 72,
       },
     ],
     height: 'auto',
@@ -557,7 +550,16 @@ onMounted(async () => {
       {{ tenantText(row.fromTenantName, row.fromTenantId) }}
     </template>
     <template #scope="{ row }">{{ scopeText(row) }}</template>
-    <template #revoke="{ row }">{{ revokeText(row) }}</template>
+    <template #revoke="{ row }">
+      <div v-if="row.revokeReason" class="dg-revoke">
+        <span>{{ row.revokeReason }}</span>
+        <span v-if="row.revokeTime" class="dg-revoke__time">
+          {{ row.revokeTime.replace('T', ' ').slice(0, 10) }}<br />
+          {{ row.revokeTime.replace('T', ' ').slice(11, 19) }}
+        </span>
+      </div>
+      <template v-else>-</template>
+    </template>
     <template #status="{ row }">
       <BaseStatusTag
         :text="statusText(row.status)"
@@ -735,6 +737,23 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.dg-revoke {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  align-items: flex-start;
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.dg-revoke__time {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--base-muted);
+  white-space: nowrap;
+}
+
 .grant-code-block {
   max-height: 240px;
   padding: 8px 12px;

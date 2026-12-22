@@ -137,54 +137,15 @@ const formOptions = computed<VbenFormProps>(() => ({
 
 const gridOptions: VxeTableGridOptions = {
   columns: [
-    { title: '序号', type: 'seq', width: 55 },
-    {
-      field: 'rescueNo',
-      slots: { default: 'rescue' },
-      title: '救助编号',
-      width: 165,
-    },
-    {
-      field: 'childName',
-      slots: { default: 'child' },
-      title: '儿童',
-      width: 150,
-    },
-    {
-      field: 'status',
-      slots: { default: 'status' },
-      title: '状态',
-      width: 140,
-    },
-    {
-      field: 'rescueTypeLabel',
-      title: '救助类型',
-      width: 160,
-    },
-    {
-      field: 'period',
-      slots: { default: 'period' },
-      title: '有效期',
-      width: 180,
-    },
-    {
-      field: 'agreementNo',
-      slots: { default: 'agreement' },
-      title: '协议 / 备案号',
-      minWidth: 170,
-    },
-    {
-      field: 'expiry',
-      slots: { default: 'expiry' },
-      title: '到期提醒',
-      width: 130,
-    },
-    {
-      fixed: 'right',
-      slots: { default: 'action' },
-      title: '操作',
-      width: 190,
-    },
+    { title: '序号', type: 'seq', width: 50 },
+    { field: 'rescueNo', slots: { default: 'rescue' }, title: '救助编号', width: 115 },
+    { field: 'childName', slots: { default: 'child' }, title: '儿童', width: 105 },
+    { field: 'status', slots: { default: 'status' }, title: '状态', width: 90 },
+    { field: 'rescueTypeLabel', title: '救助类型', width: 115 },
+    { field: 'period', slots: { default: 'period' }, title: '有效期', width: 135 },
+    { field: 'agreementNo', slots: { default: 'agreement' }, title: '协议 / 备案号', minWidth: 105 },
+    { field: 'expiry', slots: { default: 'expiry' }, title: '到期提醒', width: 114 },
+    { fixed: 'right', slots: { default: 'action' }, title: '操作', width: 145 },
   ],
   height: 'auto',
   keepSource: true,

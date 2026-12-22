@@ -11,6 +11,7 @@
 | 业务模块 | `backend/ruoyi-modules/ruoyi-focus`，包 `org.dromara.focus` |
 | 平台账号 | admin / admin123（租户号 000000） |
 | 演示机构账号 | 济宁智善儿童康复医院：租户号 813599，管理员 zhishan / Zs@123456；教师 zhishan_teacher_a、zhishan_teacher_b（同密码） |
+| 儿童端演示 | 儿童端 5780 用上列教师账号登录（租户 813599）：教师A 可见陈小满进行中评估 + 3 个训练关卡，教师B 可见周宇航进行中评估 + 2 个训练关卡 |
 
 ## 快速开始
 

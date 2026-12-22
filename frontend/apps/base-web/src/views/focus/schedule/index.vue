@@ -542,9 +542,9 @@ onMounted(async () => {
               </div>
               <div class="sch-card__child">
                 {{ row.childName || '未命名儿童' }}
-                <span v-if="row.childNo" class="sch-card__muted">
-                  · {{ row.childNo }}
-                </span>
+              </div>
+              <div v-if="row.childNo" class="sch-card__muted">
+                {{ row.childNo }}
               </div>
               <div class="sch-card__line">
                 {{
@@ -814,18 +814,18 @@ onMounted(async () => {
 
 .sch-week {
   display: grid;
-  grid-template-columns: repeat(7, minmax(150px, 1fr));
-  gap: var(--base-space-3);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--base-space-2);
   padding-bottom: 4px;
-  overflow-x: auto;
 }
 
 .sch-day {
   display: flex;
   flex-direction: column;
-  gap: var(--base-space-2);
-  min-height: 220px;
-  padding: var(--base-space-3);
+  gap: 6px;
+  min-height: 180px;
+  min-width: 0;
+  padding: 8px;
   background: hsl(var(--card));
   border: 1px solid var(--base-line);
   border-radius: var(--base-radius-lg);
@@ -838,27 +838,34 @@ onMounted(async () => {
 
 .sch-day__head {
   display: flex;
+  gap: 2px;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 6px;
+  padding-bottom: 4px;
   border-bottom: 1px dashed var(--base-line);
 }
 
+.sch-day__head .ant-btn {
+  height: 20px;
+  padding: 0 2px;
+  font-size: 11px;
+}
+
 .sch-day__name {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--base-ink);
 }
 
 .sch-day__date {
-  margin-left: 6px;
-  font-size: 12px;
+  margin-left: 3px;
+  font-size: 11px;
   color: var(--base-muted);
 }
 
 .sch-day__empty {
-  padding: 18px 0;
-  font-size: 12px;
+  padding: 12px 0;
+  font-size: 11px;
   color: var(--base-muted);
   text-align: center;
 }
@@ -866,8 +873,9 @@ onMounted(async () => {
 .sch-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
+  gap: 3px;
+  min-width: 0;
+  padding: 6px 8px;
   background: var(--base-neutral-50);
   border: 1px solid var(--base-line);
   border-radius: var(--base-radius-md);
@@ -875,36 +883,61 @@ onMounted(async () => {
 
 .sch-card__top {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   align-items: center;
   justify-content: space-between;
 }
 
+.sch-card .base-status-tag {
+  gap: 3px;
+  padding: 1px 5px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.sch-card .base-status-tag__dot {
+  width: 4px;
+  height: 4px;
+}
+
 .sch-card__time {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: 11px;
+  white-space: nowrap;
   font-weight: 600;
   color: var(--base-primary-700);
 }
 
 .sch-card__child {
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.35;
   font-weight: 600;
   color: var(--base-ink);
 }
 
 .sch-card__line {
-  font-size: 12px;
-  line-height: 1.5;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.45;
   color: var(--base-ink);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .sch-card__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 11px;
+  gap: 2px 6px;
+  font-size: 10px;
   color: var(--base-muted);
+}
+
+.sch-card__meta span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sch-card__muted {
@@ -913,16 +946,25 @@ onMounted(async () => {
 }
 
 .sch-card__remark {
-  font-size: 11px;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 10px;
   color: var(--base-muted);
   overflow-wrap: anywhere;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
 }
 
 .sch-card__actions {
   display: flex;
   gap: 2px;
   justify-content: flex-end;
-  margin-top: 2px;
+}
+
+.sch-card__actions .ant-btn {
+  height: 22px;
+  padding: 0 2px;
+  font-size: 11px;
 }
 
 .sch-empty {

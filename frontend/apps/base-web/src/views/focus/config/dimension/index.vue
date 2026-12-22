@@ -929,7 +929,7 @@ onMounted(loadDimensions);
 }
 
 .cfg-table th {
-  padding: var(--base-space-2) var(--base-space-3);
+  padding: 8px 10px;
   font-weight: 600;
   color: var(--base-muted);
   text-align: left;
@@ -939,13 +939,14 @@ onMounted(loadDimensions);
 }
 
 .cfg-table td {
-  padding: var(--base-space-2) var(--base-space-3);
+  padding: 8px 10px;
+  vertical-align: middle;
   color: var(--base-ink);
   border-bottom: 1px solid var(--base-line);
 }
 
 .cfg-table__wrap {
-  min-width: 180px;
+  min-width: 150px;
   line-height: 1.5;
   color: var(--base-muted);
   overflow-wrap: anywhere;

@@ -164,49 +164,14 @@ const formOptions = computed<VbenFormProps>(() => ({
 
 const gridOptions: VxeTableGridOptions = {
   columns: [
-    { title: '序号', type: 'seq', width: 60 },
-    {
-      field: 'obsTime',
-      slots: { default: 'obsTime' },
-      title: '观察时间',
-      width: 165,
-    },
-    {
-      field: 'childName',
-      slots: { default: 'child' },
-      title: '儿童',
-      width: 165,
-    },
-    {
-      field: 'scene',
-      slots: { default: 'scene' },
-      title: '场景',
-      width: 90,
-    },
-    {
-      field: 'tags',
-      slots: { default: 'tags' },
-      title: '标签',
-      width: 190,
-    },
-    {
-      field: 'content',
-      slots: { default: 'content' },
-      title: '观察描述',
-      minWidth: 260,
-    },
-    {
-      field: 'recorderName',
-      slots: { default: 'recorder' },
-      title: '记录人 / 来源',
-      width: 145,
-    },
-    {
-      fixed: 'right',
-      slots: { default: 'action' },
-      title: '操作',
-      width: 170,
-    },
+    { title: '序号', type: 'seq', width: 50 },
+    { field: 'obsTime', slots: { default: 'obsTime' }, title: '观察时间', width: 148 },
+    { field: 'childName', slots: { default: 'child' }, title: '儿童', width: 100 },
+    { field: 'scene', slots: { default: 'scene' }, title: '场景', width: 60 },
+    { field: 'tags', slots: { default: 'tags' }, title: '标签', width: 155 },
+    { field: 'content', slots: { default: 'content' }, title: '观察描述', minWidth: 180 },
+    { field: 'recorderName', slots: { default: 'recorder' }, title: '记录人 / 来源', width: 95 },
+    { fixed: 'right', slots: { default: 'action' }, title: '操作', width: 75 },
   ],
   height: 'auto',
   keepSource: true,
@@ -774,11 +739,15 @@ onMounted(async () => {
 }
 
 .ob-content {
+  display: -webkit-box;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-size: 13px;
+  line-height: 1.45;
   color: var(--base-ink);
-  white-space: nowrap;
+  word-break: break-word;
+  white-space: normal;
 }
 
 .ob-detail-content {

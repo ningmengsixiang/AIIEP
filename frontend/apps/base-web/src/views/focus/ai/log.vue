@@ -62,7 +62,7 @@ const formOptions = computed<VbenFormProps>(() => ({
       componentProps: {
         allowClear: true,
         options: ADOPTED_OPTIONS,
-        placeholder: '全部采纳状态',
+        placeholder: '全部状态',
       },
       fieldName: 'adopted',
       label: '采纳',
@@ -85,46 +85,14 @@ const formOptions = computed<VbenFormProps>(() => ({
 
 const gridOptions: VxeTableGridOptions = {
   columns: [
-    { title: '序号', type: 'seq', width: 55 },
-    {
-      field: 'createTime',
-      slots: { default: 'time' },
-      title: '使用时间',
-      width: 155,
-    },
-    {
-      field: 'sceneLabel',
-      slots: { default: 'scene' },
-      title: '场景',
-      width: 100,
-    },
-    {
-      field: 'userName',
-      title: '使用人',
-      width: 110,
-    },
-    {
-      field: 'inputDigest',
-      title: '输入摘要（脱敏）',
-      minWidth: 220,
-    },
-    {
-      field: 'modelVersion',
-      title: '模型版本',
-      width: 140,
-    },
-    {
-      field: 'adopted',
-      slots: { default: 'adopted' },
-      title: '采纳',
-      width: 130,
-    },
-    {
-      fixed: 'right',
-      slots: { default: 'action' },
-      title: '操作',
-      width: 130,
-    },
+    { title: '序号', type: 'seq', width: 50 },
+    { field: 'createTime', slots: { default: 'time' }, title: '使用时间', width: 125 },
+    { field: 'sceneLabel', slots: { default: 'scene' }, title: '场景', width: 85 },
+    { field: 'userName', title: '使用人', width: 85 },
+    { field: 'inputDigest', title: '输入摘要（脱敏）', minWidth: 180 },
+    { field: 'modelVersion', title: '模型版本', width: 120 },
+    { field: 'adopted', slots: { default: 'adopted' }, title: '采纳', width: 110 },
+    { fixed: 'right', slots: { default: 'action' }, title: '操作', width: 110 },
   ],
   height: 'auto',
   keepSource: true,

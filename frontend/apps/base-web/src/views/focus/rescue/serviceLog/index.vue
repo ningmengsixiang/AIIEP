@@ -122,7 +122,7 @@ const formOptions = computed<VbenFormProps>(() => ({
         },
         options: rescueOptions.value,
         optionFilterProp: 'label',
-        placeholder: '全部救助对象',
+        placeholder: '全部对象',
         showSearch: true,
       },
       fieldName: 'rescueId',
@@ -139,7 +139,7 @@ const formOptions = computed<VbenFormProps>(() => ({
       componentProps: {
         allowClear: true,
         options: SERVICE_ITEMS,
-        placeholder: '全部服务项目',
+        placeholder: '全部项目',
       },
       fieldName: 'serviceItem',
       label: '服务项目',
@@ -149,7 +149,7 @@ const formOptions = computed<VbenFormProps>(() => ({
       componentProps: {
         allowClear: true,
         options: CONFIRM_OPTIONS,
-        placeholder: '全部确认状态',
+        placeholder: '全部状态',
       },
       fieldName: 'guardianConfirmed',
       label: '监护人确认',
@@ -166,51 +166,15 @@ const formOptions = computed<VbenFormProps>(() => ({
 
 const gridOptions: VxeTableGridOptions = {
   columns: [
-    { title: '序号', type: 'seq', width: 55 },
-    {
-      field: 'serviceDate',
-      title: '服务日期',
-      width: 110,
-    },
-    {
-      field: 'childName',
-      slots: { default: 'child' },
-      title: '儿童 / 救助编号',
-      width: 180,
-    },
-    {
-      field: 'serviceItem',
-      title: '服务项目',
-      minWidth: 150,
-    },
-    {
-      field: 'durationMin',
-      slots: { default: 'duration' },
-      title: '时长',
-      width: 90,
-    },
-    {
-      field: 'implementerName',
-      title: '实施人',
-      width: 100,
-    },
-    {
-      field: 'guardianConfirmed',
-      slots: { default: 'confirmed' },
-      title: '监护人确认',
-      width: 145,
-    },
-    {
-      field: 'remark',
-      title: '备注',
-      minWidth: 130,
-    },
-    {
-      fixed: 'right',
-      slots: { default: 'action' },
-      title: '操作',
-      width: 160,
-    },
+    { title: '序号', type: 'seq', width: 50 },
+    { field: 'serviceDate', title: '服务日期', width: 100 },
+    { field: 'childName', slots: { default: 'child' }, title: '儿童 / 救助编号', width: 110 },
+    { field: 'serviceItem', title: '服务项目', minWidth: 120 },
+    { field: 'durationMin', slots: { default: 'duration' }, title: '时长', width: 65 },
+    { field: 'implementerName', title: '实施人', width: 80 },
+    { field: 'guardianConfirmed', slots: { default: 'confirmed' }, title: '监护人确认', width: 130 },
+    { field: 'remark', title: '备注', minWidth: 100 },
+    { fixed: 'right', slots: { default: 'action' }, title: '操作', width: 120 },
   ],
   height: 'auto',
   keepSource: true,

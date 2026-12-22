@@ -409,7 +409,19 @@ onMounted(loadData);
       <Spin :spinning="loading">
         <div v-if="filteredLevels.length > 0" class="cfg-card">
           <div class="cfg-table-wrap">
-            <table class="cfg-table">
+            <table class="cfg-table cfg-table--level">
+              <colgroup>
+                <col style="width: 74px" />
+                <col style="width: 128px" />
+                <col style="width: 128px" />
+                <col style="width: 70px" />
+                <col />
+                <col style="width: 86px" />
+                <col style="width: 96px" />
+                <col style="width: 70px" />
+                <col style="width: 48px" />
+                <col style="width: 102px" />
+              </colgroup>
               <thead>
                 <tr>
                   <th>关卡编码</th>
@@ -706,7 +718,7 @@ onMounted(loadData);
 }
 
 .cfg-table th {
-  padding: var(--base-space-2) var(--base-space-3);
+  padding: 8px 10px;
   font-weight: 600;
   color: var(--base-muted);
   text-align: left;
@@ -716,14 +728,16 @@ onMounted(loadData);
 }
 
 .cfg-table td {
-  padding: var(--base-space-2) var(--base-space-3);
+  padding: 8px 10px;
   vertical-align: top;
   color: var(--base-ink);
   border-bottom: 1px solid var(--base-line);
 }
 
 .cfg-code {
+  display: inline-block;
   width: fit-content;
+  white-space: nowrap;
   padding: 2px 8px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
@@ -740,6 +754,15 @@ onMounted(loadData);
 .cfg-desc {
   min-width: 200px;
   line-height: 1.5;
+}
+
+.cfg-table--level {
+  table-layout: fixed;
+}
+
+.cfg-table--level .cfg-desc,
+.cfg-table--level .cfg-wrap {
+  min-width: 0;
 }
 
 .cfg-wrap {

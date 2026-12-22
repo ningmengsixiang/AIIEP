@@ -172,61 +172,16 @@ const formOptions = computed<VbenFormProps>(() => ({
 
 const gridOptions: VxeTableGridOptions = {
   columns: [
-    { title: '序号', type: 'seq', width: 60 },
-    {
-      field: 'planItemNo',
-      slots: { default: 'planItemNo' },
-      title: '计划项编号',
-      width: 155,
-    },
-    {
-      field: 'childName',
-      slots: { default: 'child' },
-      title: '儿童 / 计划',
-      width: 190,
-    },
-    {
-      field: 'goalDesc',
-      slots: { default: 'goal' },
-      title: '目标 / 活动',
-      minWidth: 230,
-    },
-    {
-      field: 'levelName',
-      slots: { default: 'level' },
-      title: '关卡',
-      width: 160,
-    },
-    {
-      field: 'weeklyTimes',
-      slots: { default: 'arrange' },
-      title: '安排',
-      width: 150,
-    },
-    {
-      field: 'startDate',
-      slots: { default: 'period' },
-      title: '训练周期',
-      width: 200,
-    },
-    {
-      field: 'execStatus',
-      slots: { default: 'execStatus' },
-      title: '执行状态',
-      width: 100,
-    },
-    {
-      field: 'status',
-      slots: { default: 'status' },
-      title: '状态',
-      width: 120,
-    },
-    {
-      fixed: 'right',
-      slots: { default: 'action' },
-      title: '操作',
-      width: 200,
-    },
+    { title: '序号', type: 'seq', width: 50 },
+    { field: 'planItemNo', slots: { default: 'planItemNo' }, title: '计划项编号', width: 112 },
+    { field: 'childName', slots: { default: 'child' }, title: '儿童 / 计划', width: 100 },
+    { field: 'goalDesc', slots: { default: 'goal' }, title: '目标 / 活动', minWidth: 140 },
+    { field: 'levelName', slots: { default: 'level' }, title: '关卡', width: 92 },
+    { field: 'weeklyTimes', slots: { default: 'arrange' }, title: '安排', width: 108 },
+    { field: 'startDate', slots: { default: 'period' }, title: '训练周期', width: 175 },
+    { field: 'execStatus', slots: { default: 'execStatus' }, title: '执行状态', width: 70 },
+    { field: 'status', slots: { default: 'status' }, title: '状态', width: 70 },
+    { fixed: 'right', slots: { default: 'action' }, title: '操作', width: 115 },
   ],
   height: 'auto',
   keepSource: true,
@@ -1146,20 +1101,20 @@ onMounted(async () => {
 }
 
 .tp-cell__title {
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-size: 13px;
+  line-height: 1.4;
   color: var(--base-ink);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .tp-cell__sub {
   font-size: 12px;
+  line-height: 1.35;
   color: var(--base-muted);
 }
 
 .tp-period {
-  font-size: 12px;
+  font-size: 11px;
   white-space: nowrap;
 }
 

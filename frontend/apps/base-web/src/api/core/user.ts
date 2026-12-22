@@ -33,7 +33,7 @@ export async function getUserInfoApi() {
     avatar: user.avatarUrl ?? '',
     roles: data.roles ?? [],
     desc: user.remark ?? '',
-    homePath: '/home',
+    homePath: '/focus/workbench',
     token: '',
   };
   return userInfo;

@@ -161,61 +161,16 @@ const formOptions = computed<VbenFormProps>(() => ({
 
 const gridOptions: VxeTableGridOptions = {
   columns: [
-    { title: '序号', type: 'seq', width: 60 },
-    {
-      field: 'planNo',
-      slots: { default: 'planNo' },
-      title: '计划编号',
-      width: 165,
-    },
-    {
-      field: 'childName',
-      slots: { default: 'child' },
-      title: '儿童',
-      width: 150,
-    },
-    {
-      field: 'planType',
-      slots: { default: 'planType' },
-      title: '类型',
-      width: 110,
-    },
-    {
-      field: 'versionNo',
-      slots: { default: 'version' },
-      title: '版本',
-      width: 100,
-    },
-    {
-      field: 'status',
-      slots: { default: 'status' },
-      title: '状态',
-      width: 90,
-    },
-    {
-      field: 'cycleStart',
-      slots: { default: 'cycle' },
-      title: '计划周期',
-      width: 200,
-    },
-    {
-      field: 'sourceAssessmentNo',
-      title: '评估依据',
-      width: 150,
-    },
-    {
-      field: 'goalCount',
-      slots: { default: 'goals' },
-      title: '目标 / 服务',
-      width: 160,
-    },
-    { field: 'effectiveAt', title: '生效时间', width: 155 },
-    {
-      fixed: 'right',
-      slots: { default: 'action' },
-      title: '操作',
-      width: 150,
-    },
+    { title: '序号', type: 'seq', width: 50 },
+    { field: 'planNo', slots: { default: 'planNo' }, title: '计划编号', width: 108 },
+    { field: 'childName', slots: { default: 'child' }, title: '儿童', width: 98 },
+    { field: 'planType', slots: { default: 'planType' }, title: '类型', width: 62 },
+    { field: 'versionNo', slots: { default: 'version' }, title: '版本', width: 74 },
+    { field: 'status', slots: { default: 'status' }, title: '状态', width: 80 },
+    { field: 'cycleStart', slots: { default: 'cycle' }, title: '计划周期', width: 185 },
+    { field: 'sourceAssessmentNo', title: '评估依据', minWidth: 80 },
+    { field: 'goalCount', slots: { default: 'goals' }, title: '目标 / 服务', width: 100 },
+    { fixed: 'right', slots: { default: 'action' }, title: '操作', width: 130 },
   ],
   height: 'auto',
   keepSource: true,
@@ -284,13 +239,14 @@ onMounted(async () => {
       {{ typeText(row.planType) }}
     </template>
     <template #version="{ row }">
-      <span>v{{ row.versionNo ?? 1 }}</span>
-      <BaseStatusTag
-        v-if="row.isCurrent !== '1'"
-        class="ml-1"
-        text="历史"
-        tone="red"
-      />
+      <span class="pl-version">
+        <span>v{{ row.versionNo ?? 1 }}</span>
+        <BaseStatusTag
+          v-if="row.isCurrent !== '1'"
+          text="历史"
+          tone="red"
+        />
+      </span>
     </template>
     <template #status="{ row }">
       <BaseStatusTag
@@ -299,12 +255,13 @@ onMounted(async () => {
       />
     </template>
     <template #cycle="{ row }">
-      <span>{{ row.cycleStart || '-' }} ~ {{ row.cycleEnd || '-' }}</span>
+      <span class="pl-period">{{ row.cycleStart || '-' }} ~ {{ row.cycleEnd || '-' }}</span>
     </template>
     <template #goals="{ row }">
-      <span>
-        长{{ row.longGoalCount ?? 0 }} / 短{{ row.shortGoalCount ?? 0 }} /
-        服务{{ row.serviceCount ?? 0 }}
+      <span class="pl-goals">
+        <span>长{{ row.longGoalCount ?? 0 }}</span>
+        <span>短{{ row.shortGoalCount ?? 0 }}</span>
+        <span>服务{{ row.serviceCount ?? 0 }}</span>
       </span>
     </template>
     <template #action="{ row }">
@@ -337,5 +294,27 @@ onMounted(async () => {
 .plan-child__no {
   font-size: 12px;
   color: var(--base-muted);
+}
+
+.pl-period {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pl-version {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  align-items: center;
+  justify-content: center;
+}
+
+.pl-goals {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
 }
 </style>

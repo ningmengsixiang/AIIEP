@@ -22,7 +22,7 @@ export const overridesPreferences = defineOverridesPreferences({
   app: {
     accessMode: 'backend',
     defaultAvatar: '/home/logo.png',
-    defaultHomePath: '/home',
+    defaultHomePath: '/focus/workbench',
     enablePreferences: false,
     enableRefreshToken: false,
     layout: 'header-sidebar-nav',

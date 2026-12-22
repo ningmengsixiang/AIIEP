@@ -45,7 +45,7 @@ const summary = computed(() => [
 
 function pct(value?: number | string) {
   const n = Number(value ?? 0);
-  return Number.isFinite(n) ? `${Math.round(n * 1000) / 10}%` : '0%';
+  return Number.isFinite(n) ? `${Math.round(n * 100) / 100}%` : '0%';
 }
 
 async function load() {
