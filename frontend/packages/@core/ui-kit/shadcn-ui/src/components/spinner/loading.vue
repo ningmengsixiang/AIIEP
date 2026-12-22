@@ -97,6 +97,6 @@ function onTransitionEnd() {
   width: 64px;
   height: 64px;
   object-fit: contain;
-  border-radius: 16px;
+  border-radius: 18px;
 }
 </style>
