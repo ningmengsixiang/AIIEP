@@ -31,26 +31,23 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/task',
     name: 'task',
-    component: PlaceholderView,
+    component: () => import('#/views/Task.vue'),
     meta: {
       title: '家庭任务',
       tab: 'task',
       requiresChild: true,
       icon: 'todo-list-o',
-      phase: 'S9 · T32',
-      description: '治疗师将从 IEP 短期目标下发居家训练任务，支持今日任务、打卡与治疗师点评。该功能将在下一版本开放。',
     },
   },
   {
     path: '/task/:id',
     name: 'task-detail',
-    component: PlaceholderView,
+    component: () => import('#/views/TaskDetail.vue'),
     meta: {
       title: '任务详情与打卡',
       requiresChild: true,
+      hideTab: true,
       icon: 'records-o',
-      phase: 'S9 · T32',
-      description: '任务说明、示范内容、打卡表单与点评记录将在 T32 接入。',
     },
   },
   {
@@ -79,13 +76,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/supervision',
     name: 'supervision',
-    component: PlaceholderView,
+    component: () => import('#/views/Supervision.vue'),
     meta: {
       title: '远程督导',
       requiresChild: true,
+      hideTab: true,
       icon: 'service-o',
-      phase: 'S9 · T32',
-      description: '发起督导预约申请，查看治疗师确认的时间与方式（电话 / 到店 / 线上会议），不做实时视频问诊。',
     },
   },
   {

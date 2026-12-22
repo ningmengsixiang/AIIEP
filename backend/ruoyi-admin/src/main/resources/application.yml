@@ -117,6 +117,8 @@ security:
     - /*/api-docs/**
     # 家长端 H5 独立 token（由 ParentAuthInterceptor 校验 /api/parent/**）
     - /api/parent/**
+    # T32 家庭任务媒体只读访问（UUID 文件名，无目录浏览）
+    - /api/media/**
 
 # 多租户配置
 tenant:

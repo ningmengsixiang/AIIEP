@@ -43,14 +43,16 @@ public class ParentTokenService {
 
     public String issue(Long guardianId) {
         String token = "pt_" + IdUtil.fastSimpleUUID();
-        RedisUtils.setCacheObject(TOKEN_PREFIX + token, String.valueOf(guardianId), Duration.ofHours(Math.max(1, ttlHours)));
+        // 固定写全局键：家长端请求无租户上下文，若携带 clientid 登录会被 Redisson 自动加租户前缀
+        TenantHelper.ignore(() -> RedisUtils.setCacheObject(TOKEN_PREFIX + token, String.valueOf(guardianId),
+            Duration.ofHours(Math.max(1, ttlHours))));
         return token;
     }
 
     public void revoke(String authorization) {
         String token = extractToken(authorization);
         if (StrUtil.isNotBlank(token)) {
-            RedisUtils.deleteObject(TOKEN_PREFIX + token);
+            TenantHelper.ignore(() -> RedisUtils.deleteObject(TOKEN_PREFIX + token));
         }
     }
 
@@ -60,7 +62,7 @@ public class ParentTokenService {
         if (StrUtil.isBlank(token)) {
             throw new ServiceException("请先登录家长端", 401);
         }
-        String raw = RedisUtils.getCacheObject(TOKEN_PREFIX + token);
+        String raw = TenantHelper.ignore(() -> RedisUtils.getCacheObject(TOKEN_PREFIX + token));
         if (StrUtil.isBlank(raw)) {
             throw new ServiceException("登录已失效，请重新登录", 401);
         }
@@ -68,12 +70,12 @@ public class ParentTokenService {
         try {
             guardianId = Long.valueOf(raw);
         } catch (NumberFormatException e) {
-            RedisUtils.deleteObject(TOKEN_PREFIX + token);
+            TenantHelper.ignore(() -> RedisUtils.deleteObject(TOKEN_PREFIX + token));
             throw new ServiceException("登录已失效，请重新登录", 401);
         }
         FocusFamilyGuardian guardian = TenantHelper.ignore(() -> guardianMapper.selectById(guardianId));
         if (guardian == null || !"1".equals(guardian.getStatus())) {
-            RedisUtils.deleteObject(TOKEN_PREFIX + token);
+            TenantHelper.ignore(() -> RedisUtils.deleteObject(TOKEN_PREFIX + token));
             throw FocusErrorCode.PARENT_ACCOUNT_INVALID.exception();
         }
         return guardian;

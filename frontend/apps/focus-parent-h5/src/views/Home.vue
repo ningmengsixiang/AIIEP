@@ -61,12 +61,25 @@
         <span>今日待办</span>
         <small @click="router.push('/task')">查看全部 <van-icon name="arrow" /></small>
       </div>
-      <div class="todo-card">
+      <div class="todo-card" data-testid="home-task-card">
         <div>
-          <div class="todo-title">家庭训练任务</div>
-          <div class="tiny">今日暂无待打卡任务，治疗师下发后将在这里提醒您</div>
+          <div class="todo-title">
+            家庭训练任务
+            <span v-if="pendingTasks.length > 0" class="tag tag-orange" style="margin-left: 6px">待打卡 {{ pendingTasks.length }}</span>
+          </div>
+          <div v-if="pendingTasks.length > 0" class="tiny">
+            最近任务：{{ pendingTasks[0]?.title }}（截止 {{ pendingTasks[0]?.dueDate || '—' }}）
+          </div>
+          <div v-else class="tiny">今日暂无待打卡任务，治疗师下发后将在这里提醒您</div>
         </div>
         <van-button size="small" type="primary" plain @click="router.push('/task')">查看</van-button>
+      </div>
+      <div class="todo-card">
+        <div>
+          <div class="todo-title">远程督导预约</div>
+          <div class="tiny">填写期望时段与问题，治疗师确认时间与方式后可查看</div>
+        </div>
+        <van-button size="small" type="primary" plain @click="router.push('/supervision')">去预约</van-button>
       </div>
       <div class="todo-card orange">
         <div>
@@ -129,7 +142,7 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { showFailToast } from 'vant';
 
-import { getMessagesApi } from '#/api/parent';
+import { getMessagesApi, getParentTasksApi, type ParentHomeTask } from '#/api/parent';
 import { useParentStore } from '#/stores/parent';
 
 const router = useRouter();
@@ -137,6 +150,7 @@ const store = useParentStore();
 
 const showChildSheet = ref(false);
 const unread = ref(0);
+const pendingTasks = ref<ParentHomeTask[]>([]);
 
 const activeChild = computed(() => store.activeChild);
 const displayName = computed(() => {
@@ -175,7 +189,20 @@ onMounted(async () => {
   } catch {
     // 首页静默处理，不打断
   }
+  await loadPendingTasks();
 });
+
+async function loadPendingTasks() {
+  try {
+    const res = await getParentTasksApi({
+      tab: 'pending',
+      childId: activeChild.value ? String(activeChild.value.childId) : undefined,
+    });
+    pendingTasks.value = res.list || [];
+  } catch {
+    pendingTasks.value = [];
+  }
+}
 
 function openChildSheet() {
   if (store.children.length <= 1) {
@@ -185,10 +212,11 @@ function openChildSheet() {
   showChildSheet.value = true;
 }
 
-function onSelectChild(action: { childId?: number }) {
+function onSelectChild(action: { childId?: number | string }) {
   if (action.childId) {
-    store.setActiveChild(action.childId);
+    store.setActiveChild(action.childId as unknown as number);
     showFailToast('已切换儿童');
+    void loadPendingTasks();
   }
 }
 </script>

@@ -305,6 +305,9 @@ public interface FocusConstants {
     String PREFIX_SHARE_GRANT = "SG";
     /** 2.0 评估复用编号前缀（ER-yymm-0001，平台级） */
     String PREFIX_EVAL_REF = "ER";
+
+    /** 家庭训练任务（HT-YYMM-0001） */
+    String PREFIX_HOME_TASK = "HT";
     /** 2.0 筛查编号前缀（SCR-yyyymmdd-0001） */
     String PREFIX_SCREEN = "SCR";
 

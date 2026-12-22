@@ -66,6 +66,7 @@ public class BizNoGenerator {
         Map.entry(FocusConstants.PREFIX_REFERRAL_LOOP, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_SHARE_GRANT, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_EVAL_REF, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_HOME_TASK, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_REPORT, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_RESCUE, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_SETTLEMENT, new Rule(PERIOD_YYMM, 4)),
@@ -147,6 +148,11 @@ public class BizNoGenerator {
     }
 
     /** 救助编号：RS-yymm-0001 */
+    /** 家庭训练任务编号：HT-YYMM-0001（租户内按月） */
+    public String nextHomeTaskNo() {
+        return next(FocusConstants.PREFIX_HOME_TASK);
+    }
+
     public String nextRescueNo() {
         return next(FocusConstants.PREFIX_RESCUE);
     }

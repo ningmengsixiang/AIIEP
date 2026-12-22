@@ -196,3 +196,195 @@ export function readMessageApi(id: string) {
     url: `/parent/messages/${encodeURIComponent(id)}/read`,
   });
 }
+// ==================== T32 家庭任务 / 打卡 / 督导 ====================
+
+export interface ParentTaskCheckin {
+  id: string;
+  taskId: string;
+  guardianId: string;
+  guardianName?: string;
+  completion: string;
+  completionLabel: string;
+  contentText?: string;
+  mediaIds: string[];
+  imageIds: string[];
+  videoIds: string[];
+  mediaDurationSec?: number;
+  checkinAt?: string;
+  isLate?: string;
+  lateFlag?: string;
+  auditRemark?: string;
+  createTime?: string;
+}
+
+export interface ParentTaskComment {
+  id: string;
+  taskId: string;
+  checkinId?: string;
+  authorId: string;
+  authorType: 'therapist' | 'parent' | string;
+  authorName: string;
+  content?: string;
+  voiceFileId?: string;
+  createTime?: string;
+}
+
+export interface ParentSupervision {
+  id: string;
+  guardianId: string;
+  childId: string;
+  childNameMask?: string;
+  preferSlots: string[];
+  questionDesc: string;
+  status: string;
+  statusLabel: string;
+  confirmTime?: string;
+  way?: string;
+  wayLabel?: string;
+  therapistId?: string;
+  therapistName?: string;
+  cancelReason?: string;
+  createTime?: string;
+  updateTime?: string;
+}
+
+export interface ParentHomeTask {
+  id: string;
+  taskNo: string;
+  childId: string;
+  childNameMask?: string;
+  childNo?: string;
+  goalId?: string;
+  goalNo?: string;
+  goalDesc?: string;
+  issuerName?: string;
+  sourceType?: string;
+  sourceLabel?: string;
+  title: string;
+  description?: string;
+  mediaIds: string[];
+  imageIds: string[];
+  videoIds: string[];
+  frequency?: string;
+  suggestDurationMin?: number;
+  dueDate?: string;
+  checkinRequire?: string;
+  status: string;
+  statusLabel: string;
+  batchId?: string;
+  dataSourceLabel?: string;
+  createTime?: string;
+  updateTime?: string;
+  deadline?: string;
+  lateDeadline?: string;
+  lateWindow?: boolean;
+  canCheckin?: boolean;
+  canEdit?: boolean;
+  canClose?: boolean;
+  canComment?: boolean;
+  checkinCount?: number;
+  commentCount?: number;
+  hasCheckin?: boolean;
+  completion?: string;
+  completionLabel?: string;
+  checkinAt?: string;
+  isLate?: boolean;
+  lateFlag?: boolean;
+  commented?: boolean;
+  checkins?: ParentTaskCheckin[];
+  comments?: ParentTaskComment[];
+  appointments?: ParentSupervision[];
+  bound?: boolean;
+  consentHomeTask?: boolean;
+  consentSupervision?: boolean;
+}
+
+export interface ParentTaskListResult {
+  tab: string;
+  list: ParentHomeTask[];
+  counts: { today: number; pending: number; done: number; all: number };
+  total: number;
+}
+
+export interface ParentTaskCounts {
+  today: number;
+  pending: number;
+  done: number;
+  all: number;
+}
+
+export function getParentTasksApi(params?: { tab?: string; status?: string; childId?: string }) {
+  return request<ParentTaskListResult>({ method: 'GET', url: '/parent/tasks', params });
+}
+
+export function getParentTaskDetailApi(id: string) {
+  return request<ParentHomeTask>({ method: 'GET', url: `/parent/tasks/${encodeURIComponent(id)}` });
+}
+
+export function submitTaskCheckinApi(
+  id: string,
+  data: {
+    completion: string;
+    contentText?: string;
+    mediaIds?: string[];
+    mediaDurationSec?: number;
+    purposeAck?: boolean;
+  },
+) {
+  return request<ParentHomeTask>({
+    method: 'POST',
+    url: `/parent/tasks/${encodeURIComponent(id)}/checkin`,
+    data,
+  });
+}
+
+export function appendTaskMessageApi(id: string, data: { content: string }) {
+  return request<ParentHomeTask>({
+    method: 'POST',
+    url: `/parent/tasks/${encodeURIComponent(id)}/message`,
+    data,
+  });
+}
+
+export function applySupervisionApi(
+  taskId: string,
+  data: { preferSlots: string[]; questionDesc: string },
+) {
+  return request<ParentSupervision>({
+    method: 'POST',
+    url: `/parent/tasks/${encodeURIComponent(taskId)}/supervision`,
+    data,
+  });
+}
+
+export function getSupervisionsApi(childId?: string) {
+  return request<ParentSupervision[]>({
+    method: 'GET',
+    url: '/parent/supervisions',
+    params: childId ? { childId } : undefined,
+  });
+}
+
+export function cancelSupervisionApi(id: string, data: { reason: string }) {
+  return request<ParentSupervision>({
+    method: 'POST',
+    url: `/parent/supervisions/${encodeURIComponent(id)}/cancel`,
+    data,
+  });
+}
+
+export function uploadParentMediaApi(file: File, kind?: 'image' | 'video') {
+  const form = new FormData();
+  form.append('file', file);
+  if (kind) form.append('kind', kind);
+  return request<{ fileId: string; url: string; originalName?: string; mediaType: string; size: number }>({
+    method: 'POST',
+    url: '/parent/files/upload',
+    data: form,
+  });
+}
+
+export function parentMediaUrl(fileId: string) {
+  const base = (import.meta.env.VITE_GLOB_API_URL as string) || '/prod-api';
+  return `${base.replace(/\/$/, '')}/media/${fileId}`;
+}

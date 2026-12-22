@@ -30,6 +30,7 @@ public enum FocusErrorCode {
     REPORT_DATA_INCOMPLETE(40907, "报告生成数据不齐备：{}"),
     TIME_RANGE_INVALID(40908, "时间范围不合法（{}）"),
     SESSION_DATA_INVALID(40909, "场次数据不合法（{}）"),
+    HOME_TASK_ISSUE_INVALID(40921, "家庭任务仅可由治疗师 / 医师基于已生效短期目标下发"),
     GLOBAL_INDEX_MATCH_INCOMPLETE(40931, "主索引匹配键不完整"),
     GLOBAL_INDEX_MERGED(40932, "主索引已合并或回滚快照不存在"),
     TENANT_PROVISION_FAILED(41001, "租户初始化失败：{}");
