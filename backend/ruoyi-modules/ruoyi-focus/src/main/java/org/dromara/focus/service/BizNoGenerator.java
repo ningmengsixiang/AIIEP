@@ -63,6 +63,9 @@ public class BizNoGenerator {
         Map.entry(FocusConstants.PREFIX_CONSENT, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_GRANT, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_REFERRAL, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_REFERRAL_LOOP, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_SHARE_GRANT, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_EVAL_REF, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_REPORT, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_RESCUE, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_SETTLEMENT, new Rule(PERIOD_YYMM, 4)),
@@ -126,6 +129,21 @@ public class BizNoGenerator {
     /** 转介编号：RF-yymm-0001 */
     public String nextReferralNo() {
         return next(FocusConstants.PREFIX_REFERRAL);
+    }
+
+    /** 2.0 转介闭环编号：RL-yymm-0001（当前租户） */
+    public String nextReferralLoopNo() {
+        return next(FocusConstants.PREFIX_REFERRAL_LOOP);
+    }
+
+    /** 2.0 共享授权编号：SG-yymm-0001（固定平台租户 000000） */
+    public String nextShareGrantNo() {
+        return next(FocusConstants.PREFIX_SHARE_GRANT, LocalDate.now(), FocusConstants.MASTER_TENANT);
+    }
+
+    /** 2.0 评估复用编号：ER-yymm-0001（固定平台租户 000000） */
+    public String nextEvalRefNo() {
+        return next(FocusConstants.PREFIX_EVAL_REF, LocalDate.now(), FocusConstants.MASTER_TENANT);
     }
 
     /** 救助编号：RS-yymm-0001 */

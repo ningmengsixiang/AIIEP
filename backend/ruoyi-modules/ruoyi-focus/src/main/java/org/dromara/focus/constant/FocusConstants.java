@@ -283,4 +283,45 @@ public interface FocusConstants {
     String AI_KB_VERSION = "policy-kb-2025.1";
     String AI_NOTICE = "AI 生成，仅供专业人员参考，须经人工核对确认后使用，不会自动保存为正式目标";
     String AI_QA_NOTICE = "AI 基于内置政策知识库检索生成，仅供参考，请以最新政策和主管部门解释为准";
+
+    /** 2.0 转介闭环编号前缀（RL-yymm-0001） */
+    String PREFIX_REFERRAL_LOOP = "RL";
+    /** 2.0 共享授权编号前缀（SG-yymm-0001，平台级） */
+    String PREFIX_SHARE_GRANT = "SG";
+    /** 2.0 评估复用编号前缀（ER-yymm-0001，平台级） */
+    String PREFIX_EVAL_REF = "ER";
+    /** 2.0 筛查编号前缀（SCR-yyyymmdd-0001） */
+    String PREFIX_SCREEN = "SCR";
+
+    /** 转介闭环状态（0草稿 1待家长确认 2待接收 3已接案 4服务中 5已完成 6已关闭） */
+    String REF_LOOP_DRAFT = "0";
+    String REF_LOOP_WAIT_PARENT = "1";
+    String REF_LOOP_WAIT_RECEIVE = "2";
+    String REF_LOOP_ACCEPTED = "3";
+    String REF_LOOP_SERVING = "4";
+    String REF_LOOP_COMPLETED = "5";
+    String REF_LOOP_CLOSED = "6";
+
+    /** 转介关闭类型（1家长拒绝 2接收拒绝 3超时过期 4发起方撤回 5其他） */
+    String REF_CLOSE_PARENT = "1";
+    String REF_CLOSE_RECEIVER = "2";
+    String REF_CLOSE_EXPIRE = "3";
+    String REF_CLOSE_WITHDRAW = "4";
+    String REF_CLOSE_OTHER = "5";
+
+    /** 转介来源（1筛查转介 2机构转介 3手动） */
+    String REF_SOURCE_SCREEN = "1";
+    String REF_SOURCE_ORG = "2";
+    String REF_SOURCE_MANUAL = "3";
+
+    /** 共享范围（1仅报告摘要 2报告全文 3评估 4计划） */
+    String SHARE_SCOPE_SUMMARY = "1";
+    String SHARE_SCOPE_REPORT = "2";
+    String SHARE_SCOPE_ASSESSMENT = "3";
+    String SHARE_SCOPE_PLAN = "4";
+
+    /** 转介过期天数配置（默认 7 天）与提醒提前小时数 */
+    String CONFIG_REFERRAL_EXPIRE_DAYS = "focus.referral.expire.days";
+    int DEFAULT_REFERRAL_EXPIRE_DAYS = 7;
+    int REFERRAL_REMIND_HOURS = 24;
 }
