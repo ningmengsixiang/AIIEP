@@ -30,37 +30,41 @@ const copyright = computed(
         <div class="base-auth__art">
           <span class="base-auth__art-halo"></span>
           <div class="base-auth__art-tile">
-            <img alt="" src="/home/logo.png" />
+            <img
+              alt="AiIEP 智能成长教育"
+              class="base-auth__art-logo"
+              src="/home/logo-text.png"
+            />
           </div>
           <span class="hero-chip hero-chip--left">
             <i></i>
-            AI 驱动开发
+            AI 辅助支持
           </span>
           <span class="hero-chip hero-chip--right">
             <i></i>
-            开箱即用
+            全流程留痕
           </span>
         </div>
 
-        <p class="hero-eyebrow">TURING SOFTWARE FACTORY</p>
+        <p class="hero-eyebrow">AI-POWERED INCLUSIVE EDUCATION PLATFORM</p>
         <h1 class="hero-title">
-          图灵软件工厂
-          <span>通用管理平台</span>
+          AiIEP 智能成长教育
+          <span>康教工作平台</span>
         </h1>
         <p class="hero-desc">
-          基于 RuoYi 与 Vben Admin
-          搭建的通用后台管理框架，内置完善的系统管理能力，让开发更简单、交付更高效。
+          AI 驱动的普惠康教平台，覆盖儿童档案、康复评估、IEP 计划、
+          阶段评量与训练执行，让每个孩子都能更好地成长。
         </p>
         <ul class="hero-tags">
-          <li>用户管理</li>
-          <li>角色权限</li>
-          <li>菜单管理</li>
-          <li>字典管理</li>
+          <li>儿童档案</li>
+          <li>康复评估</li>
+          <li>IEP 计划</li>
+          <li>阶段评量</li>
         </ul>
       </div>
 
       <footer class="base-auth__aside-footer">
-        让开发更简单 · 让交付更高效
+        让每个孩子，都能更好地成长
       </footer>
     </aside>
 
@@ -209,8 +213,8 @@ const copyright = computed(
   display: flex;
   align-items: center;
   justify-content: center;
-  width: clamp(240px, 34vh, 360px);
-  aspect-ratio: 1;
+  width: clamp(300px, 42vh, 440px);
+  min-height: 200px;
   margin-bottom: clamp(18px, 3vh, 30px);
 }
 
@@ -231,16 +235,12 @@ const copyright = computed(
   position: relative;
   display: grid;
   place-items: center;
-  width: 62%;
-  aspect-ratio: 1;
-  padding: 9%;
-  background: linear-gradient(
-    150deg,
-    rgb(255 255 255 / 16%),
-    rgb(255 255 255 / 6%)
-  );
-  border: 1px solid rgb(255 255 255 / 34%);
-  border-radius: 30%;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 28px;
   box-shadow:
     0 30px 60px rgb(30 8 60 / 42%),
     inset 0 1px 0 rgb(255 255 255 / 28%);
@@ -251,8 +251,7 @@ const copyright = computed(
 .base-auth__art-tile img {
   display: block;
   width: 100%;
-  border-radius: 26%;
-  box-shadow: 0 10px 24px rgb(30 8 60 / 30%);
+  height: auto;
 }
 
 .hero-chip {
@@ -280,13 +279,13 @@ const copyright = computed(
 }
 
 .hero-chip--left {
-  top: 12%;
-  left: -7%;
+  top: 4%;
+  left: -6%;
 }
 
 .hero-chip--right {
-  right: -8%;
-  bottom: 14%;
+  right: -6%;
+  bottom: 6%;
 }
 
 .hero-eyebrow {

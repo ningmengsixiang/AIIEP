@@ -89,9 +89,9 @@ async function handleSubmit(values: Record<string, any>) {
     >
       <template #title>
         <div class="login-heading">
-          <span class="login-heading__tag">图灵软件工厂 · 管理平台</span>
+          <span class="login-heading__tag">AiIEP 智能成长教育 · 管理平台</span>
           <h1 class="login-heading__title">欢迎登录</h1>
-          <p class="login-heading__desc">请使用平台账号进入工作台</p>
+          <p class="login-heading__desc">请使用机构账号进入康教工作台</p>
         </div>
       </template>
     </AuthenticationLogin>

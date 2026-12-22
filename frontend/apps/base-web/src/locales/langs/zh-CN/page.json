@@ -6,11 +6,11 @@
     "qrcodeLogin": "二维码登录",
     "forgetPassword": "忘记密码",
     "profile": "个人中心",
-    "brandName": "图灵软件工厂多租户平台",
-    "brandSlogan": "AI 驱动 · 高效交付 · 软件工厂",
-    "brandDesc": "图灵软件工厂通用后台管理平台，基于 RuoYi 与 Vben Admin 搭建，内置完善的系统管理能力，让开发更简单、交付更高效。",
+    "brandName": "AiIEP 智能成长教育",
+    "brandSlogan": "AI 驱动 · 普惠康教 · 让每个孩子更好成长",
+    "brandDesc": "AI 驱动的普惠康教平台，覆盖儿童档案、康复评估、IEP 计划、阶段评量与训练执行。",
     "loginTitle": "欢迎登录",
-    "loginSubTitle": "图灵软件工厂多租户平台 · 工作台"
+    "loginSubTitle": "AI-IEP 康教工作平台 · 工作台"
   },
   "dashboard": {
     "title": "概览",

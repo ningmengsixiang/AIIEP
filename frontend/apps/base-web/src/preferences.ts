@@ -35,7 +35,7 @@ export const overridesPreferences = defineOverridesPreferences({
     source: '/home/logo.png',
   },
   copyright: {
-    companyName: '图灵软件工厂',
+    companyName: 'AiIEP 智能成长教育',
     companySiteLink: '',
     date: '2026',
     enable: true,

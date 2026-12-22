@@ -6,11 +6,11 @@
     "qrcodeLogin": "Qr Code Login",
     "forgetPassword": "Forget Password",
     "profile": "Profile",
-    "brandName": "Turing Software Factory Multi-Tenant",
-    "brandSlogan": "AI Driven · Efficient Delivery",
-    "brandDesc": "A general-purpose admin platform by Turing Software Factory, based on RuoYi and Vben Admin.",
+    "brandName": "AiIEP Inclusive Education Platform",
+    "brandSlogan": "AI Powered · Inclusive Education · Better Growth",
+    "brandDesc": "AI-powered inclusive education platform covering child profiles, assessments, IEP plans, stage reviews and training execution.",
     "loginTitle": "Welcome Back",
-    "loginSubTitle": "Turing Software Factory Multi-Tenant · Workspace"
+    "loginSubTitle": "AI-IEP Inclusive Education Platform · Workspace"
   },
   "dashboard": {
     "title": "Dashboard",

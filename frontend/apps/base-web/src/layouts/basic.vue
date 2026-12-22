@@ -161,7 +161,7 @@ watch(
   <BasicLayout @clear-preferences-and-logout="handleLogout">
     <template #logo-text>
       <div class="base-logo-text">
-        <div class="base-logo-title">图灵软件工厂</div>
+        <div class="base-logo-title">AiIEP 智能成长教育</div>
       </div>
     </template>
     <template #header-right-105>

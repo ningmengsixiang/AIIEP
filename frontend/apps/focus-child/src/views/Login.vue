@@ -108,11 +108,10 @@ onMounted(() => {
   <main class="login-page child-page">
     <section class="login-card glass-panel">
       <div class="login-brand">
-        <div class="login-brand__mark" aria-hidden="true">
-          <span class="login-brand__cloud"></span>
-          <span class="login-brand__star"></span>
+        <div class="login-brand__mark">
+          <img alt="AiIEP 智能成长教育" src="/aiiep-logo.png" />
         </div>
-        <p class="login-brand__eyebrow">AI-IEP · 儿童端</p>
+        <p class="login-brand__eyebrow">AiIEP · 儿童端</p>
         <h1 class="login-brand__title">云端同行</h1>
         <p class="login-brand__lead">
           老师陪你一起，慢慢完成今天的评估小任务。
@@ -240,58 +239,22 @@ onMounted(() => {
 }
 
 .login-brand__mark {
-  position: relative;
   width: 112px;
   height: 112px;
-  background: var(--grad-cool);
+  padding: 6px;
+  overflow: hidden;
+  background: #fff;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-soft);
 }
 
-.login-brand__cloud {
-  position: absolute;
-  top: 44px;
-  left: 23px;
-  width: 68px;
-  height: 28px;
-  background: var(--cloud);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow-1);
-}
-
-.login-brand__cloud::before,
-.login-brand__cloud::after {
-  position: absolute;
+.login-brand__mark img {
   display: block;
-  content: '';
-  background: var(--cloud);
-  border-radius: 50%;
-}
-
-.login-brand__cloud::before {
-  top: -18px;
-  left: 11px;
-  width: 34px;
-  height: 34px;
-}
-
-.login-brand__cloud::after {
-  top: -12px;
-  right: 7px;
-  width: 26px;
-  height: 26px;
-}
-
-.login-brand__star {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  width: 12px;
-  height: 12px;
-  background: var(--sun);
-  border-radius: 50%;
-  box-shadow: var(--gaze-glow);
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: calc(var(--radius-2xl) - 6px);
 }
 
 .login-brand__eyebrow {

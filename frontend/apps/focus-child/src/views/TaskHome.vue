@@ -136,8 +136,8 @@ onMounted(() => {
   <main class="home-page child-page">
     <header class="home-head">
       <div class="home-brand">
-        <div class="home-brand__logo" aria-hidden="true">
-          <span class="home-brand__cloud"></span>
+        <div class="home-brand__logo">
+          <img alt="AiIEP 智能成长教育" src="/aiiep-logo.png" />
         </div>
         <div>
           <p class="home-brand__eyebrow">
@@ -249,47 +249,23 @@ onMounted(() => {
 }
 
 .home-brand__logo {
-  position: relative;
   flex: 0 0 auto;
   width: 72px;
   height: 72px;
-  background: var(--cloud);
+  padding: 4px;
+  overflow: hidden;
+  background: #fff;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-soft);
 }
 
-.home-brand__cloud {
-  position: absolute;
-  top: 32px;
-  left: 15px;
-  width: 42px;
-  height: 18px;
-  background: var(--aiep-purple-200);
-  border-radius: var(--radius-pill);
-}
-
-.home-brand__cloud::before,
-.home-brand__cloud::after {
-  position: absolute;
+.home-brand__logo img {
   display: block;
-  content: '';
-  background: var(--aiep-purple-200);
-  border-radius: 50%;
-}
-
-.home-brand__cloud::before {
-  top: -12px;
-  left: 8px;
-  width: 22px;
-  height: 22px;
-}
-
-.home-brand__cloud::after {
-  top: -8px;
-  right: 5px;
-  width: 16px;
-  height: 16px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: calc(var(--radius-lg) - 4px);
 }
 
 .home-brand__eyebrow {
