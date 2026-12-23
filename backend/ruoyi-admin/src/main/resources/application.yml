@@ -288,6 +288,9 @@ flow:
 
 --- # 2.0 全域儿童主索引匹配哈希盐值（HMAC-SHA256，生产通过环境变量覆盖）
 focus:
+  # T40 数字疗法 NPC 对话引擎：PRESET 预置话术（默认）/ LLM 大模型网关预留（不可用自动回退 PRESET）
+  dtx:
+    engine: ${FOCUS_DTX_ENGINE:PRESET}
   global-index:
     hash-salt: ${FOCUS_GLOBAL_INDEX_HASH_SALT:AiepFocusGlobalIndexHmacSalt2026}
   parent:

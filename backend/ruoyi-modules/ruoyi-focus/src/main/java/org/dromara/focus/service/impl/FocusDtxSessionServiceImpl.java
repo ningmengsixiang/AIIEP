@@ -195,8 +195,12 @@ public class FocusDtxSessionServiceImpl implements IFocusDtxSessionService {
                 + "values (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 0, 0, 0, ?, ?, '1', '5', ?, ?, ?, ?)",
             id, tenantId, sessionId, rxId, childId, sceneId, str(rxScene.get("scene_version")), Timestamp.valueOf(now), limitSec,
             JSONUtil.toJsonStr(confirm), deviceMode, childId, now, childId, now);
+        // T40：所有数字疗法场次 100% 登记对话抽检摘要（0 轮起步，随对话更新）
+        jdbc.update("insert into focus_dtx_dialog_summary (id, tenant_id, session_id, turn_count, summary_text, safety_flag, engine_type, model_version, reviewed_flag, ai_flag, del_flag, create_by, create_time, update_by, update_time) "
+                + "values (?, ?, ?, 0, '本场次已登记 100% 抽检；对话尚未开始。', '0', '1', 'preset-dtx-v1', '0', '0', '0', ?, ?, ?, ?)",
+            IdGeneratorUtil.nextLongId(), tenantId, sessionId, childId, now, childId, now);
         audit.record(tenantId, "dtx", "session_start", "dtx_session", sessionId, str(rx.get("rx_no")), null,
-            JSONUtil.toJsonStr(Map.of("rxId", rxId, "sceneId", sceneId, "deviceMode", deviceMode, "durationLimitSnapshot", limitSec)), "1", null, "儿童端开始数字疗法场次");
+            JSONUtil.toJsonStr(Map.of("rxId", rxId, "sceneId", sceneId, "deviceMode", deviceMode, "durationLimitSnapshot", limitSec, "sampleRate", "100%")), "1", null, "儿童端开始数字疗法场次");
         Map<String, Object> saved = findSession(tenantId, childId, sessionId);
         Map<String, Object> out = sessionVo(saved == null ? Map.of() : saved);
         out.put("sceneName", str(rxScene.get("scene_name")));

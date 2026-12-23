@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.web.core.BaseController;
+import org.dromara.focus.service.IFocusDtxDialogService;
 import org.dromara.focus.service.IFocusDtxSessionService;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,6 +17,7 @@ import java.util.Map;
 public class FocusChildDtxController extends BaseController {
 
     private final IFocusDtxSessionService sessionService;
+    private final IFocusDtxDialogService dialogService;
 
     @PostMapping("/pair")
     public R<Map<String, Object>> pair(@RequestBody Map<String, Object> body) {
@@ -33,6 +35,14 @@ public class FocusChildDtxController extends BaseController {
                                         @RequestHeader(value = "X-Child-Token", required = false) String childToken,
                                         @RequestBody Map<String, Object> body) {
         return R.ok(sessionService.start(token(auth, childToken), body));
+    }
+
+    @PostMapping("/sessions/{sessionId}/dialog")
+    public R<Map<String, Object>> dialog(@RequestHeader(value = "Authorization", required = false) String auth,
+                                         @RequestHeader(value = "X-Child-Token", required = false) String childToken,
+                                         @PathVariable String sessionId,
+                                         @RequestBody(required = false) Map<String, Object> body) {
+        return R.ok(dialogService.dialog(token(auth, childToken), sessionId, body));
     }
 
     @PostMapping("/sessions/{sessionId}/finish")
