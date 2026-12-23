@@ -431,10 +431,25 @@ public class InclusiveService {
 
     /** 工具包 PDF：每页水印（机构/操作人/时间），下载记录写审计。 */
     public byte[] exportKitPdf(long id) {
-        String t = tenant(); Map<String, Object> kit = JdbcKit.one(jdbc, "select * from focus_toolkit_template where id=? and del_flag='0'", id);
+        String t = tenant(); Map<String, Object> kit = JdbcKit.one(jdbc, "select * from focus_toolkit_template where id=? and del_flag='0' and (tenant_id=? or is_system='1')", id, t);
         if (kit == null) throw new ServiceException("工具包模板不存在", 404);
         audit.record(t, "inclusive", "kit_export", "toolkit", String.valueOf(id), JdbcKit.str(kit, "title"), null, "{\"format\":\"pdf\"}", "1", null, null);
-        String wm = "济南星语儿童发展中心 · " + uname() + " · " + JdbcKit.now() + " · 融合教育工具包";
+        return buildKitPdf(kit, uname());
+    }
+
+    /** 教师端下载工具包：校验租户可见性，写 kit_download 审计（含教师与渠道）并返回带水印 PDF。 */
+    public byte[] exportKitPdfForTeacher(long id, Map<String, Object> teacher) {
+        String t = JdbcKit.str(teacher, "tenantId");
+        Map<String, Object> kit = JdbcKit.one(jdbc, "select * from focus_toolkit_template where id=? and del_flag='0' and (tenant_id=? or is_system='1')", id, t);
+        if (kit == null) throw new ServiceException("工具包模板不存在或无权下载", 404);
+        JSONObject meta = new JSONObject();
+        meta.set("format", "pdf"); meta.set("channel", "teacher"); meta.set("teacherId", teacher.get("userId")); meta.set("teacherName", StrUtil.blankToDefault(JdbcKit.str(teacher, "nickName", ""), JdbcKit.str(teacher, "username", "")));
+        audit.record(t, "inclusive", "kit_download", "toolkit", String.valueOf(id), JdbcKit.str(kit, "title"), null, meta.toString(), "1", null, "教师端下载工具包 PDF");
+        return buildKitPdf(kit, StrUtil.blankToDefault(JdbcKit.str(teacher, "nickName", ""), JdbcKit.str(teacher, "username", "教师")));
+    }
+
+    private byte[] buildKitPdf(Map<String, Object> kit, String actor) {
+        String wm = "济南星语儿童发展中心 · " + StrUtil.blankToDefault(actor, "system") + " · " + JdbcKit.now() + " · 融合教育工具包";
         try {
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             Document doc = new Document(PageSize.A4);

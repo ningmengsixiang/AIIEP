@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { message } from 'ant-design-vue';
 import { requestClient } from '#/api/request';
@@ -11,6 +11,8 @@ const qualityNote = ref('已重新采集并确认质控');
 const eeg = ref({ reportDate: '', device: '', conclusion: '' }); const file = ref<File | null>(null);
 const annotator = ref('A'); const segText = ref('[\n {"startSec":0,"endSec":5,"tag":"专注","note":"持续注视"},\n {"startSec":5,"endSec":10,"tag":"分心","note":"看向窗外"}\n]');
 const opinion = ref('结合眼动与课堂表现，建议进一步综合评估'); const conclusion = ref('认可'); const signature = ref('王医生');
+const behavior = computed(() => { try { return JSON.parse(detail.value?.behaviorSummaryJson || '{}') || {}; } catch { return {}; } });
+const signOpen = ref(false);
 const assessId = ref(''); const selectable = ref<any>(null); const bindIds = ref(''); const aiDraft = ref('');
 async function load() { err.value = ''; try { detail.value = await getData(`/focus/assist/exam/${id}`); assessId.value = String(detail.value.assessmentId || ''); } catch (e: any) { detail.value = null; err.value = e.message || '加载失败'; message.error(err.value); } }
 async function run(fn: () => Promise<any>, ok: string) { try { const r = await fn(); message.success(ok); if (r && r.id) detail.value = r; else await load(); } catch (e: any) { message.error(e.message); } }
@@ -44,7 +46,12 @@ function saveAnn() {
 }
 function draft() { run(async () => { const r = await postData(`/focus/assist/exam/${id}/ai-draft`); aiDraft.value = r.aiDraftJson || ''; return r; }, 'AI 草稿已生成（只读）').then(load); }
 function submit() { run(() => postData(`/focus/assist/exam/${id}/submit`), '已提交解读').then(load); }
-function confirm() { run(() => postData(`/focus/assist/exam/${id}/confirm`, { doctorOpinion: opinion.value, reviewConclusion: conclusion.value, signature: signature.value }), '医师已确认并电子签名').then(load); }
+async function confirm() {
+  try {
+    await postData(`/focus/assist/exam/${id}/confirm`, { doctorOpinion: opinion.value, reviewConclusion: conclusion.value, signature: signature.value });
+    message.success('医师已确认并电子签名'); signOpen.value = false; await load();
+  } catch (e: any) { message.error(e.message || '确认失败'); }
+}
 function invalidate() { run(() => postData(`/focus/assist/exam/${id}/invalidate`, { reason: 'UI 作废测试' }), '已作废').then(load); }
 async function loadSelectable() { try { selectable.value = await getData(`/focus/assist/assessment/${assessId.value}/selectable`); } catch (e: any) { message.error(e.message); } }
 async function bind() { try { const ids = bindIds.value.split(',').map(s => s.trim()).filter(Boolean); const r = await postData(`/focus/assist/assessment/${assessId.value}/summary`, { examIds: ids }); message.success('摘要选段已写入报告，9 维度得分未变化=' + r.dimScoresUnchanged); } catch (e: any) { message.error(e.message); } }
@@ -67,14 +74,30 @@ onMounted(load);
       <div class="fv-card"><div class="fv-title" style="font-size:15px">行为标注与 Cohen κ（T47）</div><p class="fv-sub">A/B 双人标注 · κ&lt;0.60 需复核</p>
         <div class="fv-row"><select v-model="annotator" class="fv-select" data-testid="ann-annotator"><option value="A">标注员 A</option><option value="B">标注员 B</option></select><button class="fv-btn primary" data-testid="ann-save" @click="saveAnn">保存标注片段</button></div>
         <textarea v-model="segText" class="fv-textarea" rows="6" style="width:100%;margin-top:8px" data-testid="ann-json"></textarea>
-        <p data-testid="ann-kappa">κ：{{ detail.kappa ?? '未计算' }} · 标注片段数：{{ (detail.annotations || []).length }}</p>
+        <p data-testid="ann-kappa">κ：{{ detail.kappa ?? '未计算' }} · 标注片段数：{{ (detail.annotations || []).length }} · 是否需复核：{{ behavior.needReview ? '是' : '否' }}</p>
+        <div v-if="(behavior.differences || []).length" data-testid="ann-diff-table" style="margin-top:6px;max-height:160px;overflow:auto">
+          <div class="fv-sub">A / B 标注差异（{{ behavior.differences.length }} 秒）</div>
+          <table class="fv-table"><thead><tr><th>秒</th><th>标注员 A</th><th>标注员 B</th></tr></thead><tbody><tr v-for="d in behavior.differences" :key="d.sec"><td>{{ d.sec }}</td><td>{{ d.a || '未标注' }}</td><td>{{ d.b || '未标注' }}</td></tr></tbody></table>
+        </div>
         <pre class="fv-pre">{{ detail.behaviorSummaryJson || detail.behaviorSummary || '等待双人标注' }}</pre>
       </div>
       <div class="fv-card"><div class="fv-title" style="font-size:15px">AI 草稿 / 医师复核（T48）</div>
         <div class="fv-row"><button class="fv-btn" data-testid="ai-draft" @click="draft">生成 AI 草稿（只读）</button><button class="fv-btn primary" data-testid="assist-submit" @click="submit">提交解读</button><button class="fv-btn danger" data-testid="assist-invalidate" @click="invalidate">作废</button></div>
         <pre class="fv-pre" style="margin:8px 0">{{ detail.aiDraftJson || aiDraft || '暂无 AI 草稿' }}</pre>
-        <div class="fv-row"><input v-model="opinion" class="fv-input" style="flex:1" placeholder="医师意见" data-testid="doctor-opinion" /><input v-model="conclusion" class="fv-input" placeholder="复核结论（认可/部分认可/不认可）" data-testid="doctor-conclusion" /><input v-model="signature" class="fv-input" placeholder="电子签名" data-testid="doctor-sign" /><button class="fv-btn ok" data-testid="doctor-confirm" @click="confirm">确认并签名</button></div>
+        <div class="fv-row" style="margin-top:8px"><button class="fv-btn ok" data-testid="doctor-open-sign" @click="signOpen = true">医师确认签名</button></div>
         <p class="fv-sub" style="margin-top:6px">当前意见：{{ detail.doctorOpinion || '-' }} · 结论：{{ detail.reviewConclusionText || detail.reviewConclusion || '-' }} · 确认时间：{{ detail.confirmedAt || '-' }}</p>
+        <div v-show="signOpen" class="fv-modal-mask" data-testid="doctor-sign-modal" style="position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000;display:flex;align-items:center;justify-content:center">
+          <div class="fv-card" style="width:520px;max-width:92vw;box-shadow:0 12px 40px rgba(0,0,0,.22)">
+            <div class="fv-title" style="font-size:15px">医师确认签名（电子签名）</div>
+            <p class="fv-sub">确认后将作废同评估同类型旧单，并写入操作审计。</p>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+              <input v-model="opinion" class="fv-input" placeholder="医师意见" data-testid="doctor-opinion" />
+              <input v-model="conclusion" class="fv-input" placeholder="复核结论（认可/部分认可/不认可）" data-testid="doctor-conclusion" />
+              <input v-model="signature" class="fv-input" placeholder="电子签名" data-testid="doctor-sign" />
+            </div>
+            <div class="fv-row" style="justify-content:flex-end;margin-top:12px"><button class="fv-btn" data-testid="doctor-sign-cancel" @click="signOpen = false">取消</button><button class="fv-btn ok" data-testid="doctor-confirm" @click="confirm">确认并签名</button></div>
+          </div>
+        </div>
       </div>
     </div>
     <div class="fv-card"><div class="fv-title" style="font-size:15px">报告摘要选段（T48）</div>

@@ -398,6 +398,124 @@ public class GovService {
         return out;
     }
 
+    /**
+     * T53 区域指标日聚合：按租户（region_code=tenant_id）与全区域汇总行（000000）写入 focus_region_metric_daily。
+     * 幂等：同一 stat_date + region_code 已存在则更新；返回写入行数。
+     */
+    public int aggregateRegionMetricDaily(LocalDate date) {
+        LocalDate d = date == null ? LocalDate.now() : date;
+        String ds = d.toString();
+        return TenantHelper.ignore(() -> {
+            List<String> tenants = new ArrayList<>();
+            List<String> found = jdbc.queryForList(
+                "select distinct tenant_id from focus_screen_record where del_flag='0' and date(create_time)=? "
+                + "union select distinct tenant_id from focus_report where del_flag='0' and date(create_time)=? "
+                + "union select distinct tenant_id from focus_cross_org_referral where del_flag='0' and date(create_time)=? "
+                + "union select distinct tenant_id from focus_device where del_flag='0' "
+                + "union select distinct tenant_id from focus_collab_team where del_flag='0' and date(create_time)=?",
+                String.class, ds, ds, ds, ds);
+            for (String t : found) if (StrUtil.isNotBlank(t) && !"000000".equals(t) && !tenants.contains(t)) tenants.add(t);
+            int written = 0;
+            Map<String, Object> sum = emptyMetric();
+            for (String t : tenants) {
+                Map<String, Object> m = metricForTenant(t, ds);
+                String regionName = "租户 " + t;
+                try {
+                    List<String> names = jdbc.queryForList("select company_name from sys_tenant where tenant_id=? limit 1", String.class, t);
+                    if (!names.isEmpty() && StrUtil.isNotBlank(names.get(0))) regionName = names.get(0);
+                } catch (Exception ignored) {}
+                upsertRegionMetric(d, t, regionName, m);
+                written++;
+                sum.put("screenCount", JdbcKit.lng(sum, "screenCount", 0) + JdbcKit.lng(m, "screenCount", 0));
+                sum.put("reportCount", JdbcKit.lng(sum, "reportCount", 0) + JdbcKit.lng(m, "reportCount", 0));
+                sum.put("referralCount", JdbcKit.lng(sum, "referralCount", 0) + JdbcKit.lng(m, "referralCount", 0));
+                sum.put("acceptedCount", JdbcKit.lng(sum, "acceptedCount", 0) + JdbcKit.lng(m, "acceptedCount", 0));
+                sum.put("closedCount", JdbcKit.lng(sum, "closedCount", 0) + JdbcKit.lng(m, "closedCount", 0));
+                sum.put("resourceCount", JdbcKit.lng(sum, "resourceCount", 0) + JdbcKit.lng(m, "resourceCount", 0));
+                sum.put("collabCount", JdbcKit.lng(sum, "collabCount", 0) + JdbcKit.lng(m, "collabCount", 0));
+            }
+            Map<String, Object> all = metricForDateAll(ds);
+            // 汇总行直接按全库当日口径计算，避免租户级平均时长被简单平均
+            upsertRegionMetric(d, "000000", "全部区域", all);
+            written++;
+            return written;
+        });
+    }
+
+    private Map<String, Object> emptyMetric() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("screenCount", 0L); m.put("reportCount", 0L); m.put("referralCount", 0L); m.put("acceptedCount", 0L);
+        m.put("closedCount", 0L); m.put("avgResponseHours", 0.0); m.put("resourceCount", 0L); m.put("collabCount", 0L);
+        m.put("closeReasonJson", "{}");
+        return m;
+    }
+
+    private long qLong(String sql, Object... args) {
+        Long n = jdbc.queryForObject(sql, Long.class, args);
+        return n == null ? 0L : n;
+    }
+
+    private double qAvgHours(String sql, Object... args) {
+        Map<String, Object> row = JdbcKit.one(jdbc, sql, args);
+        if (row == null) return 0.0;
+        Object v = row.get("avgHours");
+        if (v == null) v = row.values().stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        return v instanceof Number ? Math.round(((Number) v).doubleValue() * 100.0) / 100.0 : 0.0;
+    }
+
+    private String closeReasonsFor(String tenantId, String ds) {
+        String sql = "select coalesce(close_type,'未关闭') as reason, count(*) as c from focus_cross_org_referral where del_flag='0' and close_type is not null and date(create_time)=?"
+            + (tenantId == null ? "" : " and tenant_id=?") + " group by close_type";
+        List<Map<String, Object>> rows = tenantId == null ? JdbcKit.rows(jdbc, sql, ds) : JdbcKit.rows(jdbc, sql, ds, tenantId);
+        JSONObject o = new JSONObject();
+        for (Map<String, Object> r : rows) o.set(JdbcKit.str(r, "reason", "未关闭"), JdbcKit.lng(r, "c", 0));
+        return o.toString();
+    }
+
+    private Map<String, Object> metricForTenant(String t, String ds) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("screenCount", qLong("select count(*) from focus_screen_record where del_flag='0' and tenant_id=? and date(create_time)=?", t, ds));
+        m.put("reportCount", qLong("select count(*) from focus_report where del_flag='0' and tenant_id=? and date(create_time)=?", t, ds));
+        m.put("referralCount", qLong("select count(*) from focus_cross_org_referral where del_flag='0' and tenant_id=? and date(create_time)=?", t, ds));
+        m.put("acceptedCount", qLong("select count(*) from focus_cross_org_referral where del_flag='0' and tenant_id=? and status in ('3','4','5') and date(create_time)=?", t, ds));
+        m.put("closedCount", qLong("select count(*) from focus_cross_org_referral where del_flag='0' and tenant_id=? and status='5' and date(create_time)=?", t, ds));
+        m.put("avgResponseHours", qAvgHours("select round(avg(timestampdiff(hour, create_time, update_time)),2) as avgHours from focus_cross_org_referral where del_flag='0' and tenant_id=? and status in ('3','4','5') and date(create_time)=?", t, ds));
+        m.put("resourceCount", qLong("select count(*) from focus_device where del_flag='0' and tenant_id=? and status='1'", t));
+        m.put("collabCount", qLong("select count(*) from focus_collab_team where del_flag='0' and tenant_id=? and date(create_time)=?", t, ds));
+        m.put("closeReasonJson", closeReasonsFor(t, ds));
+        return m;
+    }
+
+    private Map<String, Object> metricForDateAll(String ds) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("screenCount", qLong("select count(*) from focus_screen_record where del_flag='0' and date(create_time)=?", ds));
+        m.put("reportCount", qLong("select count(*) from focus_report where del_flag='0' and date(create_time)=?", ds));
+        m.put("referralCount", qLong("select count(*) from focus_cross_org_referral where del_flag='0' and date(create_time)=?", ds));
+        m.put("acceptedCount", qLong("select count(*) from focus_cross_org_referral where del_flag='0' and status in ('3','4','5') and date(create_time)=?", ds));
+        m.put("closedCount", qLong("select count(*) from focus_cross_org_referral where del_flag='0' and status='5' and date(create_time)=?", ds));
+        m.put("avgResponseHours", qAvgHours("select round(avg(timestampdiff(hour, create_time, update_time)),2) as avgHours from focus_cross_org_referral where del_flag='0' and status in ('3','4','5') and date(create_time)=?", ds));
+        m.put("resourceCount", qLong("select count(*) from focus_device where del_flag='0' and status='1'"));
+        m.put("collabCount", qLong("select count(*) from focus_collab_team where del_flag='0' and date(create_time)=?", ds));
+        m.put("closeReasonJson", closeReasonsFor(null, ds));
+        return m;
+    }
+
+    private void upsertRegionMetric(LocalDate d, String regionCode, String regionName, Map<String, Object> m) {
+        Map<String, Object> ex = JdbcKit.one(jdbc, "select id from focus_region_metric_daily where stat_date=? and region_code=?", d.toString(), regionCode);
+        if (ex == null) {
+            jdbc.update("insert into focus_region_metric_daily(id,stat_date,region_code,region_name,screen_count,report_count,referral_count,accepted_count,closed_count,avg_response_hours,resource_count,collab_count,close_reason_json,create_time) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                JdbcKit.id(), d.toString(), regionCode, regionName, JdbcKit.lng(m, "screenCount", 0), JdbcKit.lng(m, "reportCount", 0),
+                JdbcKit.lng(m, "referralCount", 0), JdbcKit.lng(m, "acceptedCount", 0), JdbcKit.lng(m, "closedCount", 0),
+                m.getOrDefault("avgResponseHours", 0.0), JdbcKit.lng(m, "resourceCount", 0), JdbcKit.lng(m, "collabCount", 0),
+                JdbcKit.str(m, "closeReasonJson", "{}"), JdbcKit.now());
+        } else {
+            jdbc.update("update focus_region_metric_daily set region_name=?, screen_count=?, report_count=?, referral_count=?, accepted_count=?, closed_count=?, avg_response_hours=?, resource_count=?, collab_count=?, close_reason_json=?, create_time=? where id=?",
+                regionName, JdbcKit.lng(m, "screenCount", 0), JdbcKit.lng(m, "reportCount", 0), JdbcKit.lng(m, "referralCount", 0),
+                JdbcKit.lng(m, "acceptedCount", 0), JdbcKit.lng(m, "closedCount", 0), m.getOrDefault("avgResponseHours", 0.0),
+                JdbcKit.lng(m, "resourceCount", 0), JdbcKit.lng(m, "collabCount", 0), JdbcKit.str(m, "closeReasonJson", "{}"), JdbcKit.now(), JdbcKit.lng(ex, "id", 0));
+        }
+    }
+
     /** 脱敏导出 Excel（HTML 表格 .xls 水印）+ 15 分钟下载链接。 */
     public Map<String, Object> exportRegion(String from, String to) {
         String t = tenant(); if ("000000".equals(t)) throw new ServiceException("平台租户 000000 为只读视角，不可导出业务明细", 403);

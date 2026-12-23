@@ -5,7 +5,10 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.tenant.helper.TenantHelper;
 import org.dromara.focus.service.InclusiveService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.bind.annotation.*;
+
+import java.io.IOException;
 
 import java.util.List;
 import java.util.Map;
@@ -82,6 +85,17 @@ public class FocusTeacherApiController {
     public R<List<Map<String, Object>>> kits(@RequestHeader(value = "X-Teacher-Token", required = false) String token,
                                              @RequestHeader(value = "Authorization", required = false) String auth) {
         return R.ok(this.<List<Map<String, Object>>>run(token, auth, t -> service.kitsForTeacher(String.valueOf(t.get("tenantId")))));
+    }
+
+    @GetMapping("/kits/{id}/download")
+    public void downloadKit(@PathVariable Long id, @RequestHeader(value = "X-Teacher-Token", required = false) String token,
+                            @RequestHeader(value = "Authorization", required = false) String auth,
+                            HttpServletResponse response) throws IOException {
+        byte[] pdf = this.<byte[]>run(token, auth, t -> service.exportKitPdfForTeacher(id, t));
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "attachment; filename=toolkit-" + id + ".pdf");
+        response.getOutputStream().write(pdf);
+        response.flushBuffer();
     }
 
     @GetMapping("/tasks")
