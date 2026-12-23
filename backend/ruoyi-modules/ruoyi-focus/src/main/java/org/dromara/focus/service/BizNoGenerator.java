@@ -77,7 +77,11 @@ public class BizNoGenerator {
         Map.entry(FocusConstants.PREFIX_SCREEN_LEAD, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_DTX_RX, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_ASSIST_EXAM, new Rule(PERIOD_YYMM, 4)),
-        Map.entry(FocusConstants.PREFIX_CLASSROOM_OBS, new Rule(PERIOD_YYMM, 4))
+        Map.entry(FocusConstants.PREFIX_CLASSROOM_OBS, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_STRATEGY_CARD, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_STRATEGY_TPL, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_TOOLKIT, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_ITINERANT, new Rule(PERIOD_YYMM, 4))
     );
 
     private final FocusNumberSeqMapper numberSeqMapper;
@@ -108,6 +112,10 @@ public class BizNoGenerator {
     }
 
     /** 辅助检查编号：AE-yymm-0001 */
+    public String nextStrategyCardNo() { return next(FocusConstants.PREFIX_STRATEGY_CARD); }
+    public String nextStrategyTplNo() { return next(FocusConstants.PREFIX_STRATEGY_TPL); }
+    public String nextToolkitNo() { return next(FocusConstants.PREFIX_TOOLKIT); }
+    public String nextItinerantNo() { return next(FocusConstants.PREFIX_ITINERANT); }
     public String nextAssistExamNo() {
         return next(FocusConstants.PREFIX_ASSIST_EXAM);
     }

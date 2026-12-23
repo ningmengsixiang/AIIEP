@@ -117,10 +117,14 @@ security:
     - /*/api-docs/**
     # 家长端 H5 独立 token（由 ParentAuthInterceptor 校验 /api/parent/**）
     - /api/parent/**
+    # 教师快评 H5 独立 token（服务内校验 focus:teacher:token）
+    - /api/teacher/**
     # T32 家庭任务媒体只读访问（UUID 文件名，无目录浏览）
     - /api/media/**
     # T41 儿童端数字疗法独立配对会话 token（服务内校验 focus:dtx:child:token）
     - /focus/child-api/**
+    # T53 区域看板 15 分钟临时导出链接（token 即临时凭证）
+    - /focus/region/export/download
 
 # 多租户配置
 tenant:
@@ -153,6 +157,9 @@ tenant:
     - focus_collab_member
     - focus_collab_task
     - focus_collab_meeting
+    - focus_inclusive_student
+    - focus_toolkit_template
+    - focus_region_metric_daily
 
 # MyBatisPlus配置
 # https://baomidou.com/config/

@@ -37,7 +37,11 @@ public enum FocusErrorCode {
     LEAD_STATE_NOT_ALLOWED(40913, "线索状态不允许该迁移，或缺少跟进记录 / 关闭原因"),
     GLOBAL_INDEX_MATCH_INCOMPLETE(40931, "主索引匹配键不完整"),
     GLOBAL_INDEX_MERGED(40932, "主索引已合并或回滚快照不存在"),
-    TENANT_PROVISION_FAILED(41001, "租户初始化失败：{}");
+    TENANT_PROVISION_FAILED(41001, "租户初始化失败：{}"),
+    TEACHER_TENANT_DENIED(40310, "教师账号不属于当前学校租户或未授权融合教育角色"),
+    ASSIST_QUALITY_UNRESOLVED(40915, "辅助检查质控问题未处置，不能提交解读"),
+    ASSIST_NOT_CONFIRMED(40916, "辅助检查尚未完成医师确认，不能进入报告摘要"),
+    MODEL_VERSION_REFERENCED(40934, "筛查模型版本已被业务记录引用，不能删除或修改阈值");
 
     private final int code;
     private final String message;

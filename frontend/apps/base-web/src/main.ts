@@ -1,3 +1,4 @@
+import './styles/focus-v2.css';
 import { initPreferences } from '@vben/preferences';
 import { unmountGlobalLoading } from '@vben/utils';
 

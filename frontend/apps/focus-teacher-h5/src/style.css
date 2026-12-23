@@ -1,0 +1,16 @@
+body { margin: 0; background: #f6f8fb; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.phone { max-width: 520px; margin: 0 auto; padding-bottom: 64px; min-height: 100vh; overflow-x: hidden; }
+.hero { background: linear-gradient(135deg,#2f7cf6,#38bdf8); color: #fff; padding: 18px 16px 20px; }
+.hero h1 { font-size: 19px; margin: 0 0 4px; }
+.hero p { margin: 0; opacity: .9; font-size: 12px; }
+.card { background: #fff; border-radius: 14px; padding: 14px; margin: 12px; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
+.title { font-weight: 600; font-size: 15px; margin-bottom: 8px; }
+.muted { color: #6b7280; font-size: 12px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pill { display:inline-block; padding:2px 8px; border-radius: 999px; background:#eef4ff; color:#2f7cf6; font-size: 11px; }
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; background:#fff; border-top:1px solid #eee; display:flex; z-index: 20; }
+.tabbar .tab { flex:1; text-align:center; padding: 9px 2px 8px; font-size: 11px; color:#64748b; }
+.tabbar .tab.active { color:#2f7cf6; font-weight:600; }
+.tabbar .ico { font-size: 18px; display:block; line-height: 20px; }
+.score-row { display:flex; align-items:center; justify-content:space-between; margin: 10px 0; }
+.score-row .label { width: 86px; font-size: 13px; }
