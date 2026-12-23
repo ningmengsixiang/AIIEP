@@ -118,6 +118,24 @@
 
             union all
 
+            select concat('family_summary-', date_format(max(c.checkin_at), '%x-W%v')) as event_id,
+                   'family' as type,
+                   'family_summary' as sub_type,
+                   '家庭训练周摘要' as title,
+                   concat('本周家庭打卡 ', count(*), ' 次，全部完成 ',
+                          sum(case when c.completion = '1' then 1 else 0 end), ' 次') as summary,
+                   '2' as status,
+                   max(c.checkin_at) as occurred_at,
+                   t.tenant_id as origin_tenant_id,
+                   min(t.id) as source_id
+            from focus_home_task_checkin c
+            join focus_home_task t on c.task_id = t.id
+            where t.tenant_id = #{tenantId} and t.child_id = #{childId}
+              and c.del_flag = '0' and t.del_flag = '0'
+            group by date_format(c.checkin_at, '%x-W%v'), t.tenant_id
+
+            union all
+
             select concat('classroom-', c.id) as event_id,
                    'classroom' as type,
                    'classroom' as sub_type,

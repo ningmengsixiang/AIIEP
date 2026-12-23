@@ -85,6 +85,9 @@ public class FocusReport extends TenantEntity {
     /** 备注 */
     private String remark;
 
+    /** 家长在线签字记录 JSON（T34） */
+    private String parentSignJson;
+
     /** 删除标记 */
     @TableLogic
     private String delFlag;

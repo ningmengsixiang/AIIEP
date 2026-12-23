@@ -20,4 +20,6 @@ public class FocusParentMessageVo implements Serializable {
     private Boolean read;
     /** 前端跳转目标（hash 路由） */
     private String link;
+    /** 静默时段内仅站内展示、不触发模板提醒（T34） */
+    private Boolean quietSuppressed;
 }

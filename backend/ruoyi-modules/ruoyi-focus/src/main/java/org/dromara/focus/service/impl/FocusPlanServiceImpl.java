@@ -575,6 +575,15 @@ public class FocusPlanServiceImpl implements IFocusPlanService {
         org.put("name", orgName);
         org.put("time", orgTime);
         Map<String, Object> signRecord = new LinkedHashMap<>();
+        if (StrUtil.isNotBlank(plan.getSignRecordJson())) {
+            try {
+                cn.hutool.json.JSONObject existed = JSONUtil.parseObj(plan.getSignRecordJson());
+                if (existed.containsKey("parentSign") && existed.get("parentSign") != null) {
+                    signRecord.put("parentSign", existed.get("parentSign"));
+                }
+            } catch (Exception ignored) {
+            }
+        }
         signRecord.put("guardianSign", guardian);
         signRecord.put("orgSign", org);
         String signJson = JSONUtil.toJsonStr(signRecord);

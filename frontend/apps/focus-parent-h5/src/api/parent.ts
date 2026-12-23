@@ -108,6 +108,7 @@ export interface ParentMessage {
   time?: string;
   read: boolean;
   link?: string;
+  quietSuppressed?: boolean;
 }
 
 export function sendCodeApi(phone: string) {
@@ -481,4 +482,177 @@ export function submitParentFamilyObservationApi(data: {
     url: '/parent/family-observations',
     data,
   });
+}
+
+/* ===== T34 家长版报告 / 计划签字、家庭摘要与通知元信息 ===== */
+export interface ParentSignInfo {
+  confirm?: boolean;
+  method?: string;
+  signImageFileId?: string;
+  guardianId?: number | string;
+  guardianName?: string;
+  signerName?: string;
+  name?: string;
+  relation?: string;
+  signedAt?: string;
+  reason?: string;
+}
+
+export interface ParentFamilySummary {
+  childId: number;
+  childNo?: string;
+  childNameMask?: string;
+  weekStart: string;
+  weekEnd: string;
+  taskCount: number;
+  checkinCount: number;
+  completedCount: number;
+  completionRate: number;
+  commentCount: number;
+  observationCount: number;
+  reviewedObservationCount: number;
+  topTags: { code: string; label: string; count: number }[];
+  summaryText: string;
+  compliance: string;
+}
+
+export interface ParentReport {
+  id: number | string;
+  reportNo: string;
+  childId: number | string;
+  childNo?: string;
+  childNameMask?: string;
+  reportType?: string;
+  reportTypeLabel: string;
+  periodStart?: string;
+  periodEnd?: string;
+  signedAt?: string;
+  suggestions?: string;
+  parentSigned: boolean;
+  parentSign: ParentSignInfo;
+  snapshot: Record<string, any>;
+  compliance: string;
+  status?: string;
+  statusLabel?: string;
+}
+
+export interface ParentPlanGoal {
+  id: number | string;
+  goalNo?: string;
+  goalType?: string;
+  goalTypeLabel: string;
+  dimensionCode?: string;
+  goalDesc: string;
+  baselineValue?: string;
+  targetValue?: string;
+  measureMethod?: string;
+  measureMethodLabel?: string;
+  measureFreq?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: string;
+  statusLabel?: string;
+}
+
+export interface ParentPlan {
+  id: number | string;
+  planNo: string;
+  planType?: string;
+  planTypeLabel: string;
+  versionNo?: number;
+  childId: number | string;
+  childNo?: string;
+  childNameMask?: string;
+  cycleStart?: string;
+  cycleEnd?: string;
+  status?: string;
+  statusLabel?: string;
+  summary?: string;
+  nextReviewDate?: string;
+  effectiveAt?: string;
+  parentSigned: boolean;
+  parentSign: ParentSignInfo;
+  guardianSign?: ParentSignInfo | null;
+  orgSign?: ParentSignInfo | null;
+  canSign: boolean;
+  goals: ParentPlanGoal[];
+  compliance: string;
+}
+
+export interface ParentNotifyMeta {
+  guardianId: number | string;
+  enabled: boolean;
+  frequency: string;
+  quietStart: string;
+  quietEnd: string;
+  inappEnabled: boolean;
+  templateEnabled: boolean;
+  quietNow: boolean;
+  serverTime: string;
+  boundChildren: number;
+}
+
+export interface ParentSignPayload {
+  confirm: boolean;
+  method: 'checkbox' | 'handwriting';
+  signImageFileId?: string;
+  guardianName?: string;
+}
+
+export function getParentReportsApi(childId?: number | string) {
+  return request<ParentReport[]>({
+    method: 'GET',
+    url: '/parent/reports',
+    params: childId ? { childId } : undefined,
+  });
+}
+
+export function getParentReportDetailApi(id: number | string) {
+  return request<ParentReport>({
+    method: 'GET',
+    url: `/parent/reports/${encodeURIComponent(String(id))}`,
+  });
+}
+
+export function signParentReportApi(id: number | string, data: ParentSignPayload) {
+  return request<ParentReport>({
+    method: 'POST',
+    url: `/parent/reports/${encodeURIComponent(String(id))}/sign`,
+    data,
+  });
+}
+
+export function getParentPlansApi(childId?: number | string) {
+  return request<ParentPlan[]>({
+    method: 'GET',
+    url: '/parent/plans',
+    params: childId ? { childId } : undefined,
+  });
+}
+
+export function getParentPlanDetailApi(id: number | string) {
+  return request<ParentPlan>({
+    method: 'GET',
+    url: `/parent/plans/${encodeURIComponent(String(id))}`,
+  });
+}
+
+export function signParentPlanApi(id: number | string, data: ParentSignPayload) {
+  return request<ParentPlan>({
+    method: 'POST',
+    url: `/parent/plans/${encodeURIComponent(String(id))}/sign`,
+    data,
+  });
+}
+
+export function getParentFamilySummaryApi(childId: number | string, weekStart?: string) {
+  return request<ParentFamilySummary>({
+    method: 'GET',
+    url: `/parent/children/${encodeURIComponent(String(childId))}/family-summary`,
+    params: weekStart ? { weekStart } : undefined,
+  });
+}
+
+export function getMessagesMetaApi() {
+  return request<ParentNotifyMeta>({ method: 'GET', url: '/parent/messages/meta' });
 }

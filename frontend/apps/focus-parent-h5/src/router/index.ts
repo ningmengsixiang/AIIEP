@@ -99,25 +99,23 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/report',
     name: 'report',
-    component: PlaceholderView,
+    component: () => import('#/views/Report.vue'),
     meta: {
       title: '成长报告',
       requiresChild: true,
       icon: 'chart-trending-o',
-      phase: 'S9 · T34',
-      description: '家长版阶段报告脱敏查看与在线签字确认将在 T34 开放。',
+      description: '家长版阶段报告脱敏查看与在线签字确认，仅主监护人可签字。',
     },
   },
   {
     path: '/plan',
     name: 'plan',
-    component: PlaceholderView,
+    component: () => import('#/views/Plan.vue'),
     meta: {
       title: '训练计划',
       requiresChild: true,
       icon: 'guide-o',
-      phase: 'S9 · T34',
-      description: 'IEP / IRP 计划要点脱敏查看与签字确认将在 T34 开放，非主监护人仅可查看。',
+      description: 'IEP / IRP 计划要点脱敏查看与签字确认，非主监护人仅可查看。',
     },
   },
   {

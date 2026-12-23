@@ -16,7 +16,7 @@ interface ParentState {
   token: string;
   profile: ParentProfile | null;
   children: ParentChild[];
-  activeChildId: number | null;
+  activeChildId: string | number | null;
   sessionLoaded: boolean;
 }
 
@@ -25,13 +25,14 @@ export const useParentStore = defineStore('parent', {
     token: getToken(),
     profile: null,
     children: [],
-    activeChildId: Number(localStorage.getItem(ACTIVE_CHILD_KEY)) || null,
+    activeChildId: localStorage.getItem(ACTIVE_CHILD_KEY) || null,
     sessionLoaded: false,
   }),
   getters: {
     activeChild(state): ParentChild | null {
+      const target = state.activeChildId == null ? '' : String(state.activeChildId);
       return (
-        state.children.find((c) => c.childId === state.activeChildId) ||
+        state.children.find((c) => String(c.childId) === target) ||
         state.children[0] ||
         null
       );
@@ -59,10 +60,11 @@ export const useParentStore = defineStore('parent', {
     async fetchChildren() {
       this.children = await getChildrenApi();
       if (this.children.length > 0) {
-        const exists = this.children.some((c) => c.childId === this.activeChildId);
+        const target = this.activeChildId == null ? '' : String(this.activeChildId);
+        const exists = this.children.some((c) => String(c.childId) === target);
         if (!exists) {
           const primary = this.children.find((c) => c.isPrimary) || this.children[0];
-          this.activeChildId = primary?.childId ?? null;
+          this.activeChildId = primary ? String(primary.childId) : null;
         }
         if (this.activeChildId) {
           localStorage.setItem(ACTIVE_CHILD_KEY, String(this.activeChildId));

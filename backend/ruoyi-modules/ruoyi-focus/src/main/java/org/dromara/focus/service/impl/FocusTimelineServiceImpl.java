@@ -81,6 +81,7 @@ public class FocusTimelineServiceImpl implements IFocusTimelineService {
         Map.entry("dtx", "数字疗法"),
         Map.entry("home_task", "家庭任务"),
         Map.entry("family_observation", "家庭观察"),
+        Map.entry("family_summary", "家庭训练周摘要"),
         Map.entry("classroom", "课堂快评"),
         Map.entry("referral", "转介闭环"),
         Map.entry("share", "共享授权"),
@@ -1016,6 +1017,9 @@ public class FocusTimelineServiceImpl implements IFocusTimelineService {
                 case "4" -> "已关闭";
                 default -> s;
             };
+        }
+        if ("family_summary".equals(subType)) {
+            return "本周已完成";
         }
         if ("family_observation".equals(subType)) {
             return switch (s) {

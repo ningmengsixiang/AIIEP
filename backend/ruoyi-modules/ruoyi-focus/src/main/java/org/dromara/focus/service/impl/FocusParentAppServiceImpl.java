@@ -9,6 +9,7 @@ import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.constant.GlobalConstants;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.redis.utils.RedisUtils;
@@ -19,7 +20,13 @@ import org.dromara.focus.constant.FocusErrorCode;
 import org.dromara.focus.domain.FocusChild;
 import org.dromara.focus.domain.FocusDataAccessLog;
 import org.dromara.focus.domain.FocusDataShareGrant;
+import org.dromara.focus.domain.FocusConsentRecord;
 import org.dromara.focus.domain.FocusEvalReference;
+import org.dromara.focus.domain.FocusFamilyObservation;
+import org.dromara.focus.domain.FocusHomeTask;
+import org.dromara.focus.domain.FocusHomeTaskComment;
+import org.dromara.focus.domain.FocusReport;
+import org.dromara.focus.domain.FocusSupervisionAppointment;
 import org.dromara.focus.domain.FocusFamilyBinding;
 import org.dromara.focus.domain.FocusFamilyGuardian;
 import org.dromara.focus.domain.bo.FocusFamilyBindCodeBo;
@@ -39,7 +46,13 @@ import org.dromara.focus.domain.vo.FocusParentProfileVo;
 import org.dromara.focus.mapper.FocusChildMapper;
 import org.dromara.focus.mapper.FocusDataAccessLogMapper;
 import org.dromara.focus.mapper.FocusDataShareGrantMapper;
+import org.dromara.focus.mapper.FocusConsentRecordMapper;
 import org.dromara.focus.mapper.FocusEvalReferenceMapper;
+import org.dromara.focus.mapper.FocusFamilyObservationMapper;
+import org.dromara.focus.mapper.FocusHomeTaskCommentMapper;
+import org.dromara.focus.mapper.FocusHomeTaskMapper;
+import org.dromara.focus.mapper.FocusReportMapper;
+import org.dromara.focus.mapper.FocusSupervisionAppointmentMapper;
 import org.dromara.focus.mapper.FocusFamilyBindingMapper;
 import org.dromara.focus.mapper.FocusFamilyGuardianMapper;
 import org.dromara.focus.service.AuditRecorder;
@@ -72,6 +85,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Collectors;
 
 /**
  * 家长端 H5 应用服务实现（T31）。
@@ -82,6 +96,7 @@ import java.util.concurrent.ThreadLocalRandom;
  *
  * @author aiep-focus
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FocusParentAppServiceImpl implements IFocusParentAppService {
@@ -126,6 +141,12 @@ public class FocusParentAppServiceImpl implements IFocusParentAppService {
     private final FocusDataShareGrantMapper grantMapper;
     private final FocusDataAccessLogMapper accessLogMapper;
     private final FocusEvalReferenceMapper evalRefMapper;
+    private final FocusHomeTaskMapper homeTaskMapper;
+    private final FocusHomeTaskCommentMapper homeTaskCommentMapper;
+    private final FocusSupervisionAppointmentMapper supervisionMapper;
+    private final FocusFamilyObservationMapper familyObsMapper;
+    private final FocusReportMapper reportMapper;
+    private final FocusConsentRecordMapper consentRecordMapper;
     private final JdbcTemplate jdbcTemplate;
     private final AuditRecorder auditRecorder;
     private final ParentTokenService parentTokenService;
@@ -680,7 +701,10 @@ public class FocusParentAppServiceImpl implements IFocusParentAppService {
 
     @Override
     public List<FocusParentMessageVo> messages(Long guardianId, Boolean unreadOnly) {
-        requireGuardian(guardianId);
+        FocusFamilyGuardian guardian = requireGuardian(guardianId);
+        Map<String, Object> notifyPref = parseNotifyPref(guardian.getNotifyPrefJson());
+        boolean notifyOn = !Boolean.FALSE.equals(notifyPref.get("enabled")) && !Boolean.FALSE.equals(notifyPref.get("inappEnabled"));
+        boolean quietNow = FocusParentReportServiceImpl.isQuietNow(notifyPref);
         List<FocusParentMessageVo> list = new ArrayList<>();
         Map<String, String> tenantNames = new HashMap<>();
         List<FocusFamilyBinding> bindings = activeBindings(guardianId);
@@ -746,9 +770,15 @@ public class FocusParentAppServiceImpl implements IFocusParentAppService {
                 }
             }
         }
+        if (notifyOn && !byChild.isEmpty()) {
+            appendFamilyReminders(list, byChild, notifyPref, quietNow);
+        }
         Set<String> readSet = readMessageIds(guardianId);
         for (FocusParentMessageVo m : list) {
             m.setRead(readSet.contains(m.getId()));
+            if (m.getQuietSuppressed() == null) {
+                m.setQuietSuppressed(false);
+            }
         }
         if (list.isEmpty()) {
             FocusParentMessageVo welcome = message("system:welcome", "system", "系统",
@@ -766,6 +796,115 @@ public class FocusParentAppServiceImpl implements IFocusParentAppService {
             out.add(m);
         }
         return out;
+    }
+
+
+    private void appendFamilyReminders(List<FocusParentMessageVo> list, Map<Long, FocusFamilyBinding> byChild,
+                                       Map<String, Object> pref, boolean quietNow) {
+        Set<Long> childIds = byChild.keySet();
+        String freq = String.valueOf(pref.getOrDefault("frequency", "daily"));
+        Date now = new Date();
+        try {
+            List<FocusHomeTask> tasks = TenantHelper.ignore(() -> homeTaskMapper.selectList(
+                Wrappers.<FocusHomeTask>lambdaQuery().in(FocusHomeTask::getChildId, childIds)
+                    .in(FocusHomeTask::getStatus, "0", "1").eq(FocusHomeTask::getDelFlag, "0")
+                    .orderByAsc(FocusHomeTask::getDueDate).orderByDesc(FocusHomeTask::getId).last("limit 20")));
+            if ("weekly".equals(freq)) {
+                Map<Long, Long> pendingByChild = tasks.stream().filter(t -> "0".equals(t.getStatus()))
+                    .collect(Collectors.groupingBy(FocusHomeTask::getChildId, Collectors.counting()));
+                for (Map.Entry<Long, Long> e : pendingByChild.entrySet()) {
+                    FocusChild child = TenantHelper.ignore(() -> childMapper.selectById(e.getKey()));
+                    FocusParentMessageVo m = message("task:" + e.getKey() + ":weekly", "task", "任务",
+                        "本周家庭任务汇总", maskName(child == null ? "" : child.getName()) + " 本周还有 " + e.getValue()
+                            + " 项家庭任务待打卡，请合理安排家庭训练时间。", now, "/task");
+                    m.setQuietSuppressed(quietNow);
+                    list.add(m);
+                }
+            } else {
+                for (FocusHomeTask t : tasks.stream().limit(5).toList()) {
+                    FocusChild child = TenantHelper.ignore(() -> childMapper.selectById(t.getChildId()));
+                    FocusParentMessageVo m = message("task:" + t.getId() + ":todo", "task", "任务",
+                        "家庭任务待打卡：" + StrUtil.blankToDefault(t.getTitle(), "家庭训练任务"),
+                        maskName(child == null ? "" : child.getName()) + " 的任务「" + StrUtil.blankToDefault(t.getTitle(), "家庭训练任务")
+                            + "」" + ("0".equals(t.getStatus()) ? "待打卡" : "待治疗师点评") + "，截止 "
+                            + (t.getDueDate() == null ? "—" : t.getDueDate()) + "。",
+                        t.getCreateTime() == null ? now : t.getCreateTime(), "/task/" + t.getId());
+                    m.setQuietSuppressed(quietNow);
+                    list.add(m);
+                }
+            }
+            List<FocusHomeTaskComment> comments = TenantHelper.ignore(() -> homeTaskCommentMapper.selectList(
+                Wrappers.<FocusHomeTaskComment>lambdaQuery().gt(FocusHomeTaskComment::getAuthorId, 0)
+                    .eq(FocusHomeTaskComment::getDelFlag, "0").orderByDesc(FocusHomeTaskComment::getCreateTime).last("limit 10")));
+            int added = 0;
+            for (FocusHomeTaskComment c : comments) {
+                FocusHomeTask t = TenantHelper.ignore(() -> homeTaskMapper.selectById(c.getTaskId()));
+                if (t == null || !childIds.contains(t.getChildId())) continue;
+                FocusParentMessageVo m = message("comment:" + c.getId(), "comment", "点评",
+                    "治疗师点评了家庭任务", "《" + StrUtil.blankToDefault(t.getTitle(), "家庭任务") + "》收到点评："
+                        + StrUtil.subPre(StrUtil.blankToDefault(c.getContent(), "请查看任务详情"), 80),
+                    c.getCreateTime() == null ? now : c.getCreateTime(), "/task/" + t.getId());
+                m.setQuietSuppressed(quietNow);
+                list.add(m);
+                if (++added >= 5) break;
+            }
+            List<FocusSupervisionAppointment> sups = TenantHelper.ignore(() -> supervisionMapper.selectList(
+                Wrappers.<FocusSupervisionAppointment>lambdaQuery().eq(FocusSupervisionAppointment::getGuardianId, byChild.values().iterator().next().getGuardianId())
+                    .in(FocusSupervisionAppointment::getStatus, "1", "2", "3").eq(FocusSupervisionAppointment::getDelFlag, "0")
+                    .orderByDesc(FocusSupervisionAppointment::getUpdateTime).last("limit 5")));
+            for (FocusSupervisionAppointment sp : sups) {
+                String title = switch (StrUtil.blankToDefault(sp.getStatus(), "")) {
+                    case "1" -> "督导预约已确认"; case "2" -> "督导已完成"; default -> "督导预约已取消";
+                };
+                String content = "1".equals(sp.getStatus())
+                    ? "预约时间：" + fmtDateTime(sp.getConfirmTime()) + "，方式：" + (sp.getWay() == null ? "待定" : sp.getWay())
+                    : ("2".equals(sp.getStatus()) ? "治疗师已完成本次督导记录，可在督导记录中查看。"
+                        : "预约已取消" + (StrUtil.isBlank(sp.getCancelReason()) ? "。" : "：" + sp.getCancelReason()));
+                FocusParentMessageVo m = message("supervision:" + sp.getId() + ":" + sp.getStatus(), "supervision", "督导",
+                    title, content, sp.getUpdateTime() == null ? (sp.getCreateTime() == null ? now : sp.getCreateTime()) : sp.getUpdateTime(), "/supervision");
+                m.setQuietSuppressed(quietNow);
+                list.add(m);
+            }
+            List<FocusReport> reports = TenantHelper.ignore(() -> reportMapper.selectList(
+                Wrappers.<FocusReport>lambdaQuery().in(FocusReport::getChildId, childIds).eq(FocusReport::getStatus, "2")
+                    .eq(FocusReport::getDelFlag, "0").orderByDesc(FocusReport::getSignedAt).last("limit 5")));
+            for (FocusReport r : reports) {
+                FocusParentMessageVo m = message("report:" + r.getId() + ":published", "report", "报告",
+                    "新的阶段报告已发布", "报告 " + r.getReportNo() + " 已签发，可查看家长版摘要并在线签字确认。",
+                    r.getSignedAt() == null ? (r.getCreateTime() == null ? now : r.getCreateTime()) : r.getSignedAt(), "/report");
+                m.setQuietSuppressed(quietNow);
+                list.add(m);
+            }
+            List<FocusFamilyObservation> obs = TenantHelper.ignore(() -> familyObsMapper.selectList(
+                Wrappers.<FocusFamilyObservation>lambdaQuery().in(FocusFamilyObservation::getChildId, childIds)
+                    .in(FocusFamilyObservation::getStatus, "2", "3").eq(FocusFamilyObservation::getDelFlag, "0")
+                    .orderByDesc(FocusFamilyObservation::getUpdateTime).last("limit 5")));
+            for (FocusFamilyObservation o : obs) {
+                boolean passed = "2".equals(o.getStatus());
+                FocusParentMessageVo m = message("observation:" + o.getId() + ":review", "observation", "家庭观察",
+                    passed ? "家庭观察已复核" : "家庭观察需补充",
+                    StrUtil.blankToDefault(o.getReviewComment(), passed ? "治疗师已复核您的家庭观察记录。" : "请补充家庭观察内容后重新提交。"),
+                    o.getUpdateTime() == null ? (o.getCreateTime() == null ? now : o.getCreateTime()) : o.getUpdateTime(), "/observation/new");
+                m.setQuietSuppressed(quietNow);
+                list.add(m);
+            }
+            List<FocusConsentRecord> consents = TenantHelper.ignore(() -> consentRecordMapper.selectList(
+                Wrappers.<FocusConsentRecord>lambdaQuery().in(FocusConsentRecord::getChildId, childIds)
+                    .eq(FocusConsentRecord::getStatus, "1").eq(FocusConsentRecord::getDelFlag, "0")
+                    .isNotNull(FocusConsentRecord::getExpireDate)
+                    .le(FocusConsentRecord::getExpireDate, LocalDate.now().plusDays(30))
+                    .ge(FocusConsentRecord::getExpireDate, LocalDate.now()).last("limit 5")));
+            for (FocusConsentRecord c : consents) {
+                FocusChild child = TenantHelper.ignore(() -> childMapper.selectById(c.getChildId()));
+                FocusParentMessageVo m = message("consent:" + c.getId() + ":expire", "consent", "同意续签",
+                    "知情同意即将到期", maskName(child == null ? "" : child.getName()) + " 的同意书 " + c.getConsentNo()
+                        + " 将于 " + c.getExpireDate() + " 到期，请及时联系机构续签。", c.getSignTime() == null ? now : c.getSignTime(), "/me/privacy");
+                m.setQuietSuppressed(quietNow);
+                list.add(m);
+            }
+        } catch (Exception e) {
+            log.warn("家长提醒消息派生失败 guardianId={}", byChild.isEmpty() ? null : byChild.values().iterator().next().getGuardianId(), e);
+        }
     }
 
     @Override
