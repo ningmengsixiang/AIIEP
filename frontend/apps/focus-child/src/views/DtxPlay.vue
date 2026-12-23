@@ -589,7 +589,7 @@ onBeforeUnmount(() => {
   min-height: 100vh;
   padding: 20px 16px 40px;
   color: #1f3b57;
-  background: linear-gradient(180deg, #dff4ff 0%, #f4fbff 45%, #fff9ec 100%);
+  background: var(--grad-sky);
 }
 .dtx-top {
   display: flex;
@@ -644,10 +644,10 @@ onBeforeUnmount(() => {
 }
 .dtx-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .dtx-btn:not(:disabled):active { transform: scale(0.98); }
-.dtx-btn-primary { color: #fff; background: linear-gradient(135deg, #4aa8e8, #3f7de0); box-shadow: 0 10px 22px rgba(63, 125, 224, 0.28); }
-.dtx-btn-ghost { color: #3f6f95; background: #eef8ff; }
-.dtx-btn-help { color: #7a5a00; background: #fff3c4; }
-.dtx-btn-stop { color: #b54848; background: #ffecec; }
+.dtx-btn-primary { color: var(--ink-700); font-weight: 800; background: var(--grad-cta); border: 3px solid rgba(255, 255, 255, 0.9); box-shadow: var(--shadow-pop); }
+.dtx-btn-ghost { color: var(--ink-700); background: var(--grad-cool); border: 2px solid rgba(255, 255, 255, 0.9); }
+.dtx-btn-help { color: var(--state-warn); background: var(--state-warn-bg); }
+.dtx-btn-stop { color: var(--block-peach-ink); background: var(--state-coral-bg); }
 .dtx-btn-big { min-width: 170px; font-size: 18px; padding: 14px 28px; }
 .dtx-row { display: flex; justify-content: center; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
 .dtx-tip { margin-top: 14px; font-size: 12px; color: #7b95ab; line-height: 1.6; }

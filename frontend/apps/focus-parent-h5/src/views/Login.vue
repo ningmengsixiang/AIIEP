@@ -56,11 +56,11 @@
 
       <div v-if="devCode" class="dev-code-tip">
         本地测试验证码：<b>{{ devCode }}</b>
-        <span style="margin-left: 8px; color: #16725d; text-decoration: underline" @click="code = devCode">填入</span>
+        <span style="margin-left: 8px; color: #12703C; text-decoration: underline" @click="code = devCode">填入</span>
       </div>
 
       <div class="privacy-check">
-        <van-checkbox v-model="agreed" icon-size="18px" checked-color="#1f8a70">
+        <van-checkbox v-model="agreed" icon-size="18px" checked-color="#6725E8">
           <span @click.stop="showPolicy = true">
             我已阅读并同意
             <span class="link">《隐私政策》</span>
@@ -69,7 +69,7 @@
           </span>
         </van-checkbox>
         <div style=" padding-left: 26px;margin-top: 6px">
-          <van-checkbox v-model="remember" icon-size="16px" checked-color="#1f8a70">
+          <van-checkbox v-model="remember" icon-size="16px" checked-color="#6725E8">
             <span class="tiny">记住登录状态（公共设备请勿勾选）</span>
           </van-checkbox>
         </div>

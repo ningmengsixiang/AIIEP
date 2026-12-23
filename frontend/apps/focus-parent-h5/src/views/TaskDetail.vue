@@ -3,11 +3,11 @@
     <van-nav-bar title="任务详情" left-arrow fixed placeholder @click-left="goBack" />
 
     <div v-if="loading && !task" class="empty-box" style="padding-top: 80px">
-      <van-loading size="22" color="#1f8a70">加载中…</van-loading>
+      <van-loading size="22" color="#6725E8">加载中…</van-loading>
     </div>
 
     <div v-else-if="!task" class="empty-box" style="padding-top: 80px">
-      <van-icon name="warning-o" style="font-size: 44px; color: #b9c8c2" />
+      <van-icon name="warning-o" style="font-size: 44px; color: #898493" />
       <div style="margin-top: 8px">任务不存在或无权查看</div>
       <van-button size="small" round style="margin-top: 14px" @click="router.push('/task')">返回任务列表</van-button>
     </div>
@@ -148,7 +148,7 @@
           block
           round
           type="primary"
-          color="#1f8a70"
+          color="#6725E8"
           class="submit-checkin-btn"
           :loading="submitting"
           @click="submitCheckin"
@@ -237,7 +237,7 @@
           round
           plain
           type="primary"
-          color="#1f8a70"
+          color="#6725E8"
           :loading="sendingMessage"
           style="margin-top: 10px"
           @click="submitMessage"
@@ -250,7 +250,7 @@
       <div class="card supervision-card">
         <div class="detail-section-title" style="display: flex; align-items: center; justify-content: space-between">
           <span>远程督导预约</span>
-          <van-button size="small" round plain type="primary" color="#1f8a70" @click="goSupervision">发起预约</van-button>
+          <van-button size="small" round plain type="primary" color="#6725E8" @click="goSupervision">发起预约</van-button>
         </div>
         <div class="tiny" style="line-height: 1.7">
           仅提供异步留言与预约，不做实时视频问诊；治疗师确认时间与方式（电话 / 到店 / 线上会议）后会在本页显示。
@@ -264,7 +264,7 @@
               <span class="tag" :class="supTagClass(a.status)">{{ a.statusLabel }}</span>
               <span class="tiny">{{ formatTime(a.createTime) }}</span>
             </div>
-            <div v-if="a.confirmTime" class="tiny" style="margin-top: 4px; color: #16725d">
+            <div v-if="a.confirmTime" class="tiny" style="margin-top: 4px; color: #12703C">
               已确认：{{ a.confirmTime }} · {{ a.wayLabel }}{{ a.therapistName ? ` · ${a.therapistName}` : '' }}
             </div>
             <div v-if="a.cancelReason" class="tiny" style="margin-top: 4px">取消原因：{{ a.cancelReason }}</div>

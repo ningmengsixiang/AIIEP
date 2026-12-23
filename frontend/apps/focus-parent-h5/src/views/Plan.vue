@@ -20,7 +20,7 @@
       </div>
 
       <div v-if="loading" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载计划中…</van-loading>
+        <van-loading size="22" color="#6725E8">加载计划中…</van-loading>
       </div>
 
       <div v-else-if="list.length === 0" class="empty-box" data-testid="plan-empty">
@@ -54,7 +54,7 @@
         </div>
 
         <div v-if="detailLoading" class="empty-box">
-          <van-loading size="22" color="#1f8a70">加载计划详情…</van-loading>
+          <van-loading size="22" color="#6725E8">加载计划详情…</van-loading>
         </div>
 
         <div v-else-if="detail" class="card pl-detail" data-testid="plan-detail">
@@ -123,7 +123,7 @@
           <template v-if="detail.parentSigned">
             <div class="pl-signed" data-testid="plan-signed-box">
               <div class="pl-signed-head">
-                <van-icon name="passed" color="#1f8a70" />
+                <van-icon name="passed" color="#6725E8" />
                 <span>已签字确认</span>
               </div>
               <div class="tiny">
@@ -247,8 +247,8 @@ onMounted(async () => {
 
 .pl-hero {
   padding: 16px;
-  color: #fff;
-  background: linear-gradient(135deg, #2f6fa7 0%, #4a95cc 100%);
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #176FA9 0%, #176FA9 100%);
   border-radius: 16px;
 }
 
@@ -274,18 +274,18 @@ onMounted(async () => {
   flex: none;
   padding: 5px 12px;
   font-size: 13px;
-  color: #5f716b;
+  color: #5C708E;
   cursor: pointer;
-  background: #fff;
-  border: 1px solid #dbe6e0;
+  background: #FFFFFF;
+  border: 1px solid #EDE7F5;
   border-radius: 999px;
 }
 
 .pl-child-chip.active {
   font-weight: 700;
-  color: #fff;
-  background: #2f6fa7;
-  border-color: #2f6fa7;
+  color: #FFFFFF;
+  background: #176FA9;
+  border-color: #176FA9;
 }
 
 .pl-list {
@@ -305,8 +305,8 @@ onMounted(async () => {
 }
 
 .pl-list-card.active {
-  background: #f2f8fd;
-  border-color: #2f6fa7;
+  background: #DCEFFD;
+  border-color: #176FA9;
 }
 
 .pl-list-main {
@@ -316,7 +316,7 @@ onMounted(async () => {
 .pl-list-no {
   font-size: 15px;
   font-weight: 700;
-  color: #20342e;
+  color: #211D29;
   overflow-wrap: anywhere;
 }
 
@@ -334,14 +334,14 @@ onMounted(async () => {
 .pl-detail-title {
   font-size: 18px;
   font-weight: 700;
-  color: #20342e;
+  color: #211D29;
   overflow-wrap: anywhere;
 }
 
 .pl-meta {
   padding: 4px 12px;
   margin-top: 10px;
-  background: #f5f9f7;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
@@ -352,11 +352,11 @@ onMounted(async () => {
   justify-content: space-between;
   padding: 6px 0;
   font-size: 13px;
-  color: #5f716b;
+  color: #5C708E;
 }
 
 .pl-meta-row strong {
-  color: #20342e;
+  color: #211D29;
   text-align: right;
 }
 
@@ -368,17 +368,17 @@ onMounted(async () => {
   margin: 16px 0 8px;
   font-size: 15px;
   font-weight: 700;
-  color: #20342e;
-  border-left: 3px solid #2f6fa7;
+  color: #211D29;
+  border-left: 3px solid #176FA9;
 }
 
 .pl-summary {
   padding: 11px 12px;
   font-size: 14px;
   line-height: 1.75;
-  color: #3d4f48;
+  color: #46546B;
   overflow-wrap: anywhere;
-  background: #f7fbf9;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
@@ -390,7 +390,7 @@ onMounted(async () => {
 
 .pl-goal {
   padding: 11px 12px;
-  background: #f7fbf9;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
@@ -403,14 +403,14 @@ onMounted(async () => {
 
 .pl-goal-no {
   font-size: 12px;
-  color: #71827b;
+  color: #898493;
 }
 
 .pl-goal-desc {
   margin-top: 6px;
   font-size: 14px;
   line-height: 1.65;
-  color: #20342e;
+  color: #211D29;
   overflow-wrap: anywhere;
 }
 
@@ -420,14 +420,14 @@ onMounted(async () => {
   gap: 4px 12px;
   margin-top: 6px;
   font-size: 12px;
-  color: #66736e;
+  color: #898493;
   overflow-wrap: anywhere;
 }
 
 .pl-sign-record {
   padding: 10px 12px;
   margin-top: 14px;
-  background: #f7fbf9;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
@@ -438,16 +438,16 @@ onMounted(async () => {
   margin-top: 16px;
   font-size: 12px;
   line-height: 1.7;
-  color: #7b8a84;
-  background: #f4f6f5;
+  color: #898493;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
 .pl-signed {
   padding: 12px;
   margin-top: 12px;
-  background: #eef9f4;
-  border: 1px solid #cfe9dd;
+  background: #E8F9EF;
+  border: 1px solid #E1D4FF;
   border-radius: 12px;
 }
 
@@ -458,7 +458,7 @@ onMounted(async () => {
   margin-bottom: 6px;
   font-size: 15px;
   font-weight: 700;
-  color: #146a55;
+  color: #6725E8;
 }
 
 .pl-readonly {
@@ -466,8 +466,8 @@ onMounted(async () => {
   margin-top: 12px;
   font-size: 13px;
   line-height: 1.7;
-  color: #66736e;
-  background: #f2f4f3;
+  color: #898493;
+  background: #F8F7FA;
   border-radius: 12px;
 }
 </style>

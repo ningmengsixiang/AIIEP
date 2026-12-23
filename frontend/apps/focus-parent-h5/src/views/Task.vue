@@ -31,7 +31,7 @@
         </div>
       </div>
 
-      <van-tabs v-model:active="activeTab" color="#1f8a70" title-active-color="#1f8a70" @change="onTabChange">
+      <van-tabs v-model:active="activeTab" color="#6725E8" title-active-color="#6725E8" @change="onTabChange">
         <van-tab :title="`今日 ${counts.today}`" name="today" />
         <van-tab :title="`待打卡 ${counts.pending}`" name="pending" />
         <van-tab :title="`已完成 ${counts.done}`" name="done" />
@@ -39,11 +39,11 @@
       </van-tabs>
 
       <div v-if="loading && list.length === 0" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载中…</van-loading>
+        <van-loading size="22" color="#6725E8">加载中…</van-loading>
       </div>
 
       <div v-else-if="list.length === 0" class="empty-box task-empty">
-        <van-icon name="todo-list-o" style="font-size: 44px; color: #b9c8c2" />
+        <van-icon name="todo-list-o" style="font-size: 44px; color: #898493" />
         <div style="margin-top: 8px">{{ emptyText }}</div>
         <div class="tiny" style="margin-top: 6px">治疗师下发家庭任务后会在这里显示</div>
       </div>
@@ -73,7 +73,7 @@
             <span><van-icon name="user-o" /> {{ t.childNameMask || activeChild?.nameMask || '—' }}</span>
           </div>
           <div v-if="t.hasCheckin" class="task-done-line">
-            <van-icon name="passed" color="#1f8a70" />
+            <van-icon name="passed" color="#6725E8" />
             已打卡：{{ t.completionLabel || '完成' }} · {{ shortTime(t.checkinAt) }}
           </div>
           <div v-else-if="t.lateWindow" class="task-late-line">
@@ -91,18 +91,18 @@
               size="small"
               round
               type="primary"
-              color="#1f8a70"
+              color="#6725E8"
               @click.stop="goDetail(t)"
             >
               去打卡
             </van-button>
-            <van-icon v-else name="arrow" color="#96a39e" />
+            <van-icon v-else name="arrow" color="#898493" />
           </div>
         </div>
       </div>
 
       <div class="task-tip-card">
-        <div class="tiny" style="line-height: 1.8; color: #3b6b5d">
+        <div class="tiny" style="line-height: 1.8; color: #5C708E">
           <b>温馨提示：</b>家庭任务用于居家巩固练习，未完成不扣分、不展示排名。如孩子当天状态不佳，可先完成部分并如实填写，治疗师会给出调整建议。
         </div>
       </div>

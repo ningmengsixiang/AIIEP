@@ -26,7 +26,7 @@
           <span class="tag tag-green">绑定码一次性有效</span>
         </div>
 
-        <van-tabs v-model:active="sourceIndex" shrink color="#1f8a70" title-active-color="#1f8a70">
+        <van-tabs v-model:active="sourceIndex" shrink color="#6725E8" title-active-color="#6725E8">
           <van-tab title="邀请码" name="1" />
           <van-tab title="扫码" name="2" />
           <van-tab title="治疗师派发码" name="3" />
@@ -46,7 +46,7 @@
             @keyup.enter="onBind"
           >
             <template #left-icon>
-              <van-icon name="coupon-o" style="margin-right: 4px; color: #1f8a70" />
+              <van-icon name="coupon-o" style="margin-right: 4px; color: #6725E8" />
             </template>
           </van-field>
         </div>
@@ -93,7 +93,7 @@
               </div>
               <div>所属机构：{{ child.institutionName || '—' }}</div>
               <div>绑定方式：{{ child.bindSourceLabel }} · {{ formatTime(child.bindAt) }}</div>
-              <div v-if="child.childStatus !== '1'" class="tiny" style="color: #b4650e">
+              <div v-if="child.childStatus !== '1'" class="tiny" style="color: #6E5C00">
                 儿童档案状态：{{ child.childStatusLabel }}
               </div>
             </div>
@@ -148,9 +148,9 @@
           label-width="110"
           placeholder="例如：不再由我照护"
           maxlength="200"
-          style=" margin-bottom: 12px;border: 1px solid #e6ece9; border-radius: 12px"
+          style=" margin-bottom: 12px;border: 1px solid #EDE7F5; border-radius: 12px"
         />
-        <van-checkbox v-model="unbindConfirm" icon-size="18px" checked-color="#e05a4f" style="margin-bottom: 14px">
+        <van-checkbox v-model="unbindConfirm" icon-size="18px" checked-color="#D97757" style="margin-bottom: 14px">
           我已确认解绑，并知晓解绑后不可查看该儿童数据
         </van-checkbox>
         <div class="btn-row">
@@ -253,7 +253,7 @@ async function onSetPrimary(child: ParentChild) {
       title: '设为主监护人',
       message: `确认将 ${child.nameMask} 的主监护人变更为您吗？原主监护人将自动降为普通监护人。`,
       confirmButtonText: '确认设置',
-      confirmButtonColor: '#1f8a70',
+      confirmButtonColor: '#6725E8',
     });
   } catch {
     return;
@@ -314,7 +314,7 @@ async function onRightClick() {
       title: '退出登录',
       message: '退出后将清空本地登录状态，确认退出吗？',
       confirmButtonText: '退出',
-      confirmButtonColor: '#e05a4f',
+      confirmButtonColor: '#D97757',
     });
   } catch {
     return;

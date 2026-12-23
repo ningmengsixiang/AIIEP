@@ -1,16 +1,346 @@
-body { margin: 0; background: #f6f8fb; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
-.phone { max-width: 520px; margin: 0 auto; padding-bottom: 64px; min-height: 100vh; overflow-x: hidden; }
-.hero { background: linear-gradient(135deg,#2f7cf6,#38bdf8); color: #fff; padding: 18px 16px 20px; }
-.hero h1 { font-size: 19px; margin: 0 0 4px; }
-.hero p { margin: 0; opacity: .9; font-size: 12px; }
-.card { background: #fff; border-radius: 14px; padding: 14px; margin: 12px; box-shadow: 0 4px 14px rgba(15,23,42,.05); }
-.title { font-weight: 600; font-size: 15px; margin-bottom: 8px; }
-.muted { color: #6b7280; font-size: 12px; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.pill { display:inline-block; padding:2px 8px; border-radius: 999px; background:#eef4ff; color:#2f7cf6; font-size: 11px; }
-.tabbar { position: fixed; bottom: 0; left: 0; right: 0; background:#fff; border-top:1px solid #eee; display:flex; z-index: 20; }
-.tabbar .tab { flex:1; text-align:center; padding: 9px 2px 8px; font-size: 11px; color:#64748b; }
-.tabbar .tab.active { color:#2f7cf6; font-weight:600; }
-.tabbar .ico { font-size: 18px; display:block; line-height: 20px; }
-.score-row { display:flex; align-items:center; justify-content:space-between; margin: 10px 0; }
-.score-row .label { width: 86px; font-size: 13px; }
+@import './styles/tokens.css';
+
+:root {
+  --van-primary-color: var(--aiep-purple-700);
+  --van-button-primary-background: var(--aiep-purple-700);
+  --van-button-primary-border-color: var(--aiep-purple-700);
+  --van-nav-bar-icon-color: var(--aiep-purple-700);
+  --van-tabbar-item-active-color: var(--aiep-purple-700);
+  --van-tabbar-item-text-color: var(--ink-300);
+  --van-field-label-color: var(--ink-900);
+  --van-cell-text-color: var(--ink-900);
+  --van-border-color: var(--line-purple);
+  --van-text-color: var(--ink-900);
+  --van-background: var(--bg-pro);
+  --van-background-2: var(--bg-white);
+  --van-font-family: var(--font-pro);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--bg-pro);
+}
+
+body {
+  font-family: var(--font-pro);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-900);
+  background: var(--bg-pro);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+#app {
+  min-height: 100vh;
+  background: var(--bg-pro);
+}
+
+.phone {
+  position: relative;
+  max-width: 520px;
+  min-height: 100vh;
+  padding-bottom: 88px;
+  margin: 0 auto;
+  overflow-x: hidden;
+  background: var(--bg-pro);
+}
+
+/* ==================== 专业端 · 白瓷 hero ==================== */
+.hero {
+  position: relative;
+  padding: 24px 20px 26px;
+  overflow: hidden;
+  color: #fff;
+  background: var(--grad-brand);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  box-shadow: var(--shadow-purple);
+}
+
+.hero::after {
+  position: absolute;
+  top: -64px;
+  right: -48px;
+  width: 188px;
+  height: 188px;
+  content: '';
+  background: rgb(255 255 255 / 12%);
+  border-radius: 50%;
+}
+
+.hero h1 {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+
+.hero p {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--aiep-purple-100);
+}
+
+/* ==================== 白瓷卡 ==================== */
+.card {
+  padding: 18px;
+  margin: 14px 16px;
+  background: var(--bg-white);
+  border: 1px solid var(--line-purple);
+  border-radius: 24px;
+}
+
+.title {
+  margin-bottom: 10px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--ink-900);
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.muted {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-500);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--aiep-purple-700);
+  white-space: nowrap;
+  background: var(--aiep-purple-100);
+  border-radius: var(--radius-pill);
+}
+
+.score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+}
+
+.score-row .label {
+  width: 86px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+/* ==================== 测试账号提示 ==================== */
+.test-account {
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  background: var(--aiep-purple-100);
+  border: 1px solid var(--aiep-purple-200);
+  border-radius: var(--radius-md);
+}
+
+.test-account__title {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--aiep-purple-700);
+}
+
+.test-account__line {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--block-lavender-ink);
+  overflow-wrap: anywhere;
+}
+
+.test-account__hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-500);
+}
+
+.test-account__btn {
+  margin-top: 8px;
+}
+
+/* ==================== 底部导航（白瓷 76px / 选中紫雾） ==================== */
+.tabbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  max-width: 520px;
+  padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  background: var(--bg-white);
+  border-top: 1px solid var(--line-purple);
+}
+
+.tabbar .tab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-300);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+
+.tabbar .tab .ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 32px;
+  font-size: 20px;
+  border-radius: 14px;
+  transition:
+    background var(--dur-fast) var(--ease-soft),
+    color var(--dur-fast) var(--ease-soft);
+}
+
+.tabbar .tab.active {
+  font-weight: 700;
+  color: var(--aiep-purple-700);
+}
+
+.tabbar .tab.active .ico {
+  color: var(--aiep-purple-700);
+  background: var(--aiep-purple-100);
+}
+
+/* ==================== Vant 白瓷组件规范 ==================== */
+.van-cell {
+  padding: 12px 0;
+  font-size: 14px;
+  background: transparent;
+}
+
+.van-cell::after {
+  border-color: var(--line-purple);
+}
+
+.van-cell-group--inset {
+  margin: 0;
+  overflow: visible;
+  background: transparent;
+  border-radius: 0;
+}
+
+.van-field {
+  padding: 11px 0;
+  background: transparent;
+}
+
+.van-field__label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.van-field__control {
+  font-size: 14px;
+  color: var(--ink-900);
+}
+
+.van-field__control::placeholder {
+  color: var(--ink-300);
+}
+
+.van-button {
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+}
+
+.van-button--primary {
+  background: var(--grad-brand);
+  border: 0;
+  box-shadow: var(--shadow-purple);
+}
+
+.van-button--primary.van-button--plain {
+  color: var(--aiep-purple-700);
+  background: var(--bg-white);
+  border: 2px solid var(--aiep-purple-200);
+  box-shadow: none;
+}
+
+.van-button--default {
+  color: var(--aiep-purple-700);
+  background: var(--bg-white);
+  border-color: var(--aiep-purple-200);
+}
+
+.van-button--small {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+.van-button--mini {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.van-button--block {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.van-radio__label,
+.van-checkbox__label {
+  font-size: 14px;
+  color: var(--ink-900);
+}
+
+.van-rate__icon {
+  font-size: 22px;
+}
+
+.van-loading {
+  color: var(--aiep-purple-700);
+}
+
+.van-toast {
+  font-family: var(--font-pro);
+  border-radius: var(--radius-md);
+}
+
+.van-field--error .van-field__control {
+  color: var(--state-coral);
+}

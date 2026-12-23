@@ -71,7 +71,7 @@
           <van-checkbox
             v-model="checked"
             icon-size="18px"
-            checked-color="#1f8a70"
+            checked-color="#6725E8"
             class="sc-check"
             data-testid="screen-consent-check"
           >
@@ -100,10 +100,10 @@
         <small @click="loadAll">刷新</small>
       </div>
       <div v-if="loading" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载中…</van-loading>
+        <van-loading size="22" color="#6725E8">加载中…</van-loading>
       </div>
       <div v-else-if="records.length === 0" class="empty-box" data-testid="screen-records-empty">
-        <van-icon name="video-o" style="font-size: 38px; color: #b9c8c2" />
+        <van-icon name="video-o" style="font-size: 38px; color: #898493" />
         <div style="margin-top: 8px">尚无筛查记录</div>
         <div class="tiny" style="margin-top: 4px">完成同意并拍摄上传后，可在此查看三档结果与转介</div>
       </div>
@@ -121,12 +121,12 @@
           </div>
           <span v-if="r.resultLabel" class="tag" :class="levelClass(r.resultLevel)">{{ r.resultLabel }}</span>
           <span class="tag" :class="statusClass(r.status)">{{ r.statusLabel }}</span>
-          <van-icon name="arrow" color="#96a39e" />
+          <van-icon name="arrow" color="#898493" />
         </div>
       </div>
 
       <div class="card sc-footer-tip">
-        <div class="tiny" style="line-height: 1.8; color: #3b6b5d">
+        <div class="tiny" style="line-height: 1.8; color: #5C708E">
           <b>温馨提示：</b>筛查结果仅作为早期发展风险提示，不构成医学诊断。如孩子出现紧急情况，请及时就医。
         </div>
       </div>
@@ -272,8 +272,8 @@ function formatTime(v?: string) {
 <style scoped>
 .sc-hero {
   padding: 18px 16px;
-  color: #fff;
-  background: linear-gradient(135deg, #1f8a70, #35a888);
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #6725E8, #8B4BF2);
   border-radius: 18px;
   box-shadow: 0 8px 18px rgb(31 138 112 / 18%);
 }
@@ -309,18 +309,18 @@ function formatTime(v?: string) {
 .sc-child-chip {
   padding: 6px 14px;
   font-size: 14px;
-  color: #61716b;
+  color: #5C708E;
   white-space: nowrap;
-  background: #fff;
-  border: 1px solid #e6ece9;
+  background: #FFFFFF;
+  border: 1px solid #EDE7F5;
   border-radius: 999px;
 }
 
 .sc-child-chip.active {
   font-weight: 600;
-  color: #146a55;
-  background: #e7f5f0;
-  border-color: #a9d8ca;
+  color: #6725E8;
+  background: #EFE7FF;
+  border-color: #E1D4FF;
 }
 
 .sc-card {
@@ -334,14 +334,14 @@ function formatTime(v?: string) {
   margin-bottom: 10px;
   font-size: 16px;
   font-weight: 700;
-  color: #1f2d28;
+  color: #211D29;
 }
 
 .sc-p {
   margin: 0 0 10px;
   font-size: 14px;
   line-height: 1.8;
-  color: #3c4b45;
+  color: #46546B;
 }
 
 .sc-warn {
@@ -349,9 +349,9 @@ function formatTime(v?: string) {
   margin-bottom: 10px;
   font-size: 13px;
   line-height: 1.75;
-  color: #8a4b08;
-  background: #fff7e8;
-  border: 1px solid #ffe0b2;
+  color: #6E5C00;
+  background: #FFF4C2;
+  border: 1px solid #FFD8CC;
   border-radius: 12px;
 }
 
@@ -360,7 +360,7 @@ function formatTime(v?: string) {
   margin: 0;
   font-size: 13px;
   line-height: 1.85;
-  color: #4c5b55;
+  color: #46546B;
 }
 
 .sc-list li {
@@ -369,8 +369,8 @@ function formatTime(v?: string) {
 
 .sc-signed {
   padding: 12px;
-  background: #f2faf7;
-  border: 1px solid #d5eee5;
+  background: #E8F9EF;
+  border: 1px solid #E1D4FF;
   border-radius: 12px;
 }
 
@@ -384,7 +384,7 @@ function formatTime(v?: string) {
 .sc-consent-no {
   font-size: 13px;
   font-weight: 600;
-  color: #146a55;
+  color: #6725E8;
 }
 
 .sc-scope-tags {
@@ -398,8 +398,8 @@ function formatTime(v?: string) {
   padding: 10px 12px;
   margin-bottom: 10px;
   font-size: 13px;
-  color: #8a4b08;
-  background: #fff7e8;
+  color: #6E5C00;
+  background: #FFF4C2;
   border-radius: 10px;
 }
 
@@ -428,7 +428,7 @@ function formatTime(v?: string) {
 
 .sc-footer-tip {
   margin-top: 14px;
-  background: #eef7f4;
+  background: #E8F9EF;
   border-style: dashed;
 }
 </style>

@@ -5,8 +5,8 @@
     <div class="page-pad" style="padding-top: 14px">
       <van-notice-bar
         v-if="first && !profile?.privacyAgreed"
-        color="#16725d"
-        background="#e4f5ef"
+        color="#12703C"
+        background="#E8F9EF"
         left-icon="info-o"
         :scrollable="false"
         wrapable
@@ -21,13 +21,13 @@
         </div>
         <PrivacyContent :version="profile?.privacyPolicyVersion || 'v2.0-2026-12'" />
         <div v-if="profile?.privacyAgreed" class="tiny" style="margin-top: 12px">
-          <van-icon name="passed" color="#1f8a70" />
+          <van-icon name="passed" color="#6725E8" />
           您已于 {{ formatTime(profile?.privacyAgreedAt) }} 同意本政策
         </div>
       </div>
 
       <div v-if="!profile?.privacyAgreed" class="agree-bar">
-        <van-checkbox v-model="agreed" icon-size="18px" checked-color="#1f8a70" style="margin-bottom: 10px">
+        <van-checkbox v-model="agreed" icon-size="18px" checked-color="#6725E8" style="margin-bottom: 10px">
           我已阅读并同意上述隐私政策与个人信息收集清单
         </van-checkbox>
         <van-button type="primary" block :loading="agreeing" @click="onAgree">同意并继续</van-button>
@@ -82,9 +82,9 @@
           label-width="110"
           placeholder="例如：不再使用"
           maxlength="200"
-          style=" margin-bottom: 12px;border: 1px solid #e6ece9; border-radius: 12px"
+          style=" margin-bottom: 12px;border: 1px solid #EDE7F5; border-radius: 12px"
         />
-        <van-checkbox v-model="confirmClose" icon-size="18px" checked-color="#e05a4f" style="margin-bottom: 14px">
+        <van-checkbox v-model="confirmClose" icon-size="18px" checked-color="#D97757" style="margin-bottom: 14px">
           我已阅读并知晓注销后不可恢复，确认注销
         </van-checkbox>
         <div class="btn-row">

@@ -11,8 +11,8 @@
       fixed
       placeholder
       safe-area-inset-bottom
-      active-color="#1f8a70"
-      inactive-color="#8a9691"
+      active-color="#6725E8"
+      inactive-color="#898493"
       @change="onTabChange"
     >
       <van-tabbar-item name="home" icon="home-o">首页</van-tabbar-item>

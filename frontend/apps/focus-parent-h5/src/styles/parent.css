@@ -1,26 +1,41 @@
+@import './tokens.css';
+
 :root {
-  --parent-primary: #1f8a70;
-  --parent-primary-dark: #146a55;
-  --parent-primary-soft: #e7f5f0;
-  --parent-warm: #ff9f43;
-  --parent-bg: #f4f7f5;
-  --parent-card: #fff;
-  --parent-text: #1f2d28;
-  --parent-text-2: #61716b;
-  --parent-text-3: #96a39e;
-  --parent-border: #e6ece9;
-  --parent-danger: #e05a4f;
-  --parent-radius: 16px;
-  --van-primary-color: #1f8a70;
-  --van-button-primary-background: #1f8a70;
-  --van-button-primary-border-color: #1f8a70;
-  --van-tabbar-item-active-color: #1f8a70;
-  --van-nav-bar-icon-color: #1f8a70;
-  --van-nav-bar-title-text-color: #1f2d28;
-  --van-field-label-color: #1f2d28;
-  --van-font-size-md: 16px;
-  --van-cell-font-size: 16px;
-  --van-button-default-height: 46px;
+  /* 品牌设计系统 V2.0 映射：专业端 · 白瓷 + 星云紫 */
+  --parent-primary: var(--aiep-purple-700);
+  --parent-primary-dark: #5b3bd0;
+  --parent-primary-soft: var(--aiep-purple-100);
+  --parent-warm: var(--aiep-candy-orange);
+  --parent-bg: var(--bg-pro);
+  --parent-card: var(--bg-white);
+  --parent-text: var(--ink-900);
+  --parent-text-2: var(--ink-500);
+  --parent-text-3: var(--ink-300);
+  --parent-border: var(--line-purple);
+  --parent-danger: var(--state-coral);
+  --parent-radius: 24px;
+
+  --van-primary-color: var(--aiep-purple-700);
+  --van-button-primary-background: var(--aiep-purple-700);
+  --van-button-primary-border-color: var(--aiep-purple-700);
+  --van-button-border-radius: 999px;
+  --van-tabbar-item-active-color: var(--aiep-purple-700);
+  --van-tabbar-item-text-color: var(--ink-300);
+  --van-tabbar-background: var(--bg-white);
+  --van-nav-bar-icon-color: var(--aiep-purple-700);
+  --van-nav-bar-title-text-color: var(--ink-900);
+  --van-nav-bar-background: var(--bg-white);
+  --van-field-label-color: var(--ink-900);
+  --van-cell-text-color: var(--ink-900);
+  --van-cell-background: var(--bg-white);
+  --van-border-color: var(--line-purple);
+  --van-text-color: var(--ink-900);
+  --van-background: var(--bg-pro);
+  --van-background-2: var(--bg-white);
+  --van-font-size-md: 15px;
+  --van-cell-font-size: 15px;
+  --van-button-default-height: 44px;
+  --van-font-family: var(--font-pro);
 }
 
 * {
@@ -32,11 +47,12 @@ html,
 body {
   padding: 0;
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
-  color: var(--parent-text);
-  background: #e8efec;
+  font-family: var(--font-pro);
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink-900);
+  background: var(--bg-pro);
+  -webkit-font-smoothing: antialiased;
 }
 
 #app {
@@ -81,9 +97,10 @@ body {
   position: relative;
   padding: 26px 18px 30px;
   overflow: hidden;
-  color: #fff;
-  background: linear-gradient(135deg, #167663 0%, #22957a 58%, #45b393 100%);
-  border-radius: 0 0 26px 26px;
+  color: var(--bg-white);
+  background: var(--grad-brand);
+  border-radius: 0 0 var(--radius-xl) var(--radius-xl);
+  box-shadow: var(--shadow-purple);
 }
 
 .hero::after {
@@ -109,7 +126,7 @@ body {
 .hero-brand-dot {
   width: 10px;
   height: 10px;
-  background: #ffd166;
+  background: var(--aiep-candy-yellow);
   border-radius: 50%;
 }
 
@@ -139,7 +156,7 @@ body {
   align-items: center;
   padding: 5px 11px;
   font-size: 12px;
-  color: #fff;
+  color: var(--bg-white);
   background: rgb(255 255 255 / 18%);
   border: 1px solid rgb(255 255 255 / 25%);
   border-radius: 999px;
@@ -150,9 +167,8 @@ body {
   padding: 16px;
   margin-bottom: 12px;
   background: var(--parent-card);
-  border: 1px solid rgb(230 236 233 / 80%);
+  border: 1px solid var(--line-purple);
   border-radius: var(--parent-radius);
-  box-shadow: 0 6px 20px rgb(31 45 40 / 5%);
 }
 
 .card-tight {
@@ -194,28 +210,28 @@ body {
 }
 
 .tag-green {
-  color: #16725d;
-  background: #e4f5ef;
+  color: var(--state-ok);
+  background: var(--state-ok-bg);
 }
 
 .tag-orange {
-  color: #b4650e;
-  background: #fff2df;
+  color: var(--state-warn);
+  background: var(--state-warn-bg);
 }
 
 .tag-gray {
-  color: #66736e;
-  background: #eff2f1;
+  color: var(--ink-300);
+  background: var(--state-muted-bg);
 }
 
 .tag-blue {
-  color: #2e6da4;
-  background: #e8f2fc;
+  color: var(--state-info);
+  background: var(--state-info-bg);
 }
 
 .tag-red {
-  color: #b93f35;
-  background: #fdecea;
+  color: var(--block-peach-ink);
+  background: var(--state-coral-bg);
 }
 
 .btn-row {
@@ -236,7 +252,7 @@ body {
 .empty-box .van-icon {
   margin-bottom: 8px;
   font-size: 40px;
-  color: #c8d4cf;
+  color: var(--ink-200);
 }
 
 /* 登录页 */
@@ -247,10 +263,10 @@ body {
 
 .login-brand {
   padding: 54px 24px 74px;
-  color: #fff;
+  color: var(--bg-white);
   text-align: left;
-  background: linear-gradient(160deg, #126552 0%, #1f8a70 62%, #4ab595 100%);
-  border-radius: 0 0 32px 32px;
+  background: var(--grad-brand);
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
 }
 
 .login-logo {
@@ -261,10 +277,10 @@ body {
   height: 56px;
   margin-bottom: 18px;
   font-size: 28px;
-  color: #146a55;
-  background: #fff;
-  border-radius: 18px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  color: var(--aiep-purple-700);
+  background: var(--bg-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
 }
 
 .login-brand h1 {
@@ -285,9 +301,10 @@ body {
   z-index: 2;
   padding: 20px 18px 18px;
   margin: -46px 16px 0;
-  background: #fff;
-  border-radius: 20px;
-  box-shadow: 0 12px 34px rgb(31 45 40 / 10%);
+  background: var(--bg-white);
+  border: 1px solid var(--line-purple);
+  border-radius: 24px;
+  box-shadow: var(--shadow-3);
 }
 
 .login-card h2 {
@@ -327,14 +344,14 @@ body {
 
 
 .test-account-tip {
-  margin-bottom: 12px;
-  padding: 10px 12px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
   font-size: 12px;
-  line-height: 1.55;
-  color: #145c4b;
-  background: #f0faf7;
-  border: 1px solid #ccebe2;
-  border-radius: 10px;
+  line-height: 1.6;
+  color: var(--block-lavender-ink);
+  background: var(--aiep-purple-100);
+  border: 1px solid var(--aiep-purple-200);
+  border-radius: var(--radius-md);
   overflow-wrap: anywhere;
 }
 
@@ -342,8 +359,8 @@ body {
   padding: 8px 10px;
   margin-bottom: 12px;
   font-size: 12px;
-  color: #8a5a12;
-  background: #fff6e6;
+  color: var(--state-warn);
+  background: var(--state-warn-bg);
   border-radius: 10px;
 }
 
@@ -354,7 +371,7 @@ body {
   align-items: center;
   padding: 6px 12px;
   font-size: 13px;
-  color: #fff;
+  color: var(--bg-white);
   background: rgb(255 255 255 / 18%);
   border: 1px solid rgb(255 255 255 / 25%);
   border-radius: 999px;
@@ -369,7 +386,7 @@ body {
   margin-top: 16px;
   background: rgb(255 255 255 / 14%);
   border: 1px solid rgb(255 255 255 / 20%);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
 }
 
 .child-hero-name {
@@ -392,8 +409,8 @@ body {
   height: 50px;
   font-size: 22px;
   font-weight: 700;
-  color: #146a55;
-  background: #fff;
+  color: var(--aiep-purple-700);
+  background: var(--bg-white);
   border-radius: 50%;
 }
 
@@ -411,7 +428,7 @@ body {
   padding: 12px 4px;
   font-size: 12px;
   color: var(--parent-text);
-  background: #fff;
+  background: var(--bg-white);
   border: 1px solid var(--parent-border);
   border-radius: 14px;
 }
@@ -428,23 +445,23 @@ body {
 }
 
 .quick-icon.green {
-  color: #16725d;
-  background: #e4f5ef;
+  color: var(--state-ok);
+  background: var(--state-ok-bg);
 }
 
 .quick-icon.orange {
-  color: #b4650e;
-  background: #fff2df;
+  color: var(--state-warn);
+  background: var(--state-warn-bg);
 }
 
 .quick-icon.blue {
-  color: #2e6da4;
-  background: #e8f2fc;
+  color: var(--state-info);
+  background: var(--state-info-bg);
 }
 
 .quick-icon.purple {
-  color: #6b51a8;
-  background: #f1ecfb;
+  color: var(--block-lavender-ink);
+  background: var(--aiep-purple-100);
 }
 
 .todo-card {
@@ -454,10 +471,10 @@ body {
   justify-content: space-between;
   padding: 14px;
   margin-bottom: 10px;
-  background: #fff;
+  background: var(--bg-white);
   border: 1px solid var(--parent-border);
   border-left: 4px solid var(--parent-primary);
-  border-radius: 14px;
+  border-radius: var(--parent-radius);
 }
 
 .todo-card.orange {
@@ -474,7 +491,7 @@ body {
 .bind-card {
   padding: 16px;
   margin-bottom: 12px;
-  background: #fff;
+  background: var(--bg-white);
   border: 1px solid var(--parent-border);
   border-radius: var(--parent-border-radius, 16px);
 }
@@ -577,7 +594,7 @@ body {
   font-size: 12px;
   line-height: 1.7;
   color: var(--parent-text-2);
-  background: #f7faf8;
+  background: var(--bg-pro);
   border-radius: 10px;
 }
 
@@ -601,9 +618,9 @@ body {
   align-items: center;
   padding: 18px;
   margin-top: -10px;
-  background: #fff;
-  border-radius: 18px;
-  box-shadow: 0 8px 24px rgb(31 45 40 / 8%);
+  background: var(--bg-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
 }
 
 .me-avatar {
@@ -633,15 +650,15 @@ body {
 .menu-group {
   margin-top: 14px;
   overflow: hidden;
-  background: #fff;
-  border-radius: 16px;
+  background: var(--bg-white);
+  border-radius: var(--radius-md);
 }
 
 /* 消息 */
 .msg-card {
   padding: 14px;
   margin-bottom: 10px;
-  background: #fff;
+  background: var(--bg-white);
   border: 1px solid var(--parent-border);
   border-radius: 14px;
 }
@@ -756,43 +773,90 @@ body {
   flex: 1;
 }
 
-/* 覆盖 Vant 圆角与字号 */
+/* 覆盖 Vant：专业端 · 白瓷组件规范 */
 .van-nav-bar {
   font-size: 16px;
+  --van-nav-bar-title-font-size: 17px;
+  --van-nav-bar-title-text-color: var(--ink-900);
+}
+
+.van-nav-bar__title {
+  font-weight: 800;
 }
 
 .van-cell {
   min-height: 48px;
   padding-top: 12px;
   padding-bottom: 12px;
+  font-size: 14px;
+  color: var(--ink-900);
+}
+
+.van-cell::after {
+  border-color: var(--line-purple);
 }
 
 .van-button {
-  border-radius: 12px;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+}
+
+.van-button--primary {
+  background: var(--grad-brand);
+  border: 0;
+  box-shadow: var(--shadow-purple);
+}
+
+.van-button--primary.van-button--plain {
+  color: var(--aiep-purple-700);
+  background: var(--bg-white);
+  border: 2px solid var(--aiep-purple-200);
+  box-shadow: none;
+}
+
+.van-button--default {
+  color: var(--aiep-purple-700);
+  background: var(--bg-white);
+  border-color: var(--aiep-purple-200);
 }
 
 .van-dialog {
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .van-popup--round {
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
 .van-toast {
   font-size: 15px;
+  font-family: var(--font-pro);
+  border-radius: var(--radius-md);
+}
+
+.van-tabs__line {
+  background: var(--aiep-purple-700);
+}
+
+.van-tabbar-item--active {
+  font-weight: 700;
+}
+
+.van-field__label {
+  font-weight: 700;
+  color: var(--ink-900);
 }
 
 /* T31 页面补充 */
 .quick-icon .van-badge {
-  border: 1px solid #fff;
+  border: 1px solid var(--bg-white);
 }
 
 .login-card .van-field {
   padding-right: 0;
   padding-left: 0;
   margin-bottom: 10px;
-  background: #f7faf8;
+  background: var(--bg-pro);
   border-radius: 12px;
 }
 
@@ -816,10 +880,10 @@ body {
 .grant-card {
   padding: 15px;
   margin-bottom: 12px;
-  background: #fff;
+  background: var(--bg-white);
   border: 1px solid var(--parent-border);
-  border-radius: 16px;
-  box-shadow: 0 6px 20px rgb(31 45 40 / 4%);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
 }
 
 .grant-title {
@@ -832,7 +896,7 @@ body {
   display: flex;
   gap: 10px;
   padding: 7px 0;
-  border-top: 1px dashed #eef2f0;
+  border-top: 1px dashed var(--line-purple);
 }
 
 .grant-row:first-of-type {
@@ -854,7 +918,7 @@ body {
   flex: none;
   width: 8px;
   height: 8px;
-  background: #e05a4f;
+  background: var(--state-coral);
   border-radius: 50%;
 }
 
@@ -900,10 +964,10 @@ body {
 .task-hero {
   padding: 16px;
   margin-bottom: 10px;
-  color: #fff;
-  background: linear-gradient(135deg, #1f8a70, #35a88b);
-  border-radius: 18px;
-  box-shadow: 0 8px 22px rgb(31 138 112 / 22%);
+  color: var(--bg-white);
+  background: var(--grad-brand);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-purple);
 }
 
 .task-hero-top {
@@ -968,10 +1032,10 @@ body {
 .task-card {
   padding: 14px;
   margin-bottom: 10px;
-  background: #fff;
+  background: var(--bg-white);
   border: 1px solid var(--parent-border);
-  border-radius: 16px;
-  box-shadow: 0 6px 18px rgb(31 45 40 / 5%);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
 }
 
 .task-card-head {
@@ -1006,7 +1070,7 @@ body {
   margin-top: 6px;
   font-size: 13px;
   line-height: 1.5;
-  color: #3b6b5d;
+  color: var(--ink-600);
 }
 
 .task-meta-grid {
@@ -1025,8 +1089,8 @@ body {
   padding: 7px 10px;
   margin-top: 10px;
   font-size: 13px;
-  color: #16725d;
-  background: #eef8f4;
+  color: var(--state-ok);
+  background: var(--state-ok-bg);
   border-radius: 10px;
 }
 
@@ -1038,8 +1102,8 @@ body {
   margin-top: 10px;
   font-size: 12px;
   line-height: 1.5;
-  color: #b4650e;
-  background: #fff7ec;
+  color: var(--state-warn);
+  background: var(--state-warn-bg);
   border-radius: 10px;
 }
 
@@ -1049,14 +1113,14 @@ body {
   justify-content: space-between;
   padding-top: 10px;
   margin-top: 10px;
-  border-top: 1px dashed #eef2f0;
+  border-top: 1px dashed var(--line-purple);
 }
 
 .task-tip-card {
   padding: 12px 14px;
   margin-top: 14px;
-  background: #eef7f4;
-  border: 1px dashed #cfe6dd;
+  background: var(--state-ok-bg);
+  border: 1px dashed var(--block-mint);
   border-radius: 14px;
 }
 
@@ -1067,10 +1131,10 @@ body {
 .detail-head-card {
   padding: 16px;
   margin-bottom: 12px;
-  background: #fff;
+  background: var(--bg-white);
   border: 1px solid var(--parent-border);
-  border-radius: 18px;
-  box-shadow: 0 6px 18px rgb(31 45 40 / 5%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
 }
 
 .detail-title {
@@ -1084,7 +1148,7 @@ body {
   margin-top: 6px;
   font-size: 13px;
   line-height: 1.6;
-  color: #3b6b5d;
+  color: var(--ink-600);
 }
 
 .detail-info-grid {
@@ -1098,7 +1162,7 @@ body {
   display: flex;
   flex-direction: column;
   padding: 8px 10px;
-  background: #f7faf9;
+  background: var(--bg-pro);
   border-radius: 10px;
 }
 
@@ -1127,8 +1191,8 @@ body {
   margin-top: 12px;
   font-size: 13px;
   line-height: 1.6;
-  color: #6b4a13;
-  background: #fff8ec;
+  color: var(--state-warn);
+  background: var(--state-warn-bg);
   border-radius: 12px;
 }
 
@@ -1182,8 +1246,8 @@ body {
   margin-bottom: 12px;
   font-size: 13px;
   line-height: 1.6;
-  color: #a33a2f;
-  background: #fdecea;
+  color: var(--block-peach-ink);
+  background: var(--state-coral-bg);
   border-radius: 14px;
 }
 
@@ -1195,8 +1259,8 @@ body {
   margin-bottom: 12px;
   font-size: 13px;
   line-height: 1.6;
-  color: #8a5410;
-  background: #fff2df;
+  color: var(--state-warn);
+  background: var(--state-warn-bg);
   border-radius: 14px;
 }
 
@@ -1209,7 +1273,7 @@ body {
 
 .form-label i {
   font-style: normal;
-  color: #d9534f;
+  color: var(--state-coral);
 }
 
 .completion-group {
@@ -1219,7 +1283,7 @@ body {
 .checkin-form .van-field,
 .message-form .van-field {
   padding: 10px 12px;
-  background: #f7faf9;
+  background: var(--bg-pro);
   border-radius: 12px;
 }
 
@@ -1253,7 +1317,7 @@ body {
   width: 20px;
   height: 20px;
   font-size: 12px;
-  color: #fff;
+  color: var(--bg-white);
   background: rgb(0 0 0 / 55%);
   border-radius: 50%;
 }
@@ -1266,8 +1330,8 @@ body {
   justify-content: center;
   font-size: 12px;
   color: var(--parent-text-2);
-  background: #f4f8f6;
-  border: 1px dashed #b9d6cb;
+  background: var(--bg-pro);
+  border: 1px dashed var(--block-mint);
 }
 
 .upload-video-btn {
@@ -1277,9 +1341,9 @@ body {
   justify-content: center;
   padding: 12px;
   font-size: 13px;
-  color: #2e6da4;
-  background: #f2f8fd;
-  border: 1px dashed #a9c9e6;
+  color: var(--state-info);
+  background: var(--state-info-bg);
+  border: 1px dashed var(--block-sky);
   border-radius: 12px;
 }
 
@@ -1302,22 +1366,22 @@ body {
 .purpose-notice {
   padding: 12px;
   margin-top: 12px;
-  background: #f0f8f5;
-  border: 1px solid #cfe6dd;
+  background: var(--state-ok-bg);
+  border: 1px solid var(--block-mint);
   border-radius: 12px;
 }
 
 .purpose-title {
   font-size: 13px;
   font-weight: 700;
-  color: #16725d;
+  color: var(--state-ok);
 }
 
 .purpose-text {
   margin-top: 5px;
   font-size: 12px;
   line-height: 1.7;
-  color: #3b6b5d;
+  color: var(--ink-600);
 }
 
 .purpose-check {
@@ -1333,8 +1397,8 @@ body {
   display: flex;
   gap: 12px;
   align-items: center;
-  background: #eef8f4;
-  border-color: #cfe6dd;
+  background: var(--state-ok-bg);
+  border-color: var(--block-mint);
 }
 
 .checkin-status-icon {
@@ -1345,14 +1409,14 @@ body {
   width: 42px;
   height: 42px;
   font-size: 24px;
-  color: #16725d;
-  background: #d8efe6;
+  color: var(--state-ok);
+  background: var(--state-ok-bg);
   border-radius: 50%;
 }
 
 .checkin-record {
   padding: 12px 0;
-  border-top: 1px dashed #eef2f0;
+  border-top: 1px dashed var(--line-purple);
 }
 
 .checkin-record:first-of-type {
@@ -1382,7 +1446,7 @@ body {
 
 .comment-item {
   padding: 10px 0;
-  border-top: 1px dashed #eef2f0;
+  border-top: 1px dashed var(--line-purple);
 }
 
 .comment-item:first-of-type {
@@ -1404,13 +1468,13 @@ body {
   height: 26px;
   font-size: 12px;
   font-weight: 700;
-  color: #fff;
-  background: #1f8a70;
+  color: var(--bg-white);
+  background: var(--aiep-purple-700);
   border-radius: 50%;
 }
 
 .comment-avatar.parent {
-  background: #d98a2b;
+  background: var(--aiep-candy-orange);
 }
 
 .comment-author {
@@ -1431,18 +1495,18 @@ body {
   line-height: 1.7;
   color: var(--parent-text);
   white-space: pre-wrap;
-  background: #f7faf9;
+  background: var(--bg-pro);
   border-radius: 10px;
 }
 
 .comment-item.parent .comment-body {
-  background: #fff8ee;
+  background: var(--state-warn-bg);
 }
 
 .comment-voice {
   margin-top: 5px;
   font-size: 12px;
-  color: #2e6da4;
+  color: var(--state-info);
 }
 
 .supervision-card .detail-section-title {
@@ -1457,8 +1521,8 @@ body {
   margin-top: 8px;
   font-size: 12px;
   line-height: 1.6;
-  color: #a33a2f;
-  background: #fdecea;
+  color: var(--block-peach-ink);
+  background: var(--state-coral-bg);
   border-radius: 10px;
 }
 
@@ -1469,7 +1533,7 @@ body {
 .appointment-mini {
   padding: 8px 10px;
   margin-top: 6px;
-  background: #f7faf9;
+  background: var(--bg-pro);
   border-radius: 10px;
 }
 
@@ -1487,10 +1551,10 @@ body {
 .sup-hero {
   padding: 14px 16px;
   margin-bottom: 12px;
-  color: #fff;
-  background: linear-gradient(135deg, #2e6da4, #4b8cc4);
-  border-radius: 18px;
-  box-shadow: 0 8px 22px rgb(46 109 164 / 20%);
+  color: var(--bg-white);
+  background: var(--grad-brand);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-purple);
 }
 
 .sup-hero-title {
@@ -1511,7 +1575,7 @@ body {
 .sup-form-card .van-field {
   padding: 8px 10px;
   margin-bottom: 8px;
-  background: #f7faf9;
+  background: var(--bg-pro);
   border-radius: 10px;
 }
 
@@ -1527,14 +1591,14 @@ body {
   align-items: center;
   padding: 8px 10px;
   margin-bottom: 6px;
-  background: #f7faf9;
+  background: var(--bg-pro);
   border: 1px solid transparent;
   border-radius: 10px;
 }
 
 .sup-task-item.active {
-  background: #eef8f4;
-  border-color: #9fd2c0;
+  background: var(--state-ok-bg);
+  border-color: var(--block-mint);
 }
 
 .sup-task-main {
@@ -1589,8 +1653,8 @@ body {
   margin-top: 10px;
   font-size: 13px;
   line-height: 1.7;
-  color: #16725d;
-  background: #eef8f4;
+  color: var(--state-ok);
+  background: var(--state-ok-bg);
   border-radius: 10px;
 }
 
@@ -1603,8 +1667,8 @@ body {
   margin-top: 10px;
   font-size: 12px;
   line-height: 1.6;
-  color: #66736e;
-  background: #eff2f1;
+  color: var(--ink-300);
+  background: var(--state-muted-bg);
   border-radius: 10px;
 }
 
@@ -1613,11 +1677,43 @@ body {
   justify-content: flex-end;
   padding-top: 10px;
   margin-top: 10px;
-  border-top: 1px dashed #eef2f0;
+  border-top: 1px dashed var(--line-purple);
 }
 
 .cancel-reason-input {
   padding: 8px 10px;
-  background: #f7faf9;
+  background: var(--bg-pro);
   border-radius: 10px;
+}
+
+/* ==================== 白瓷登录表单规范 ==================== */
+.login-card .van-field {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--bg-white);
+  border: 1.5px solid var(--line-purple);
+  border-radius: 14px;
+  transition:
+    border-color var(--dur-fast) var(--ease-soft),
+    box-shadow var(--dur-fast) var(--ease-soft);
+}
+
+.login-card .van-field .van-field__label {
+  padding-left: 0;
+}
+
+.login-card .van-field:focus-within {
+  border-color: var(--aiep-purple-500);
+  box-shadow: var(--focus-ring);
+}
+
+.code-btn {
+  height: 44px;
+  font-size: 13px;
+  border-radius: var(--radius-pill);
+}
+
+.todo-card .van-button {
+  flex: none;
+  white-space: nowrap;
 }

@@ -4,11 +4,11 @@
 
     <div class="page-pad" style="padding-top: 12px">
       <div v-if="loading" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载筛查报告…</van-loading>
+        <van-loading size="22" color="#6725E8">加载筛查报告…</van-loading>
       </div>
 
       <div v-else-if="loadError" class="empty-box" data-testid="screen-report-error">
-        <van-icon name="warning-o" style="font-size: 40px; color: #e6a23c" />
+        <van-icon name="warning-o" style="font-size: 40px; color: #FF9F18" />
         <div style="margin-top: 8px">{{ loadError }}</div>
         <van-button size="small" type="primary" plain style="margin-top: 12px" @click="router.replace('/screen/consent')">
           返回筛查首页
@@ -32,7 +32,7 @@
 
         <!-- 待拍摄 -->
         <div v-if="detail.status === '0'" class="card sr-state" data-testid="screen-pending">
-          <van-icon name="video-o" style="font-size: 42px; color: #1f8a70" />
+          <van-icon name="video-o" style="font-size: 42px; color: #6725E8" />
           <div class="sr-state-title">待拍摄上传</div>
           <div class="tiny">该筛查记录尚未上传视频，请前往拍摄页完成 2–4 分钟亲子互动视频拍摄并提交分析。</div>
           <van-button type="primary" round style="margin-top: 14px" @click="router.push(`/screen/capture/${detail.id}`)">
@@ -42,7 +42,7 @@
 
         <!-- 分析中 -->
         <div v-else-if="detail.status === '1'" class="card sr-state" data-testid="screen-analyzing">
-          <van-loading size="30" color="#1f8a70" />
+          <van-loading size="30" color="#6725E8" />
           <div class="sr-state-title">分析中，请稍候…</div>
           <div class="tiny">系统正在分析视频并生成三档提示，通常数秒至数十秒完成，本页面会自动刷新。</div>
           <van-button plain type="primary" size="small" round style="margin-top: 14px" data-testid="screen-refresh-btn" @click="reload">
@@ -52,8 +52,8 @@
 
         <!-- 分析失败 -->
         <div v-else-if="detail.status === '3'" class="card sr-state" data-testid="screen-failed">
-          <van-icon name="warning-o" style="font-size: 42px; color: #e05a4f" />
-          <div class="sr-state-title" style="color: #b3261e">分析失败</div>
+          <van-icon name="warning-o" style="font-size: 42px; color: #D97757" />
+          <div class="sr-state-title" style="color: #9C3B24">分析失败</div>
           <div class="tiny">{{ detail.failReason || '视频分析失败，请重试' }}</div>
           <div class="tiny" style="margin-top: 4px">已重试 {{ detail.retryCount || 0 }} 次（最多 3 次）</div>
           <van-button
@@ -71,7 +71,7 @@
 
         <!-- 已作废 -->
         <div v-else-if="detail.status === '4'" class="card sr-state" data-testid="screen-invalid">
-          <van-icon name="delete-o" style="font-size: 42px; color: #8a9691" />
+          <van-icon name="delete-o" style="font-size: 42px; color: #898493" />
           <div class="sr-state-title">记录已作废</div>
           <div class="tiny">该筛查记录已作废或已按撤回同意销毁，不展示筛查结果与视频片段。</div>
         </div>
@@ -155,7 +155,7 @@
               </van-button>
             </div>
             <div v-if="videoUrl" class="sr-video-box" data-testid="screen-video-player">
-              <video :src="videoUrl" controls playsinline style="width: 100%; max-height: 260px; background: #000; border-radius: 10px"></video>
+              <video :src="videoUrl" controls playsinline style="width: 100%; max-height: 260px; background: #000000; border-radius: 10px"></video>
               <div class="tiny" style="margin-top: 4px">签名访问地址 5 分钟内有效；本次查看已记录访问审计。</div>
             </div>
           </div>
@@ -167,7 +167,7 @@
               如需进一步专业评估，可选择意向机构发起转介。机构确认接收后生成共享授权，仅在您同意的范围与期限内共享信息，您可随时在授权中心撤回。
             </div>
 
-            <div v-if="referralOrgs.length === 0" class="tiny" style="color: #96a39e">暂无可转介的机构</div>
+            <div v-if="referralOrgs.length === 0" class="tiny" style="color: #898493">暂无可转介的机构</div>
             <template v-else>
               <div class="sr-form-row">
                 <label>意向机构</label>
@@ -227,7 +227,7 @@
                   {{ ref.shareScopeLabel }} · 共享期限 {{ ref.shareDays }} 天
                   <template v-if="ref.purpose"> · {{ ref.purpose }}</template>
                 </div>
-                <div v-if="ref.rejectReason" class="tiny" style=" margin-top: 4px;color: #b3261e">关闭原因：{{ ref.rejectReason }}</div>
+                <div v-if="ref.rejectReason" class="tiny" style=" margin-top: 4px;color: #9C3B24">关闭原因：{{ ref.rejectReason }}</div>
                 <div v-if="ref.status === '1'" class="sr-ref-actions">
                   <van-button
                     size="small"
@@ -248,7 +248,7 @@
                     暂不需要
                   </van-button>
                 </div>
-                <div v-else-if="ref.status === '2'" class="tiny" style="margin-top: 8px; color: #16725d">
+                <div v-else-if="ref.status === '2'" class="tiny" style="margin-top: 8px; color: #12703C">
                   <van-icon name="passed" /> 已确认转介，已生成共享授权并通知机构接收
                 </div>
               </div>
@@ -256,7 +256,7 @@
           </div>
 
           <div class="card sr-compliance">
-            <div class="tiny" style="line-height: 1.8; color: #3b6b5d">
+            <div class="tiny" style="line-height: 1.8; color: #5C708E">
               <b>合规说明：</b>{{ detail.compliance || '本报告为固定三档非诊断性提示，不含疾病诊断名称、药物或治疗方案建议。' }}
             </div>
           </div>
@@ -609,9 +609,9 @@ function resolveMediaUrl(url: string) {
   margin-top: 10px;
   font-size: 12px;
   line-height: 1.75;
-  color: #8a4b08;
-  background: #fff7e8;
-  border: 1px solid #ffe0b2;
+  color: #6E5C00;
+  background: #FFF4C2;
+  border: 1px solid #FFD8CC;
   border-radius: 10px;
 }
 
@@ -641,21 +641,21 @@ function resolveMediaUrl(url: string) {
 .sr-level-card {
   padding: 16px;
   margin-top: 12px;
-  color: #fff;
+  color: #FFFFFF;
   border-radius: 18px;
   box-shadow: 0 8px 18px rgb(31 138 112 / 16%);
 }
 
 .sr-level-card.level-1 {
-  background: linear-gradient(135deg, #1f8a70, #45b08f);
+  background: linear-gradient(135deg, #6725E8, #8B4BF2);
 }
 
 .sr-level-card.level-2 {
-  background: linear-gradient(135deg, #d5861c, #f0aa4a);
+  background: linear-gradient(135deg, #6E5C00, #FF9F18);
 }
 
 .sr-level-card.level-3 {
-  background: linear-gradient(135deg, #c7443a, #e0736a);
+  background: linear-gradient(135deg, #D97757, #D97757);
 }
 
 .sr-level-top {
@@ -730,26 +730,26 @@ function resolveMediaUrl(url: string) {
 }
 
 .sr-dim-head strong {
-  color: #146a55;
+  color: #6725E8;
 }
 
 .sr-dim-track {
   height: 9px;
   overflow: hidden;
-  background: #e8f0ec;
+  background: #EDE7F5;
   border-radius: 999px;
 }
 
 .sr-dim-bar {
   height: 100%;
-  background: linear-gradient(90deg, #1f8a70, #5dc3a4);
+  background: linear-gradient(90deg, #6725E8, #8B4BF2);
   border-radius: 999px;
 }
 
 .sr-next {
   font-size: 14px;
   line-height: 1.85;
-  color: #3c4b45;
+  color: #46546B;
   white-space: pre-wrap;
 }
 
@@ -764,7 +764,7 @@ function resolveMediaUrl(url: string) {
   gap: 10px;
   align-items: flex-start;
   padding: 10px;
-  background: #f7faf9;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
@@ -772,7 +772,7 @@ function resolveMediaUrl(url: string) {
   flex-shrink: 0;
   font-size: 13px;
   font-weight: 700;
-  color: #1f8a70;
+  color: #6725E8;
 }
 
 .sr-clip-label {
@@ -786,8 +786,8 @@ function resolveMediaUrl(url: string) {
   align-items: center;
   padding: 12px;
   font-size: 13px;
-  color: #61716b;
-  background: #f4f7f5;
+  color: #5C708E;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
@@ -807,13 +807,13 @@ function resolveMediaUrl(url: string) {
   align-items: center;
   justify-content: space-between;
   padding: 7px 0;
-  border-bottom: 1px dashed #e6ece9;
+  border-bottom: 1px dashed #EDE7F5;
 }
 
 .sr-form-row label {
   flex-shrink: 0;
   font-size: 14px;
-  color: #3c4b45;
+  color: #46546B;
 }
 
 .sr-form-row select,
@@ -823,29 +823,29 @@ function resolveMediaUrl(url: string) {
   height: 36px;
   padding: 0 8px;
   font-size: 13px;
-  color: #1f2d28;
-  background: #fff;
-  border: 1px solid #d5e0db;
+  color: #211D29;
+  background: #FFFFFF;
+  border: 1px solid #EDE7F5;
   border-radius: 8px;
 }
 
 .sr-ref-list {
   margin-top: 16px;
-  border-top: 1px solid #edf2ef;
+  border-top: 1px solid #EDE7F5;
 }
 
 .sr-ref-list-title {
   margin: 12px 0 8px;
   font-size: 14px;
   font-weight: 700;
-  color: #3c4b45;
+  color: #46546B;
 }
 
 .sr-ref-card {
   padding: 12px;
   margin-bottom: 10px;
-  background: #f7faf9;
-  border: 1px solid #e3ede8;
+  background: #F8F7FA;
+  border: 1px solid #EDE7F5;
   border-radius: 12px;
 }
 
@@ -865,7 +865,7 @@ function resolveMediaUrl(url: string) {
   margin-top: 6px;
   font-size: 12px;
   line-height: 1.7;
-  color: #61716b;
+  color: #5C708E;
 }
 
 .sr-ref-actions {
@@ -876,7 +876,7 @@ function resolveMediaUrl(url: string) {
 
 .sr-compliance {
   margin-top: 12px;
-  background: #eef7f4;
+  background: #E8F9EF;
   border-style: dashed;
 }
 
@@ -905,7 +905,7 @@ function resolveMediaUrl(url: string) {
   font-size: 14px;
   line-height: 1.6;
   resize: none;
-  border: 1px solid #d5e0db;
+  border: 1px solid #EDE7F5;
   border-radius: 10px;
 }
 </style>

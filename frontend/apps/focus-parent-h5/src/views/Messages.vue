@@ -2,12 +2,12 @@
   <div class="page">
     <van-nav-bar title="消息中心" left-arrow fixed placeholder @click-left="router.back()">
       <template #right>
-        <span v-if="hasUnread" style="font-size: 13px; color: #1f8a70" @click="readAll">全部已读</span>
+        <span v-if="hasUnread" style="font-size: 13px; color: #6725E8" @click="readAll">全部已读</span>
       </template>
     </van-nav-bar>
 
     <div class="page-pad" style="padding-top: 10px">
-      <van-tabs v-model:active="tab" color="#1f8a70" title-active-color="#1f8a70" @change="load">
+      <van-tabs v-model:active="tab" color="#6725E8" title-active-color="#6725E8" @change="load">
         <van-tab title="全部消息" name="all" />
         <van-tab :title="`未读${unreadTotal > 0 ? ` (${unreadTotal})` : ''}`" name="unread" />
       </van-tabs>
@@ -33,11 +33,11 @@
       </div>
 
       <div v-if="loading && list.length === 0" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载中…</van-loading>
+        <van-loading size="22" color="#6725E8">加载中…</van-loading>
       </div>
 
       <div v-else-if="list.length === 0" class="empty-box">
-        <van-icon name="bell-o" style="font-size: 44px; color: #b9c8c2" />
+        <van-icon name="bell-o" style="font-size: 44px; color: #898493" />
         <div style="margin-top: 8px">{{ tab === 'unread' ? '暂无未读消息' : '暂无消息' }}</div>
         <div class="tiny" style="margin-top: 6px">绑定、授权与访问动态会第一时间通知您</div>
       </div>
@@ -185,7 +185,7 @@ function goLink(link: string) {
 .msg-pref-title {
   font-size: 14px;
   font-weight: 700;
-  color: #20342e;
+  color: #211D29;
 }
 
 .msg-quiet,
@@ -198,13 +198,13 @@ function goLink(link: string) {
 }
 
 .msg-quiet {
-  color: #4c6580;
-  background: #edf4fb;
+  color: #4B607E;
+  background: #DCEFFD;
 }
 
 .msg-off {
-  color: #8a5a14;
-  background: #fff4e3;
+  color: #6E5C00;
+  background: #FFF4C2;
 }
 
 .msg-foot-left {

@@ -122,10 +122,10 @@ onMounted(async () => {
       <div class="lib-count">共 {{ total }} 条已上架内容</div>
 
       <div v-if="loading && !loaded" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载中…</van-loading>
+        <van-loading size="22" color="#6725E8">加载中…</van-loading>
       </div>
       <div v-else-if="list.length === 0" class="empty-box lib-empty">
-        <van-icon name="bookmark-o" style="font-size: 42px; color: #b9c8c2" />
+        <van-icon name="bookmark-o" style="font-size: 42px; color: #898493" />
         <div style="margin-top: 8px">暂无符合条件的指导内容</div>
         <div class="tiny" style="margin-top: 4px">可尝试切换筛选条件或清空关键字</div>
       </div>
@@ -162,8 +162,8 @@ onMounted(async () => {
 
 .lib-hero {
   padding: 14px 16px;
-  color: #fff;
-  background: linear-gradient(135deg, #1f8a70, #3da58a);
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #6725E8, #8B4BF2);
   border-radius: 14px;
 }
 
@@ -192,7 +192,7 @@ onMounted(async () => {
 }
 
 .lib-search :deep(.van-search__content) {
-  background: #fff;
+  background: #FFFFFF;
 }
 
 .lib-age-input {
@@ -202,15 +202,15 @@ onMounted(async () => {
   font-size: 13px;
   text-align: center;
   outline: none;
-  background: #fff;
-  border: 1px solid #d9e2de;
+  background: #FFFFFF;
+  border: 1px solid #EDE7F5;
   border-radius: 18px;
 }
 
 .lib-filter-label {
   margin: 8px 0 4px;
   font-size: 12px;
-  color: #6c7a75;
+  color: #898493;
 }
 
 .lib-chips {
@@ -222,21 +222,21 @@ onMounted(async () => {
 .lib-chip {
   padding: 5px 12px;
   font-size: 13px;
-  color: #47605a;
-  background: #edf3f1;
+  color: #46546B;
+  background: #EDE7F5;
   border-radius: 16px;
 }
 
 .lib-chip.active {
   font-weight: 600;
-  color: #fff;
-  background: #1f8a70;
+  color: #FFFFFF;
+  background: #6725E8;
 }
 
 .lib-count {
   margin: 12px 0 6px;
   font-size: 12px;
-  color: #8a9491;
+  color: #898493;
 }
 
 .lib-list {
@@ -259,7 +259,7 @@ onMounted(async () => {
   margin-top: 6px;
   font-size: 16px;
   font-weight: 700;
-  color: #20342e;
+  color: #211D29;
   overflow-wrap: anywhere;
 }
 
@@ -270,7 +270,7 @@ onMounted(async () => {
   -webkit-line-clamp: 2;
   font-size: 13px;
   line-height: 1.6;
-  color: #5f716b;
+  color: #5C708E;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
 }
@@ -280,7 +280,7 @@ onMounted(async () => {
   gap: 12px;
   margin-top: 8px;
   font-size: 12px;
-  color: #8a9491;
+  color: #898493;
 }
 
 .lib-empty {
@@ -288,7 +288,7 @@ onMounted(async () => {
 }
 
 .tag-purple {
-  color: #6b3fa0;
-  background: #f2e9fb;
+  color: #6725E8;
+  background: #EFE7FF;
 }
 </style>

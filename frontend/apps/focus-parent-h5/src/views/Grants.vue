@@ -4,8 +4,8 @@
 
     <div class="page-pad" style="padding-top: 12px">
       <van-notice-bar
-        color="#16725d"
-        background="#e4f5ef"
+        color="#12703C"
+        background="#E8F9EF"
         left-icon="shield-o"
         :scrollable="false"
         wrapable
@@ -13,7 +13,7 @@
         仅展示您已绑定儿童的机构间数据共享授权；撤回、续期与签字仅主监护人可操作，所有访问均留痕可查。
       </van-notice-bar>
 
-      <van-tabs v-model:active="tab" color="#1f8a70" title-active-color="#1f8a70" style="margin-top: 8px">
+      <van-tabs v-model:active="tab" color="#6725E8" title-active-color="#6725E8" style="margin-top: 8px">
         <van-tab title="全部" name="all" />
         <van-tab :title="`有效 (${counts.effective})`" name="1" />
         <van-tab :title="`已过期 (${counts.expired})`" name="3" />
@@ -21,10 +21,10 @@
       </van-tabs>
 
       <div v-if="loading && list.length === 0" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载中…</van-loading>
+        <van-loading size="22" color="#6725E8">加载中…</van-loading>
       </div>
       <div v-else-if="filtered.length === 0" class="empty-box">
-        <van-icon name="shield-o" style="font-size: 44px; color: #b9c8c2" />
+        <van-icon name="shield-o" style="font-size: 44px; color: #898493" />
         <div style="margin-top: 8px">{{ list.length === 0 ? '暂无授权记录' : '该状态下暂无授权' }}</div>
         <div class="tiny" style="margin-top: 6px">机构向其他机构共享儿童数据时，需经主监护人授权</div>
       </div>
@@ -71,10 +71,10 @@
         <div class="grant-row">
           <span class="grant-label">接收确认</span>
           <div class="tiny">
-            <span v-if="g.receiverConfirmed" style="color: #16725d">
+            <span v-if="g.receiverConfirmed" style="color: #12703C">
               <van-icon name="passed" /> 接收机构已确认 {{ formatDate(g.receiverConfirmedAt) }}
             </span>
-            <span v-else style="color: #b4650e">待接收机构确认</span>
+            <span v-else style="color: #6E5C00">待接收机构确认</span>
           </div>
         </div>
 
@@ -90,10 +90,10 @@
             <div v-if="g.recentAccesses && g.recentAccesses.length > 0" class="access-list">
               <div v-for="a in g.recentAccesses" :key="a.id" class="access-item">
                 <span>{{ a.operatorMask }} 查看 {{ a.scopeLabel }}</span>
-                <span style="color: #96a39e">{{ formatDate(a.accessTime) }}</span>
+                <span style="color: #898493">{{ formatDate(a.accessTime) }}</span>
               </div>
             </div>
-            <div v-else style=" margin-top: 4px;color: #96a39e">接收机构尚未访问</div>
+            <div v-else style=" margin-top: 4px;color: #898493">接收机构尚未访问</div>
           </div>
         </div>
 
@@ -109,7 +109,7 @@
             </van-button>
             <van-button size="small" type="danger" plain @click="openRevoke(g)">撤回授权</van-button>
           </template>
-          <div v-else class="tiny" style="color: #b4650e">
+          <div v-else class="tiny" style="color: #6E5C00">
             <van-icon name="info-o" /> 仅主监护人可执行撤回或续期
           </div>
         </div>
@@ -130,9 +130,9 @@
           label-width="110"
           placeholder="例如：暂不需要共享"
           maxlength="200"
-          style=" margin-bottom: 12px;border: 1px solid #e6ece9; border-radius: 12px"
+          style=" margin-bottom: 12px;border: 1px solid #EDE7F5; border-radius: 12px"
         />
-        <van-checkbox v-model="revokeConfirm" icon-size="18px" checked-color="#e05a4f" style="margin-bottom: 14px">
+        <van-checkbox v-model="revokeConfirm" icon-size="18px" checked-color="#D97757" style="margin-bottom: 14px">
           我已确认撤回授权，并知晓接收方将立即无法查看
         </van-checkbox>
         <div class="btn-row">
@@ -159,9 +159,9 @@
           label-width="90"
           :placeholder="`1 - ${renewTarget?.maxRenewDays || 1}`"
           maxlength="2"
-          style=" margin-bottom: 12px;border: 1px solid #e6ece9; border-radius: 12px"
+          style=" margin-bottom: 12px;border: 1px solid #EDE7F5; border-radius: 12px"
         />
-        <van-checkbox v-model="renewConfirm" icon-size="18px" checked-color="#1f8a70" style="margin-bottom: 14px">
+        <van-checkbox v-model="renewConfirm" icon-size="18px" checked-color="#6725E8" style="margin-bottom: 14px">
           我已确认续期，续期后授权到期时间将顺延
         </van-checkbox>
         <div class="btn-row">

@@ -109,7 +109,7 @@ function setupCanvas() {
     ctx.lineWidth = 2.4;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#1f2d28';
+    ctx.strokeStyle = '#211D29';
   }
   dirty.value = false;
 }
@@ -211,8 +211,8 @@ async function submit() {
 .sign-panel {
   padding: 14px;
   margin-top: 12px;
-  background: #f7fbf9;
-  border: 1px solid #d8ece3;
+  background: #F8F7FA;
+  border: 1px solid #EDE7F5;
   border-radius: 14px;
 }
 
@@ -220,7 +220,7 @@ async function submit() {
   margin-bottom: 10px;
   font-size: 15px;
   font-weight: 700;
-  color: #20342e;
+  color: #211D29;
 }
 
 .sign-mode {
@@ -233,33 +233,33 @@ async function submit() {
   flex: 1;
   padding: 9px 0;
   font-size: 14px;
-  color: #5f716b;
+  color: #5C708E;
   text-align: center;
   cursor: pointer;
-  background: #fff;
-  border: 1px solid #dbe6e0;
+  background: #FFFFFF;
+  border: 1px solid #EDE7F5;
   border-radius: 10px;
 }
 
 .sign-mode-item.active {
   font-weight: 700;
-  color: #146a55;
-  background: #e7f5f0;
-  border-color: #1f8a70;
+  color: #6725E8;
+  background: #EFE7FF;
+  border-color: #6725E8;
 }
 
 .sign-agree {
   padding: 4px 0 12px;
   font-size: 14px;
   line-height: 1.6;
-  color: #3d4f48;
+  color: #46546B;
 }
 
 .sign-canvas-wrap {
   position: relative;
   overflow: hidden;
-  background: #fff;
-  border: 1px dashed #a9c9bb;
+  background: #FFFFFF;
+  border: 1px dashed #EDE7F5;
   border-radius: 10px;
 }
 
@@ -276,7 +276,7 @@ async function submit() {
   top: 50%;
   left: 50%;
   font-size: 14px;
-  color: #b4c4bd;
+  color: #EDE7F5;
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
@@ -290,7 +290,7 @@ async function submit() {
 
 .sign-clear {
   font-size: 13px;
-  color: #1f8a70;
+  color: #6725E8;
   cursor: pointer;
 }
 
@@ -307,7 +307,7 @@ async function submit() {
   padding: 10px 4px;
   font-size: 14px;
   line-height: 1.7;
-  color: #66736e;
+  color: #898493;
   text-align: center;
 }
 </style>

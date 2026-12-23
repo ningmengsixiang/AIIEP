@@ -24,7 +24,7 @@ onMounted(load);
     <div class="card">
       <div class="title">我的巡回记录（{{ list.length }}）</div>
       <div v-if="!list.length" class="muted" data-testid="itinerant-empty">暂无巡回记录</div>
-      <div v-for="r in list" :key="r.id" style="padding:8px 0;border-top:1px solid #f1f5f9" data-testid="itinerant-item">
+      <div v-for="r in list" :key="r.id" style="padding:8px 0;border-top:1px solid var(--line-purple)" data-testid="itinerant-item">
         <b>{{ r.recordNo }}</b> · {{ r.purposeTag }}
         <div class="muted">问题：{{ r.problem }}；建议：{{ r.suggestion }}；下一步：{{ r.nextPlan }}</div>
       </div>

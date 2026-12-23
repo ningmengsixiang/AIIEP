@@ -20,7 +20,7 @@
       </div>
 
       <div v-if="loading" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载报告中…</van-loading>
+        <van-loading size="22" color="#6725E8">加载报告中…</van-loading>
       </div>
 
       <div v-else-if="list.length === 0" class="empty-box" data-testid="report-empty">
@@ -54,7 +54,7 @@
         </div>
 
         <div v-if="detailLoading" class="empty-box">
-          <van-loading size="22" color="#1f8a70">加载报告详情…</van-loading>
+          <van-loading size="22" color="#6725E8">加载报告详情…</van-loading>
         </div>
 
         <div v-else-if="detail" class="card rp-detail" data-testid="report-detail">
@@ -101,7 +101,7 @@
             <div class="rp-block-title">目标要点</div>
             <div class="rp-goal-list">
               <div v-for="(g, idx) in goals" :key="idx" class="rp-goal-item">
-                <van-icon name="passed" color="#1f8a70" />
+                <van-icon name="passed" color="#6725E8" />
                 <span>{{ goalText(g) }}</span>
               </div>
             </div>
@@ -142,7 +142,7 @@
           <template v-if="detail.parentSigned">
             <div class="rp-signed" data-testid="report-signed-box">
               <div class="rp-signed-head">
-                <van-icon name="passed" color="#1f8a70" />
+                <van-icon name="passed" color="#6725E8" />
                 <span>已签字确认</span>
               </div>
               <div class="tiny">
@@ -291,8 +291,8 @@ onMounted(async () => {
 
 .rp-hero {
   padding: 16px;
-  color: #fff;
-  background: linear-gradient(135deg, #1f8a70 0%, #35a98c 100%);
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #6725E8 0%, #8B4BF2 100%);
   border-radius: 16px;
 }
 
@@ -318,18 +318,18 @@ onMounted(async () => {
   flex: none;
   padding: 5px 12px;
   font-size: 13px;
-  color: #5f716b;
+  color: #5C708E;
   cursor: pointer;
-  background: #fff;
-  border: 1px solid #dbe6e0;
+  background: #FFFFFF;
+  border: 1px solid #EDE7F5;
   border-radius: 999px;
 }
 
 .rp-child-chip.active {
   font-weight: 700;
-  color: #fff;
-  background: #1f8a70;
-  border-color: #1f8a70;
+  color: #FFFFFF;
+  background: #6725E8;
+  border-color: #6725E8;
 }
 
 .rp-list {
@@ -349,8 +349,8 @@ onMounted(async () => {
 }
 
 .rp-list-card.active {
-  background: #f2fbf7;
-  border-color: #1f8a70;
+  background: #E8F9EF;
+  border-color: #6725E8;
 }
 
 .rp-list-main {
@@ -360,7 +360,7 @@ onMounted(async () => {
 .rp-list-no {
   font-size: 15px;
   font-weight: 700;
-  color: #20342e;
+  color: #211D29;
   overflow-wrap: anywhere;
 }
 
@@ -378,7 +378,7 @@ onMounted(async () => {
 .rp-detail-title {
   font-size: 18px;
   font-weight: 700;
-  color: #20342e;
+  color: #211D29;
 }
 
 .rp-period {
@@ -388,13 +388,13 @@ onMounted(async () => {
   padding: 9px 12px;
   margin-top: 10px;
   font-size: 13px;
-  color: #5f716b;
-  background: #f5f9f7;
+  color: #5C708E;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
 .rp-period strong {
-  color: #20342e;
+  color: #211D29;
 }
 
 .rp-block-title {
@@ -402,8 +402,8 @@ onMounted(async () => {
   margin: 16px 0 8px;
   font-size: 15px;
   font-weight: 700;
-  color: #20342e;
-  border-left: 3px solid #1f8a70;
+  color: #211D29;
+  border-left: 3px solid #6725E8;
 }
 
 .rp-summary,
@@ -411,9 +411,9 @@ onMounted(async () => {
   padding: 11px 12px;
   font-size: 14px;
   line-height: 1.75;
-  color: #3d4f48;
+  color: #46546B;
   overflow-wrap: anywhere;
-  background: #f7fbf9;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
@@ -425,13 +425,13 @@ onMounted(async () => {
 
 .rp-metric {
   padding: 10px 12px;
-  background: #f7fbf9;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
 .rp-metric-label {
   font-size: 12px;
-  color: #71827b;
+  color: #898493;
   overflow-wrap: anywhere;
 }
 
@@ -439,7 +439,7 @@ onMounted(async () => {
   margin-top: 4px;
   font-size: 17px;
   font-weight: 700;
-  color: #146a55;
+  color: #6725E8;
   overflow-wrap: anywhere;
 }
 
@@ -455,18 +455,18 @@ onMounted(async () => {
   justify-content: space-between;
   padding: 9px 12px;
   font-size: 14px;
-  background: #f7fbf9;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
 .rp-dim-name {
-  color: #3d4f48;
+  color: #46546B;
   overflow-wrap: anywhere;
 }
 
 .rp-dim-val {
   font-weight: 700;
-  color: #146a55;
+  color: #6725E8;
 }
 
 .rp-goal-list {
@@ -482,21 +482,21 @@ onMounted(async () => {
   padding: 10px 12px;
   font-size: 14px;
   line-height: 1.6;
-  color: #3d4f48;
+  color: #46546B;
   overflow-wrap: anywhere;
-  background: #f7fbf9;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
 .rp-family {
   padding: 12px;
-  background: #f7fbf9;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
 .rp-family-week {
   font-size: 12px;
-  color: #71827b;
+  color: #898493;
 }
 
 .rp-family-stats {
@@ -509,19 +509,19 @@ onMounted(async () => {
   flex: 1;
   padding: 8px 4px;
   text-align: center;
-  background: #fff;
+  background: #FFFFFF;
   border-radius: 10px;
 }
 
 .rp-family-stat strong {
   display: block;
   font-size: 18px;
-  color: #146a55;
+  color: #6725E8;
 }
 
 .rp-family-stat span {
   font-size: 12px;
-  color: #71827b;
+  color: #898493;
 }
 
 .rp-family-text {
@@ -535,16 +535,16 @@ onMounted(async () => {
   margin-top: 16px;
   font-size: 12px;
   line-height: 1.7;
-  color: #7b8a84;
-  background: #f4f6f5;
+  color: #898493;
+  background: #F8F7FA;
   border-radius: 10px;
 }
 
 .rp-signed {
   padding: 12px;
   margin-top: 12px;
-  background: #eef9f4;
-  border: 1px solid #cfe9dd;
+  background: #E8F9EF;
+  border: 1px solid #E1D4FF;
   border-radius: 12px;
 }
 
@@ -555,7 +555,7 @@ onMounted(async () => {
   margin-bottom: 6px;
   font-size: 15px;
   font-weight: 700;
-  color: #146a55;
+  color: #6725E8;
 }
 
 .rp-readonly {
@@ -563,8 +563,8 @@ onMounted(async () => {
   margin-top: 12px;
   font-size: 13px;
   line-height: 1.7;
-  color: #66736e;
-  background: #f2f4f3;
+  color: #898493;
+  background: #F8F7FA;
   border-radius: 12px;
 }
 </style>

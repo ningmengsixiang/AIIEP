@@ -90,10 +90,10 @@ onMounted(async () => {
     <van-nav-bar title="指导详情" fixed left-arrow placeholder @click-left="router.back()" />
 
     <div v-if="loading" class="empty-box">
-      <van-loading size="22" color="#1f8a70">加载中…</van-loading>
+      <van-loading size="22" color="#6725E8">加载中…</van-loading>
     </div>
     <div v-else-if="failed || !detail" class="empty-box lib-failed">
-      <van-icon name="warning-o" style="font-size: 42px; color: #d9a441" />
+      <van-icon name="warning-o" style="font-size: 42px; color: #FF9F18" />
       <div style="margin-top: 8px">指导内容不存在或已下架</div>
       <van-button class="lib-back-btn" plain round size="small" style="margin-top: 14px" @click="router.replace('/library')">
         返回指导库
@@ -149,7 +149,7 @@ onMounted(async () => {
 
 .guide-head {
   padding: 14px 16px;
-  background: linear-gradient(135deg, #1f8a70, #3da58a);
+  background: linear-gradient(135deg, #6725E8, #8B4BF2);
   border-radius: 14px;
 }
 
@@ -158,14 +158,14 @@ onMounted(async () => {
 }
 
 .guide-ai-tag {
-  color: #6b3fa0 !important;
+  color: #6725E8 !important;
 }
 
 .guide-title {
   margin: 8px 0 0;
   font-size: 20px;
   line-height: 1.4;
-  color: #fff;
+  color: #FFFFFF;
   overflow-wrap: anywhere;
 }
 
@@ -187,7 +187,7 @@ onMounted(async () => {
 
 .guide-media-item {
   overflow: hidden;
-  background: #000;
+  background: #000000;
   border-radius: 12px;
 }
 
@@ -208,14 +208,14 @@ onMounted(async () => {
   margin-bottom: 8px;
   font-size: 15px;
   font-weight: 700;
-  color: #20342e;
+  color: #211D29;
 }
 
 .guide-paragraph {
   margin: 0 0 8px;
   font-size: 14px;
   line-height: 1.85;
-  color: #3c4f49;
+  color: #46546B;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -225,8 +225,8 @@ onMounted(async () => {
   margin-top: 12px;
   font-size: 12px;
   line-height: 1.7;
-  color: #7a6a48;
-  background: #fbf6e9;
+  color: #6E5C00;
+  background: #FFF4C2;
   border-style: dashed;
 }
 

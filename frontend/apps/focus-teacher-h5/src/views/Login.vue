@@ -35,17 +35,17 @@ async function login() {
         <van-field v-model="username" label="账号" placeholder="教师账号" data-testid="teacher-username" />
         <van-field v-model="password" type="password" label="密码" placeholder="密码" data-testid="teacher-password" />
       </van-cell-group>
-      <div v-if="err" class="muted" style="color:#e5484d;margin:8px 0" data-testid="teacher-login-error">{{ err }}</div>
+      <div v-if="err" class="muted" style="color:var(--state-coral);margin:8px 0;font-size:13px" data-testid="teacher-login-error">{{ err }}</div>
       <van-button type="primary" block round :loading="loading" data-testid="teacher-login-btn" @click="login">登录</van-button>
-      <p class="muted" style="margin-top:10px">教师账号必须属于所选学校租户（跨租户返回 40310）。</p>
+      <p class="muted" style="margin-top:12px;font-size:12px">教师账号必须属于所选学校租户（跨租户返回 40310）。</p>
     </div>
   </div>
 </template>
 
 <style scoped>
-.test-account { margin: 0 0 12px; padding: 10px 12px; background: #eef5ff; border: 1px solid #cfe0ff; border-radius: 10px; }
-.test-account__title { font-size: 12px; font-weight: 700; color: #1d4ed8; margin-bottom: 4px; }
-.test-account__line { font-size: 12px; color: #1e3a8a; line-height: 1.6; overflow-wrap: anywhere; }
-.test-account__hint { margin-top: 3px; font-size: 11px; color: #64748b; }
-.test-account__btn { margin-top: 6px; }
+.test-account { margin: 0 0 14px; padding: 12px 14px; background: var(--aiep-purple-100); border: 1px solid var(--aiep-purple-200); border-radius: var(--radius-md); }
+.test-account__title { margin-bottom: 4px; font-size: 13px; font-weight: 800; color: var(--aiep-purple-700); }
+.test-account__line { font-size: 12px; line-height: 1.65; color: var(--block-lavender-ink); overflow-wrap: anywhere; }
+.test-account__hint { margin-top: 4px; font-size: 12px; color: var(--ink-500); }
+.test-account__btn { margin-top: 8px; }
 </style>

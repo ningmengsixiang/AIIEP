@@ -115,12 +115,12 @@
             <div style="font-weight: 600">专注力家庭小游戏</div>
             <div class="tiny" style="margin-top: 3px">每天 10 分钟，在游戏中练习等待与专注</div>
           </div>
-          <van-icon name="arrow" color="#96a39e" />
+          <van-icon name="arrow" color="#898493" />
         </div>
       </div>
 
-      <div class="card" style="background: #eef7f4; border-style: dashed">
-        <div class="tiny" style="line-height: 1.8; color: #3b6b5d">
+      <div class="card" style="background: #E8F9EF; border-style: dashed">
+        <div class="tiny" style="line-height: 1.8; color: #5C708E">
           <b>温馨提示：</b>家长端仅展示本人已绑定儿童的信息，不提供医学诊断或用药建议。如孩子出现紧急情况，请及时就医。
         </div>
       </div>

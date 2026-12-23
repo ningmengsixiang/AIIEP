@@ -4,11 +4,11 @@
 
     <div class="page-pad" style="padding-top: 12px">
       <div v-if="loading" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载筛查记录…</van-loading>
+        <van-loading size="22" color="#6725E8">加载筛查记录…</van-loading>
       </div>
 
       <div v-else-if="loadError" class="empty-box" data-testid="screen-capture-error">
-        <van-icon name="warning-o" style="font-size: 40px; color: #e6a23c" />
+        <van-icon name="warning-o" style="font-size: 40px; color: #FF9F18" />
         <div style="margin-top: 8px">{{ loadError }}</div>
         <van-button size="small" type="primary" plain style="margin-top: 12px" @click="router.replace('/screen/consent')">
           返回筛查首页
@@ -124,7 +124,7 @@
             </div>
 
             <div v-if="uploading" class="cap-progress" data-testid="screen-upload-progress">
-              <van-progress :percentage="progress" stroke-width="8" color="#1f8a70" />
+              <van-progress :percentage="progress" stroke-width="8" color="#6725E8" />
               <div class="tiny" style="margin-top: 6px">{{ progressText }}</div>
             </div>
 
@@ -368,9 +368,9 @@ function onBack() {
   margin-top: 10px;
   font-size: 12px;
   line-height: 1.7;
-  color: #8a4b08;
-  background: #fff7e8;
-  border: 1px solid #ffe0b2;
+  color: #6E5C00;
+  background: #FFF4C2;
+  border: 1px solid #FFD8CC;
   border-radius: 10px;
 }
 
@@ -398,7 +398,7 @@ function onBack() {
   gap: 8px;
   align-items: center;
   padding: 10px;
-  background: #f7faf9;
+  background: #F8F7FA;
   border-radius: 12px;
 }
 
@@ -414,23 +414,23 @@ function onBack() {
 }
 
 .cap-guide-ico.green {
-  color: #1f8a70;
-  background: #e7f5f0;
+  color: #6725E8;
+  background: #EFE7FF;
 }
 
 .cap-guide-ico.orange {
-  color: #c77710;
-  background: #fff1de;
+  color: #6E5C00;
+  background: #FFF4C2;
 }
 
 .cap-guide-ico.blue {
-  color: #2d6bb5;
-  background: #e9f2fd;
+  color: #176FA9;
+  background: #DCEFFD;
 }
 
 .cap-guide-ico.purple {
-  color: #7752b5;
-  background: #f1ebfb;
+  color: #6725E8;
+  background: #EFE7FF;
 }
 
 .cap-guide-t {
@@ -443,8 +443,8 @@ function onBack() {
   margin-top: 12px;
   font-size: 12px;
   line-height: 1.7;
-  color: #16725d;
-  background: #e7f5f0;
+  color: #12703C;
+  background: #EFE7FF;
   border-radius: 10px;
 }
 
@@ -482,8 +482,8 @@ function onBack() {
 .cap-metrics {
   margin-top: 14px;
   overflow: hidden;
-  background: #f7faf9;
-  border: 1px solid #e6ece9;
+  background: #F8F7FA;
+  border: 1px solid #EDE7F5;
   border-radius: 12px;
 }
 
@@ -507,7 +507,7 @@ function onBack() {
   justify-content: space-between;
   padding: 6px 0;
   font-size: 13px;
-  border-top: 1px dashed #e3ebe7;
+  border-top: 1px dashed #EDE7F5;
 }
 
 .cap-metric-row input[type='number'] {
@@ -515,22 +515,22 @@ function onBack() {
   height: 32px;
   padding: 0 8px;
   text-align: right;
-  border: 1px solid #d5e0db;
+  border: 1px solid #EDE7F5;
   border-radius: 8px;
 }
 
 .cap-metric-row input[type='checkbox'] {
   width: 18px;
   height: 18px;
-  accent-color: #1f8a70;
+  accent-color: #6725E8;
 }
 
 .cap-error {
   padding: 10px 12px;
   margin-top: 12px;
-  color: #b3261e;
-  background: #fdecea;
-  border: 1px solid #f7c8c4;
+  color: #9C3B24;
+  background: #FFF0E8;
+  border: 1px solid #FFD8CC;
   border-radius: 10px;
 }
 
@@ -552,8 +552,8 @@ function onBack() {
 .cap-deleted {
   margin-top: 12px;
   font-size: 13px;
-  color: #8a4b08;
-  background: #fff7e8;
+  color: #6E5C00;
+  background: #FFF4C2;
 }
 
 .cap-other {

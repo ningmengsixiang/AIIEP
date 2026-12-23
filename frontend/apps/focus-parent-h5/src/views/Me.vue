@@ -31,10 +31,10 @@
         <small @click="router.push('/bind')">管理绑定 <van-icon name="arrow" /></small>
       </div>
       <div v-if="store.children.length === 0" class="card card-tight tiny">
-        尚未绑定儿童，<span style="color: #1f8a70" @click="router.push('/bind')">去绑定</span>
+        尚未绑定儿童，<span style="color: #6725E8" @click="router.push('/bind')">去绑定</span>
       </div>
       <div v-else class="card card-tight">
-        <div v-for="(child, idx) in store.children" :key="child.bindingId" :style="idx > 0 ? 'margin-top: 12px; padding-top: 12px; border-top: 1px dashed #e6ece9' : ''">
+        <div v-for="(child, idx) in store.children" :key="child.bindingId" :style="idx > 0 ? 'margin-top: 12px; padding-top: 12px; border-top: 1px dashed #EDE7F5' : ''">
           <div style="display: flex; gap: 8px; align-items: center; justify-content: space-between">
             <div>
               <div style="font-weight: 600">
@@ -47,7 +47,7 @@
                 {{ child.childNo }} · {{ child.institutionName || '—' }}
               </div>
             </div>
-            <van-icon name="arrow" color="#96a39e" @click="router.push('/bind')" />
+            <van-icon name="arrow" color="#898493" @click="router.push('/bind')" />
           </div>
         </div>
       </div>
@@ -84,14 +84,14 @@
           label="姓名"
           placeholder="请输入姓名"
           maxlength="30"
-          style=" margin-bottom: 12px;border: 1px solid #e6ece9; border-radius: 12px"
+          style=" margin-bottom: 12px;border: 1px solid #EDE7F5; border-radius: 12px"
         />
         <div class="tiny" style="margin: 4px 2px 8px">与儿童关系</div>
         <van-radio-group v-model="editRelation" direction="horizontal">
-          <van-radio name="1" checked-color="#1f8a70">父亲</van-radio>
-          <van-radio name="2" checked-color="#1f8a70">母亲</van-radio>
-          <van-radio name="3" checked-color="#1f8a70">祖辈</van-radio>
-          <van-radio name="4" checked-color="#1f8a70">其他</van-radio>
+          <van-radio name="1" checked-color="#6725E8">父亲</van-radio>
+          <van-radio name="2" checked-color="#6725E8">母亲</van-radio>
+          <van-radio name="3" checked-color="#6725E8">祖辈</van-radio>
+          <van-radio name="4" checked-color="#6725E8">其他</van-radio>
         </van-radio-group>
         <div class="btn-row" style="margin-top: 16px">
           <van-button plain @click="showEdit = false">取消</van-button>
@@ -106,14 +106,14 @@
         <div style=" margin-bottom: 12px;font-size: 18px; font-weight: 700">提醒偏好</div>
         <van-cell title="开启提醒" center style=" padding-right: 0;padding-left: 0">
           <template #right-icon>
-            <van-switch v-model="notify.enabled" size="24" active-color="#1f8a70" />
+            <van-switch v-model="notify.enabled" size="24" active-color="#6725E8" />
           </template>
         </van-cell>
         <div class="tiny" style="margin: 8px 0">提醒频率</div>
         <van-radio-group v-model="notify.frequency" direction="horizontal">
-          <van-radio name="immediate" checked-color="#1f8a70">实时</van-radio>
-          <van-radio name="daily" checked-color="#1f8a70">每日</van-radio>
-          <van-radio name="weekly" checked-color="#1f8a70">每周</van-radio>
+          <van-radio name="immediate" checked-color="#6725E8">实时</van-radio>
+          <van-radio name="daily" checked-color="#6725E8">每日</van-radio>
+          <van-radio name="weekly" checked-color="#6725E8">每周</van-radio>
         </van-radio-group>
         <div class="btn-row" style="margin-top: 14px">
           <van-field
@@ -121,25 +121,25 @@
             label="静默开始"
             label-width="72"
             placeholder="21:00"
-            style="border: 1px solid #e6ece9; border-radius: 12px"
+            style="border: 1px solid #EDE7F5; border-radius: 12px"
           />
           <van-field
             v-model="notify.quietEnd"
             label="静默结束"
             label-width="72"
             placeholder="08:00"
-            style="border: 1px solid #e6ece9; border-radius: 12px"
+            style="border: 1px solid #EDE7F5; border-radius: 12px"
           />
         </div>
         <p class="tiny" style="margin: 8px 2px 0">静默时段内不发送模板消息（站内信不受限），时间格式为 HH:mm。</p>
         <van-cell title="站内消息" center style=" padding-right: 0;padding-left: 0; margin-top: 8px">
           <template #right-icon>
-            <van-switch v-model="notify.inappEnabled" size="22" active-color="#1f8a70" />
+            <van-switch v-model="notify.inappEnabled" size="22" active-color="#6725E8" />
           </template>
         </van-cell>
         <van-cell title="模板消息" center style=" padding-right: 0;padding-left: 0">
           <template #right-icon>
-            <van-switch v-model="notify.templateEnabled" size="22" active-color="#1f8a70" />
+            <van-switch v-model="notify.templateEnabled" size="22" active-color="#6725E8" />
           </template>
         </van-cell>
         <div class="btn-row" style="margin-top: 14px">
@@ -254,7 +254,7 @@ async function onLogout() {
       title: '退出登录',
       message: '退出后将清空本地登录状态，确认退出吗？',
       confirmButtonText: '退出',
-      confirmButtonColor: '#e05a4f',
+      confirmButtonColor: '#D97757',
     });
   } catch {
     return;

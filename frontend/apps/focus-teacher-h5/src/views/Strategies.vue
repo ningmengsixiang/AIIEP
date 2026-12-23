@@ -19,11 +19,11 @@ onMounted(load);
   <div>
     <div class="hero"><h1>策略与工具包</h1><p>仅展示已确认策略卡；未确认策略卡教师不可见</p></div>
     <van-loading v-if="loading" style="margin:24px auto;text-align:center" />
-    <div v-if="msg" class="card" style="color:#16a34a" data-testid="strategy-use-msg">{{ msg }}</div>
+    <div v-if="msg" class="card" style="color:var(--state-ok)" data-testid="strategy-use-msg">{{ msg }}</div>
     <div class="card">
       <div class="title">已确认策略卡（{{ strategies.length }}）</div>
       <div v-if="!strategies.length" class="muted" data-testid="strategies-empty">暂无已确认策略卡</div>
-      <div v-for="c in strategies" :key="c.id" style="border-top:1px solid #f1f5f9;padding:10px 0" data-testid="strategy-card">
+      <div v-for="c in strategies" :key="c.id" style="border-top:1px solid var(--line-purple);padding:10px 0" data-testid="strategy-card">
         <div class="row"><b>{{ c.childName }} · {{ c.cardNo }}</b><span class="pill">v{{ c.versionNo }}</span></div>
         <div class="muted" style="margin:4px 0">视觉支持：{{ c.visualSupport }}</div>
         <div class="muted">任务分解：{{ c.taskBreakdown }}</div>
@@ -36,7 +36,7 @@ onMounted(load);
     </div>
     <div class="card">
       <div class="title">课堂支持工具包（{{ kits.length }}）</div>
-      <div v-for="k in kits" :key="k.id" style="border-top:1px solid #f1f5f9;padding:8px 0">
+      <div v-for="k in kits" :key="k.id" style="border-top:1px solid var(--line-purple);padding:8px 0">
         <div class="muted">• {{ k.title }}（{{ k.category }}）</div>
         <van-button size="mini" type="primary" plain round style="margin-top:4px" :data-testid="'kit-download-' + k.id" @click="downloadKit(k)">下载工具包 PDF</van-button>
       </div>

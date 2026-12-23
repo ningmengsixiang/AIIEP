@@ -209,7 +209,7 @@ onMounted(async () => {
       </div>
 
       <div v-if="!selectedChildId" class="empty-box" style="margin-top: 40px">
-        <van-icon name="friends-o" style="font-size: 42px; color: #b9c8c2" />
+        <van-icon name="friends-o" style="font-size: 42px; color: #898493" />
         <div style="margin-top: 8px">暂未绑定儿童，无法提交观察记录</div>
         <van-button class="obs-back-home-btn" plain round size="small" style="margin-top: 14px" @click="router.replace('/me')">
           去绑定儿童
@@ -308,7 +308,7 @@ onMounted(async () => {
           <small>{{ records.length }} 条</small>
         </div>
         <div v-if="loadingList && !records.length" class="empty-box">
-          <van-loading size="20" color="#1f8a70">加载中…</van-loading>
+          <van-loading size="20" color="#6725E8">加载中…</van-loading>
         </div>
         <div v-else-if="!records.length" class="empty-box" style="padding: 24px 0">
           <div class="tiny">还没有提交过家庭观察</div>
@@ -358,8 +358,8 @@ onMounted(async () => {
 
 .obs-hero {
   padding: 14px 16px;
-  color: #fff;
-  background: linear-gradient(135deg, #1f8a70, #3da58a);
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #6725E8, #8B4BF2);
   border-radius: 14px;
 }
 
@@ -384,12 +384,12 @@ onMounted(async () => {
   margin: 10px 0 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #33463f;
+  color: #46546B;
 }
 
 .obs-field-label em {
   font-style: normal;
-  color: #d9534f;
+  color: #D97757;
 }
 
 .obs-child-select {
@@ -398,15 +398,15 @@ onMounted(async () => {
   align-items: center;
   padding: 10px 12px;
   font-size: 14px;
-  color: #20342e;
-  background: #f5f8f7;
+  color: #211D29;
+  background: #F8F7FA;
   border-radius: 8px;
 }
 
 .obs-child-no {
   flex: 1;
   font-size: 12px;
-  color: #8a9491;
+  color: #898493;
 }
 
 .obs-scene-radio {
@@ -422,21 +422,21 @@ onMounted(async () => {
 .obs-tag-chip {
   padding: 6px 12px;
   font-size: 13px;
-  color: #47605a;
-  background: #edf3f1;
+  color: #46546B;
+  background: #EDE7F5;
   border-radius: 16px;
 }
 
 .obs-tag-chip.active {
   font-weight: 600;
-  color: #fff;
-  background: #1f8a70;
+  color: #FFFFFF;
+  background: #6725E8;
 }
 
 .obs-freq-input,
 .obs-desc-input {
   padding: 8px 10px;
-  background: #f5f8f7;
+  background: #F8F7FA;
   border-radius: 8px;
 }
 
@@ -472,8 +472,8 @@ onMounted(async () => {
   padding: 0;
   font-size: 14px;
   line-height: 18px;
-  color: #fff;
-  background: #d9534f;
+  color: #FFFFFF;
+  background: #D97757;
   border: none;
   border-radius: 50%;
 }
@@ -487,9 +487,9 @@ onMounted(async () => {
   width: 74px;
   height: 74px;
   font-size: 11px;
-  color: #6c7a75;
-  background: #f5f8f7;
-  border: 1px dashed #c8d5d0;
+  color: #898493;
+  background: #F8F7FA;
+  border: 1px dashed #EDE7F5;
   border-radius: 8px;
 }
 
@@ -498,8 +498,8 @@ onMounted(async () => {
   margin: 12px 0;
   font-size: 11px;
   line-height: 1.6;
-  color: #7a6a48;
-  background: #fbf6e9;
+  color: #6E5C00;
+  background: #FFF4C2;
   border-radius: 6px;
 }
 
@@ -522,21 +522,21 @@ onMounted(async () => {
 .obs-record-time {
   margin-left: auto;
   font-size: 11px;
-  color: #96a39e;
+  color: #898493;
 }
 
 .obs-record-tags {
   margin-top: 6px;
   font-size: 13px;
   font-weight: 600;
-  color: #33463f;
+  color: #46546B;
 }
 
 .obs-record-desc {
   margin-top: 4px;
   font-size: 13px;
   line-height: 1.7;
-  color: #5f716b;
+  color: #5C708E;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -560,9 +560,9 @@ onMounted(async () => {
   margin-top: 8px;
   font-size: 12px;
   line-height: 1.6;
-  color: #3c5f55;
+  color: #46546B;
   overflow-wrap: anywhere;
-  background: #eef7f4;
+  background: #E8F9EF;
   border-radius: 6px;
 }
 </style>

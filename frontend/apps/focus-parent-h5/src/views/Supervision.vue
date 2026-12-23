@@ -83,7 +83,7 @@
           block
           round
           type="primary"
-          color="#1f8a70"
+          color="#6725E8"
           class="sup-submit-btn"
           style="margin-top: 14px"
           :loading="submitting"
@@ -100,10 +100,10 @@
       </div>
 
       <div v-if="loading && list.length === 0" class="empty-box">
-        <van-loading size="22" color="#1f8a70">加载中…</van-loading>
+        <van-loading size="22" color="#6725E8">加载中…</van-loading>
       </div>
       <div v-else-if="list.length === 0" class="empty-box sup-empty">
-        <van-icon name="service-o" style="font-size: 42px; color: #b9c8c2" />
+        <van-icon name="service-o" style="font-size: 42px; color: #898493" />
         <div style="margin-top: 8px">暂无督导预约</div>
         <div class="tiny" style="margin-top: 6px">提交后治疗师会尽快确认时间与方式</div>
       </div>
@@ -141,7 +141,7 @@
       </div>
 
       <div class="task-tip-card">
-        <div class="tiny" style="line-height: 1.8; color: #3b6b5d">
+        <div class="tiny" style="line-height: 1.8; color: #5C708E">
           <b>温馨提示：</b>督导预约仅用于居家干预指导与沟通，不提供医学诊断或处方；如孩子出现自伤、攻击或严重情绪危机，请立即联系专业医疗机构。
         </div>
       </div>
