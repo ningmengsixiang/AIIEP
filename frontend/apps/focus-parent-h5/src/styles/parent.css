@@ -325,6 +325,19 @@ body {
   color: var(--parent-primary);
 }
 
+
+.test-account-tip {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #145c4b;
+  background: #f0faf7;
+  border: 1px solid #ccebe2;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
 .dev-code-tip {
   padding: 8px 10px;
   margin-bottom: 12px;

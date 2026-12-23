@@ -42,31 +42,31 @@ const demoAccounts: DemoAccount[] = [
   },
   {
     key: 'org',
+    endLabel: '运营端',
+    roleLabel: '运营管理员',
+    desc: '2.0 全域业务 · 融合教育 / 区域看板',
+    tenantId: '919652',
+    username: 'xingyu',
+    password: 'Xy@123456',
+    tone: 'lavender',
+  },
+  {
+    key: 'reviewer',
+    endLabel: '复核端',
+    roleLabel: '复核管理员',
+    desc: '辅助检查复核 · 医师签名与摘要',
+    tenantId: '919652',
+    username: 'focus_reviewer',
+    password: 'Xy@123456',
+    tone: 'mint',
+  },
+  {
+    key: 'org-813599',
     endLabel: '机构端',
     roleLabel: '院长账号',
     desc: '济宁智善儿童康复医院 · 全院数据',
     tenantId: '813599',
     username: 'zhishan',
-    password: 'Zs@123456',
-    tone: 'lavender',
-  },
-  {
-    key: 'teacher-a',
-    endLabel: '老师端',
-    roleLabel: '康复教师 A',
-    desc: '陈小满 / 林朵朵 · 13 个儿童端任务',
-    tenantId: '813599',
-    username: 'zhishan_teacher_a',
-    password: 'Zs@123456',
-    tone: 'mint',
-  },
-  {
-    key: 'teacher-b',
-    endLabel: '老师端',
-    roleLabel: '康复教师 B',
-    desc: '周宇航 · 7 个儿童端任务',
-    tenantId: '813599',
-    username: 'zhishan_teacher_b',
     password: 'Zs@123456',
     tone: 'sky',
   },
@@ -178,8 +178,8 @@ async function handleSubmit(values: Record<string, any>) {
 
     <section class="demo-entry" aria-label="演示账号一键进入">
       <div class="demo-entry__head">
-        <span class="demo-entry__title">演示账号 · 一键进入</span>
-        <span class="demo-entry__sub">按端选择账号，点击直接登录</span>
+        <span class="demo-entry__title">测试账号 · 一键进入</span>
+        <span class="demo-entry__sub">账号已列在卡片上，点击直接登录</span>
       </div>
       <div class="demo-entry__grid">
         <button
@@ -196,11 +196,12 @@ async function handleSubmit(values: Record<string, any>) {
             <span class="demo-card__arrow">{{ demoLoadingKey === account.key ? '登录中…' : '进入 →' }}</span>
           </span>
           <span class="demo-card__role">{{ account.roleLabel }}</span>
+          <span class="demo-card__cred">{{ account.tenantId }} · {{ account.username }} · {{ account.password }}</span>
           <span class="demo-card__desc">{{ account.desc }}</span>
         </button>
       </div>
       <p v-if="demoError" class="demo-entry__error" role="alert">{{ demoError }}</p>
-      <p class="demo-entry__foot">演示机构：济宁智善儿童康复医院（租户号 813599）</p>
+      <p class="demo-entry__foot">平台租户 000000 · 运营租户 919652 · 机构租户 813599</p>
     </section>
 
     <p class="login-security">账号登录受安全审计保护，请妥善保管密码</p>
@@ -372,6 +373,18 @@ async function handleSubmit(values: Record<string, any>) {
   font-size: 13px;
   font-weight: 700;
   color: #241540;
+}
+
+.demo-card__cred {
+  max-width: 100%;
+  padding: 2px 6px;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  color: #5b3fa0;
+  background: #f4f0ff;
+  border-radius: 6px;
 }
 
 .demo-card__desc {

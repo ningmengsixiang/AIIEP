@@ -10,6 +10,11 @@
 
     <div class="login-card">
       <h2>手机号验证码登录</h2>
+      <div class="test-account-tip" data-testid="parent-test-account">
+        <div><b>测试账号：</b>手机号 <b>13900003102</b>（主监护人 · 已绑定 3 名儿童）</div>
+        <div class="tiny" style="margin-top: 4px">点击「获取验证码」后页面会显示本地测试验证码，再点「填入」即可。</div>
+        <van-button size="mini" type="primary" plain style="margin-top: 6px" data-testid="parent-test-fill" @click="fillTestAccount">填入测试手机号</van-button>
+      </div>
       <van-field
         v-model="phone"
         type="tel"
@@ -102,7 +107,8 @@ const route = useRoute();
 const router = useRouter();
 const store = useParentStore();
 
-const phone = ref('');
+const TEST_PHONE = '13900003102';
+const phone = ref(TEST_PHONE);
 const code = ref('');
 const agreed = ref(false);
 const remember = ref(false);
@@ -112,6 +118,11 @@ const countdown = ref(0);
 const devCode = ref('');
 const showPolicy = ref(false);
 let timer: ReturnType<typeof setInterval> | null = null;
+
+function fillTestAccount() {
+  phone.value = TEST_PHONE;
+  code.value = '';
+}
 
 onMounted(() => {
   const p = String(route.query.phone || '');
@@ -152,6 +163,7 @@ async function onSendCode() {
   try {
     const res = await sendCodeApi(phone.value);
     devCode.value = res.devCode || '';
+    if (devCode.value) code.value = devCode.value;
     startCountdown(res.resendAfter || 60);
     showSuccessToast('验证码已发送，5 分钟内有效');
   } catch (e: any) {

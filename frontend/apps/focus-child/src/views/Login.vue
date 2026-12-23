@@ -36,7 +36,9 @@ const demoError = ref('');
 interface DemoAccount {
   key: string;
   role: string;
+  tenantId: string;
   username: string;
+  password: string;
   desc: string;
 }
 
@@ -44,13 +46,17 @@ const demoAccounts: DemoAccount[] = [
   {
     key: 'teacher-a',
     role: '康复教师 A',
+    tenantId: '813599',
     username: 'zhishan_teacher_a',
+    password: 'Zs@123456',
     desc: '陈小满、林朵朵 · 13 个任务',
   },
   {
     key: 'teacher-b',
     role: '康复教师 B',
+    tenantId: '813599',
     username: 'zhishan_teacher_b',
+    password: 'Zs@123456',
     desc: '周宇航 · 7 个任务',
   },
 ];
@@ -103,11 +109,11 @@ async function handleDemoLogin(account: DemoAccount): Promise<void> {
   submitting.value = true;
   try {
     await auth.login({
-      password: 'Zs@123456',
-      tenantId: '813599',
+      password: account.password,
+      tenantId: account.tenantId,
       username: account.username,
     });
-    await enterAfterLogin('813599');
+    await enterAfterLogin(account.tenantId);
   } catch (error) {
     demoError.value = friendlyError(error);
   } finally {
@@ -185,10 +191,10 @@ onMounted(() => {
           <p class="login-form__sub">输入机构和账号，开始今天的陪伴</p>
         </div>
 
-        <div class="login-demo" aria-label="演示账号一键进入">
+        <div class="login-demo" aria-label="测试账号一键进入" data-testid="child-test-account">
           <div class="login-demo__head">
-            <span class="login-demo__title">演示账号 · 一键进入</span>
-            <span class="login-demo__hint">智善儿童康复医院</span>
+            <span class="login-demo__title">测试账号 · 一键进入</span>
+            <span class="login-demo__hint">智善儿童康复医院 · 租户 813599</span>
           </div>
           <div class="login-demo__grid">
             <button
@@ -202,6 +208,7 @@ onMounted(() => {
             >
               <span class="login-demo__badge">老师端</span>
               <span class="login-demo__role">{{ account.role }}</span>
+              <span class="login-demo__cred">{{ account.tenantId }} · {{ account.username }} · {{ account.password }}</span>
               <span class="login-demo__desc">{{ account.desc }}</span>
               <span class="login-demo__arrow">
                 {{ demoLoadingKey === account.key ? '正在进入…' : '一键进入 →' }}
@@ -595,6 +602,18 @@ onMounted(() => {
   font-size: 14px;
   font-weight: 700;
   color: var(--ink-700);
+}
+
+.login-demo__cred {
+  max-width: 100%;
+  padding: 2px 6px;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  color: #5b3fa0;
+  background: #f4f0ff;
+  border-radius: 6px;
 }
 
 .login-demo__desc {
