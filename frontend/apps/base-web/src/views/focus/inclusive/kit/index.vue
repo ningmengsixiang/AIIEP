@@ -9,7 +9,8 @@ async function load() { try { list.value = await getData('/focus/inclusive/kit/l
 async function save() { if (!form.value.title) { message.warning('请填写工具包标题'); return; } await postData('/focus/inclusive/kit/save', form.value); message.success('工具包已保存'); form.value.title = ''; await load(); }
 async function exportPdf(id: number, title: string) {
   try {
-    const blob: any = await requestClient.get(`/focus/inclusive/kit/${id}/export`, { responseType: 'blob' });
+    const resp: any = await requestClient.get(`/focus/inclusive/kit/${id}/export`, { responseType: 'blob', responseReturn: 'raw' });
+    const blob = resp?.data ?? resp;
     const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
     const a = document.createElement('a'); a.href = url; a.download = `toolkit-${id}.pdf`; a.click(); URL.revokeObjectURL(url);
     message.success('已导出带水印 PDF：' + title);

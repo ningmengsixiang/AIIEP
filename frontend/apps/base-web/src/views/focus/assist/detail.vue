@@ -18,6 +18,14 @@ function capture() { run(() => postData(`/focus/assist/exam/${id}/eye-capture`, 
 function captureFail() { run(() => postData(`/focus/assist/exam/${id}/eye-capture`, { ...eye.value, calibrationSuccess: false, sampleSeconds: 32 }), '已记录质控异常：需重采').then(load); }
 function resolveQ() { run(() => postData(`/focus/assist/exam/${id}/quality-resolve`, { note: qualityNote.value }), '质控已处置').then(load); }
 function onFile(e: Event) { file.value = (e.target as HTMLInputElement).files?.[0] || null; }
+async function downloadEeg() {
+  try {
+    const resp: any = await requestClient.get(`/focus/assist/exam/${id}/eeg-file`, { responseType: 'blob', responseReturn: 'raw' });
+    const blob = resp?.data ?? resp;
+    const url = URL.createObjectURL(blob instanceof Blob ? blob : new Blob([blob]));
+    const a = document.createElement('a'); a.href = url; a.download = `eeg-${detail.value?.examNo || id}.pdf`; a.click(); URL.revokeObjectURL(url);
+  } catch (e: any) { message.error(e.message || '下载失败'); }
+}
 async function upload() {
   if (!file.value) { message.warning('请选择脑电报告文件'); return; }
   try {
@@ -52,7 +60,7 @@ onMounted(load);
         <div class="fv-row" v-if="detail.qualityFlag === '1'"><input v-model="qualityNote" class="fv-input" placeholder="质控处置说明" data-testid="quality-note" /><button class="fv-btn ok" data-testid="quality-resolve" @click="resolveQ">标记质控已处置</button></div>
       </div>
       <div class="fv-card"><div class="fv-title" style="font-size:15px">脑电报告私有上传（T47）</div><p class="fv-sub">支持 PDF/JPG/PNG，≤10MB；字段缺失时“待补录”</p>
-        <div class="fv-row"><input type="file" data-testid="eeg-file" @change="onFile" /><button class="fv-btn primary" data-testid="eeg-upload" @click="upload">上传报告</button><a v-if="detail.reportFileId" class="fv-btn" :href="`/api/focus/assist/exam/${id}/eeg-file`" target="_blank">下载私有报告</a></div>
+        <div class="fv-row"><input type="file" data-testid="eeg-file" @change="onFile" /><button class="fv-btn primary" data-testid="eeg-upload" @click="upload">上传报告</button><button v-if="detail.reportFileId" class="fv-btn" data-testid="eeg-download" @click="downloadEeg">下载私有报告</button></div>
         <div class="fv-row" style="margin-top:8px"><input v-model="eeg.reportDate" placeholder="报告日期" class="fv-input" data-testid="eeg-date" /><input v-model="eeg.device" placeholder="设备型号" class="fv-input" data-testid="eeg-device" /><input v-model="eeg.conclusion" placeholder="结论" class="fv-input" data-testid="eeg-conclusion" /><button class="fv-btn" data-testid="eeg-info-save" @click="saveEegInfo">保存补录信息</button></div>
         <pre class="fv-pre" style="margin-top:8px">{{ detail.eegJson || '暂无脑电报告' }}</pre>
       </div>
