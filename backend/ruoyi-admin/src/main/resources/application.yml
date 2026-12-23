@@ -119,6 +119,8 @@ security:
     - /api/parent/**
     # T32 家庭任务媒体只读访问（UUID 文件名，无目录浏览）
     - /api/media/**
+    # T41 儿童端数字疗法独立配对会话 token（服务内校验 focus:dtx:child:token）
+    - /focus/child-api/**
 
 # 多租户配置
 tenant:

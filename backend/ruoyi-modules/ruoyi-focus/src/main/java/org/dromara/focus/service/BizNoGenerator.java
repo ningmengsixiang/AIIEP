@@ -74,7 +74,10 @@ public class BizNoGenerator {
         Map.entry(FocusConstants.PREFIX_SETTLEMENT, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_TRAINING_ITEM, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_SCREEN, new Rule(PERIOD_YYYYMMDD, 4)),
-        Map.entry(FocusConstants.PREFIX_SCREEN_LEAD, new Rule(PERIOD_YYMM, 4))
+        Map.entry(FocusConstants.PREFIX_SCREEN_LEAD, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_DTX_RX, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_ASSIST_EXAM, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_CLASSROOM_OBS, new Rule(PERIOD_YYMM, 4))
     );
 
     private final FocusNumberSeqMapper numberSeqMapper;
@@ -97,6 +100,21 @@ public class BizNoGenerator {
     /** 筛查线索编号：SL-yymm-0001 */
     public String nextScreenLeadNo() {
         return next(FocusConstants.PREFIX_SCREEN_LEAD);
+    }
+
+    /** 数字疗法处方编号：RX-yymm-0001 */
+    public String nextDtxRxNo() {
+        return next(FocusConstants.PREFIX_DTX_RX);
+    }
+
+    /** 辅助检查编号：AE-yymm-0001 */
+    public String nextAssistExamNo() {
+        return next(FocusConstants.PREFIX_ASSIST_EXAM);
+    }
+
+    /** 课堂快评编号：CO-yymm-0001 */
+    public String nextClassroomObsNo() {
+        return next(FocusConstants.PREFIX_CLASSROOM_OBS);
     }
 
     /** 评估编号：AS-yymm-0001 */

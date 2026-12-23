@@ -312,6 +312,12 @@ public interface FocusConstants {
     String PREFIX_SCREEN = "SCR";
     /** 2.0 筛查线索编号前缀（SL-yymm-0001） */
     String PREFIX_SCREEN_LEAD = "SL";
+    /** 2.0 数字疗法处方编号前缀（RX-yymm-0001） */
+    String PREFIX_DTX_RX = "RX";
+    /** 2.0 辅助检查编号前缀（AE-yymm-0001） */
+    String PREFIX_ASSIST_EXAM = "AE";
+    /** 2.0 课堂快评编号前缀（CO-yymm-0001） */
+    String PREFIX_CLASSROOM_OBS = "CO";
 
     /** 转介闭环状态（0草稿 1待家长确认 2待接收 3已接案 4服务中 5已完成 6已关闭） */
     String REF_LOOP_DRAFT = "0";
