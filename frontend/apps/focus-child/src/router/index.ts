@@ -15,6 +15,12 @@ const router = createRouter({
       path: '/login',
     },
     {
+      component: () => import('#/views/DtxPlay.vue'),
+      meta: { public: true },
+      name: 'dtx',
+      path: '/dtx',
+    },
+    {
       component: () => import('#/views/TaskHome.vue'),
       name: 'home',
       path: '/',
@@ -56,6 +62,7 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
+  if (to.name === 'dtx' || (to.meta as any)?.public) return true;
   if (to.name === 'login') {
     if (auth.isLoggedIn) {
       try {
