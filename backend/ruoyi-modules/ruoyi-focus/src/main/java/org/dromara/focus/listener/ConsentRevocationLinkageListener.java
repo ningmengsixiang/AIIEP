@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.focus.constant.ConsentScopes;
 import org.dromara.focus.domain.event.ConsentScopeWithdrawnEvent;
+import org.dromara.focus.integration.ScreenVideoStorage;
 import org.dromara.focus.service.AuditRecorder;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,6 +46,7 @@ public class ConsentRevocationLinkageListener {
 
     private final JdbcTemplate jdbcTemplate;
     private final AuditRecorder auditRecorder;
+    private final ScreenVideoStorage screenVideoStorage;
 
     @EventListener
     public void onScopeWithdrawn(ConsentScopeWithdrawnEvent event) {
@@ -78,11 +80,23 @@ public class ConsentRevocationLinkageListener {
     }
 
     private void linkageScreenVideo(String tenantId, Long childId, Map<String, Object> linkage) {
+        // 撤回同意：先物理删除未清理视频，再标记记录/存储任务（原因=4 撤回同意）
+        List<String> objectKeys = jdbcTemplate.queryForList(
+            "select j.object_key_enc from focus_screen_video_job j join focus_screen_record s on j.screen_id = s.id "
+                + "where j.tenant_id = ? and s.tenant_id = ? and s.child_id = ? and j.store_status in ('1','3')",
+            String.class, tenantId, tenantId, childId);
+        int physicalDeleted = 0;
+        for (String key : objectKeys) {
+            if (screenVideoStorage.deleteObject(key)) {
+                physicalDeleted++;
+            }
+        }
+        linkage.put("videoObjectsPhysicallyDeleted", physicalDeleted);
         Integer pending = jdbcTemplate.queryForObject(
             "select count(*) from focus_screen_record where tenant_id = ? and child_id = ? "
                 + "and del_flag = '0' and status in ('0','1')", Integer.class, tenantId, childId);
         int screens = jdbcTemplate.update(
-            "update focus_screen_record set status = '4', video_deleted_at = now(), video_delete_reason = '4', "
+            "update focus_screen_record set status = '4', video_deleted_at = now(), video_delete_reason = '4', clips_json = null, "
                 + "update_time = now() where tenant_id = ? and child_id = ? and del_flag = '0' "
                 + "and status in ('0','1','2','3')", tenantId, childId);
         int jobs = jdbcTemplate.update(

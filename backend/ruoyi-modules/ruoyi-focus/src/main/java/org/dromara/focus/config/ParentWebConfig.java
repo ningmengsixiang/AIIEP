@@ -29,7 +29,8 @@ public class ParentWebConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(parentAuthInterceptor)
             .addPathPatterns("/api/parent/**")
-            .excludePathPatterns("/api/parent/auth/send-code", "/api/parent/auth/login");
+            .excludePathPatterns("/api/parent/auth/send-code", "/api/parent/auth/login",
+                "/api/parent/screen/analysis-callback", "/api/parent/screen-video/**");
     }
 
     @Override

@@ -310,6 +310,8 @@ public interface FocusConstants {
     String PREFIX_HOME_TASK = "HT";
     /** 2.0 筛查编号前缀（SCR-yyyymmdd-0001） */
     String PREFIX_SCREEN = "SCR";
+    /** 2.0 筛查线索编号前缀（SL-yymm-0001） */
+    String PREFIX_SCREEN_LEAD = "SL";
 
     /** 转介闭环状态（0草稿 1待家长确认 2待接收 3已接案 4服务中 5已完成 6已关闭） */
     String REF_LOOP_DRAFT = "0";

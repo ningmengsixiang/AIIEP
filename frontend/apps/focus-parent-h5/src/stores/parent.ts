@@ -83,8 +83,8 @@ export const useParentStore = defineStore('parent', {
       await this.fetchChildren();
       this.sessionLoaded = true;
     },
-    setActiveChild(childId: number) {
-      this.activeChildId = childId;
+    setActiveChild(childId: number | string) {
+      this.activeChildId = String(childId);
       localStorage.setItem(ACTIVE_CHILD_KEY, String(childId));
     },
     async logout() {

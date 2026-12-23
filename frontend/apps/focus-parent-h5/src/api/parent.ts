@@ -656,3 +656,251 @@ export function getParentFamilySummaryApi(childId: number | string, weekStart?: 
 export function getMessagesMetaApi() {
   return request<ParentNotifyMeta>({ method: 'GET', url: '/parent/messages/meta' });
 }
+
+// ==================== T35-T37 早期筛查：同意拍摄 / 三档报告 / 转介 ====================
+
+export interface ParentConsentRecord {
+  id: string;
+  consentNo: string;
+  consentType: string;
+  scope: number;
+  scopeWithdrawJson?: string;
+  scopeLabels: string[];
+  versionNo?: string;
+  signerName?: string;
+  signerRelation?: string;
+  signTime?: string;
+  expireDate?: string;
+  status: string;
+  statusLabel?: string;
+  withdrawReason?: string;
+  withdrawTime?: string;
+}
+
+export interface ParentScreenRecord {
+  id: string;
+  screenNo: string;
+  status: string;
+  statusLabel: string;
+  resultLevel?: string;
+  resultLabel?: string;
+  videoDeleted?: boolean;
+  createdAt?: string;
+}
+
+export interface ParentScreenDim {
+  code: string;
+  name: string;
+  score: number;
+}
+
+export interface ParentScreenClip {
+  startSec: number;
+  label?: string;
+  note?: string;
+}
+
+export interface ParentScreenDetail extends ParentScreenRecord {
+  childId: string;
+  childNameMask: string;
+  guardianPhoneMask?: string;
+  birthDate?: string;
+  consentId?: string;
+  consentSnapshot?: Record<string, any>;
+  avgScore?: number;
+  dimScores: ParentScreenDim[];
+  clipsAvailable: boolean;
+  clips: ParentScreenClip[];
+  nextSteps?: string;
+  statement: string;
+  compliance?: string;
+  failReason?: string;
+  retryCount?: number;
+  canRetry?: boolean;
+  videoDeleted: boolean;
+  videoDeleteReason?: string;
+  videoDeleteReasonLabel?: string;
+  videoDeletedAt?: string;
+  videoRetentionDays?: number;
+  videoExpireAt?: string;
+  canDeleteVideo?: boolean;
+  uploadDurationSec?: number;
+  videoQuality?: Record<string, any>;
+  analysisStartedAt?: string;
+  analysisFinishedAt?: string;
+  createdAt?: string;
+}
+
+export interface ParentScreenVideoToken {
+  jobId: string;
+  bucket: string;
+  uploadToken: string;
+  partSize: number;
+  chunkUrl: string;
+  expiresIn: number;
+  expiresAt: number;
+  maxRetentionDays: number;
+}
+
+export interface ParentScreenReferralOrg {
+  tenantId: string;
+  orgName: string;
+  orgType: string;
+  orgTypeLabel: string;
+  intro?: string;
+}
+
+export interface ParentScreenReferral {
+  id: string;
+  referralNo: string;
+  screenId: string;
+  childId: string;
+  toTenantId: string;
+  orgName?: string;
+  shareScope: string;
+  shareScopeLabel: string;
+  shareDays: number;
+  purpose?: string;
+  status: string;
+  statusLabel: string;
+  expireAt?: string;
+  grantId?: string;
+  rejectReason?: string;
+  createdAt?: string;
+}
+
+export function signConsentApi(
+  childId: number | string,
+  data: { scopeBit?: number; scope?: number; signerName?: string; signerRelation?: string; versionNo?: string },
+) {
+  return request<ParentConsentRecord>({
+    method: 'POST',
+    url: `/parent/children/${encodeURIComponent(String(childId))}/consents`,
+    data,
+  });
+}
+
+export function withdrawConsentApi(consentId: number | string, data: { reason: string; scopeBit?: number }) {
+  return request<ParentConsentRecord>({
+    method: 'POST',
+    url: `/parent/consents/${encodeURIComponent(String(consentId))}/withdraw`,
+    data,
+  });
+}
+
+export function getScreenRecordsApi(childId: number | string) {
+  return request<ParentScreenRecord[]>({
+    method: 'GET',
+    url: '/parent/screen/records',
+    params: { childId },
+  });
+}
+
+export function createScreenRecordApi(data: { childId: number | string; birthDate?: string; guardianPhone?: string }) {
+  return request<ParentScreenDetail>({
+    method: 'POST',
+    url: '/parent/screen/records',
+    data,
+  });
+}
+
+export function createScreenVideoTokenApi(recordId: number | string) {
+  return request<ParentScreenVideoToken>({
+    method: 'POST',
+    url: `/parent/screen/records/${encodeURIComponent(String(recordId))}/video-token`,
+    data: {},
+  });
+}
+
+export function uploadScreenChunkApi(jobId: string, formData: FormData) {
+  return request<{ jobId: string; chunkIndex: number; totalChunks: number; assembled: boolean; fileSize?: number }>({
+    method: 'POST',
+    url: `/parent/screen/uploads/${encodeURIComponent(jobId)}/chunks`,
+    data: formData,
+  });
+}
+
+export function submitScreenRecordApi(
+  recordId: number | string,
+  data: {
+    durationSec: number;
+    lightingScore: number;
+    faceDetected: boolean;
+    occluded: boolean;
+    blurScore: number;
+  },
+) {
+  return request<ParentScreenDetail>({
+    method: 'POST',
+    url: `/parent/screen/records/${encodeURIComponent(String(recordId))}/submit`,
+    data,
+  });
+}
+
+export function getScreenRecordDetailApi(recordId: number | string) {
+  return request<ParentScreenDetail>({
+    method: 'GET',
+    url: `/parent/screen/records/${encodeURIComponent(String(recordId))}`,
+  });
+}
+
+export function deleteScreenVideoApi(recordId: number | string) {
+  return request<ParentScreenDetail>({
+    method: 'DELETE',
+    url: `/parent/screen/records/${encodeURIComponent(String(recordId))}/video`,
+  });
+}
+
+export function getScreenVideoUrlApi(recordId: number | string) {
+  return request<{ url: string; expiresIn?: number }>({
+    method: 'GET',
+    url: `/parent/screen/records/${encodeURIComponent(String(recordId))}/video-url`,
+  });
+}
+
+export function retryScreenRecordApi(recordId: number | string) {
+  return request<ParentScreenDetail>({
+    method: 'POST',
+    url: `/parent/screen/records/${encodeURIComponent(String(recordId))}/retry`,
+  });
+}
+
+export function getScreenReferralOrgsApi(recordId: number | string) {
+  return request<ParentScreenReferralOrg[]>({
+    method: 'GET',
+    url: `/parent/screen/records/${encodeURIComponent(String(recordId))}/referral-orgs`,
+  });
+}
+
+export function getScreenReferralsApi(recordId: number | string) {
+  return request<ParentScreenReferral[]>({
+    method: 'GET',
+    url: `/parent/screen/records/${encodeURIComponent(String(recordId))}/referrals`,
+  });
+}
+
+export function createScreenReferralApi(
+  recordId: number | string,
+  data: { toTenantId: string; shareScope: number; shareDays: number; purpose?: string },
+) {
+  return request<ParentScreenReferral>({
+    method: 'POST',
+    url: `/parent/screen/records/${encodeURIComponent(String(recordId))}/referrals`,
+    data,
+  });
+}
+
+export function confirmScreenReferralApi(referralId: number | string) {
+  return request<{ referralId: string; status: string; grantId?: string; grantNo?: string; leadId?: string }>({
+    method: 'POST',
+    url: `/parent/screen/referrals/${encodeURIComponent(String(referralId))}/confirm`,
+  });
+}
+
+export function rejectScreenReferralApi(referralId: number | string, data: { reason?: string }) {
+  return request<ParentScreenReferral>({
+    method: 'POST',
+    url: `/parent/screen/referrals/${encodeURIComponent(String(referralId))}/reject`,
+    data,
+  });
+}

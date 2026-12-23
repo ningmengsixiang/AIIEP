@@ -6,8 +6,6 @@ import { getToken } from '#/utils/token';
 
 import Login from '#/views/Login.vue';
 
-const PlaceholderView = () => import('#/views/PlaceholderView.vue');
-
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/home' },
   {
@@ -119,39 +117,36 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
-    path: '/screen/consent',
+    path: '/screen/consent/:childId?',
     name: 'screen-consent',
-    component: PlaceholderView,
+    component: () => import('#/views/ScreenConsent.vue'),
     meta: {
       title: '筛查说明与同意',
       requiresChild: true,
+      hideTab: true,
       icon: 'shield-o',
-      phase: 'S10 · T35',
-      description: '筛查非诊断说明、视频用途、保存期限与单独同意勾选将在 T35 开放。',
     },
   },
   {
-    path: '/screen/capture',
+    path: '/screen/capture/:recordId?',
     name: 'screen-capture',
-    component: PlaceholderView,
+    component: () => import('#/views/ScreenCapture.vue'),
     meta: {
       title: '拍摄采集',
       requiresChild: true,
+      hideTab: true,
       icon: 'video-o',
-      phase: 'S10 · T35',
-      description: '3 分钟亲子互动拍摄与光线 / 遮挡 / 人脸预检将在 T35 开放。',
     },
   },
   {
     path: '/screen/report/:id',
     name: 'screen-report',
-    component: PlaceholderView,
+    component: () => import('#/views/ScreenReport.vue'),
     meta: {
       title: '筛查报告',
       requiresChild: true,
+      hideTab: true,
       icon: 'description-o',
-      phase: 'S10 · T36',
-      description: '三档提示、维度说明、下一步建议与固定声明将在 T36 开放，不展示诊断性表述。',
     },
   },
   {

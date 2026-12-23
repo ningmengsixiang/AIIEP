@@ -31,6 +31,10 @@ public enum FocusErrorCode {
     TIME_RANGE_INVALID(40908, "时间范围不合法（{}）"),
     SESSION_DATA_INVALID(40909, "场次数据不合法（{}）"),
     HOME_TASK_ISSUE_INVALID(40921, "家庭任务仅可由治疗师 / 医师基于已生效短期目标下发"),
+    SCREEN_VIDEO_GONE(40910, "筛查视频已删除或已过期，无法重试分析"),
+    SCREEN_PRECHECK_FAIL(40911, "筛查视频预检不通过：{}"),
+    SCREEN_STATE_NOT_ALLOWED(40912, "筛查记录状态不允许该操作"),
+    LEAD_STATE_NOT_ALLOWED(40913, "线索状态不允许该迁移，或缺少跟进记录 / 关闭原因"),
     GLOBAL_INDEX_MATCH_INCOMPLETE(40931, "主索引匹配键不完整"),
     GLOBAL_INDEX_MERGED(40932, "主索引已合并或回滚快照不存在"),
     TENANT_PROVISION_FAILED(41001, "租户初始化失败：{}");

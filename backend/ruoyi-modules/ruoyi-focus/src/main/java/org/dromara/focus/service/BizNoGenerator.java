@@ -41,10 +41,12 @@ public class BizNoGenerator {
     private static final String PERIOD_YYYY = "yyyy";
     private static final String PERIOD_YY = "yy";
     private static final String PERIOD_YYMM = "yymm";
+    private static final String PERIOD_YYYYMMDD = "yyyymmdd";
 
     private static final DateTimeFormatter FMT_YYYY = DateTimeFormatter.ofPattern("yyyy");
     private static final DateTimeFormatter FMT_YY = DateTimeFormatter.ofPattern("yy");
     private static final DateTimeFormatter FMT_YYMM = DateTimeFormatter.ofPattern("yyMM");
+    private static final DateTimeFormatter FMT_YYMMDD = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     /** 计划类前缀（计划类型决定前缀） */
     private static final Set<String> PLAN_PREFIXES = Set.of(
@@ -70,7 +72,9 @@ public class BizNoGenerator {
         Map.entry(FocusConstants.PREFIX_REPORT, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_RESCUE, new Rule(PERIOD_YYMM, 4)),
         Map.entry(FocusConstants.PREFIX_SETTLEMENT, new Rule(PERIOD_YYMM, 4)),
-        Map.entry(FocusConstants.PREFIX_TRAINING_ITEM, new Rule(PERIOD_YYMM, 4))
+        Map.entry(FocusConstants.PREFIX_TRAINING_ITEM, new Rule(PERIOD_YYMM, 4)),
+        Map.entry(FocusConstants.PREFIX_SCREEN, new Rule(PERIOD_YYYYMMDD, 4)),
+        Map.entry(FocusConstants.PREFIX_SCREEN_LEAD, new Rule(PERIOD_YYMM, 4))
     );
 
     private final FocusNumberSeqMapper numberSeqMapper;
@@ -83,6 +87,16 @@ public class BizNoGenerator {
     /** 2.0 全域主索引编号：GL-YYYY-######，固定平台租户 000000 按年重置 */
     public String nextGlobalIndexNo() {
         return next(FocusConstants.PREFIX_GLOBAL_INDEX, LocalDate.now(), FocusConstants.MASTER_TENANT);
+    }
+
+    /** 筛查编号：SCR-yyyymmdd-0001 */
+    public String nextScreenNo() {
+        return next(FocusConstants.PREFIX_SCREEN);
+    }
+
+    /** 筛查线索编号：SL-yymm-0001 */
+    public String nextScreenLeadNo() {
+        return next(FocusConstants.PREFIX_SCREEN_LEAD);
     }
 
     /** 评估编号：AS-yymm-0001 */
@@ -235,6 +249,7 @@ public class BizNoGenerator {
                 case PERIOD_YYYY -> date.format(FMT_YYYY);
                 case PERIOD_YY -> date.format(FMT_YY);
                 case PERIOD_YYMM -> date.format(FMT_YYMM);
+                case PERIOD_YYYYMMDD -> date.format(FMT_YYMMDD);
                 default -> PERIOD_NONE;
             };
         }

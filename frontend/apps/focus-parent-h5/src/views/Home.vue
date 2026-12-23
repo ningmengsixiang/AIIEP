@@ -51,7 +51,7 @@
           <div class="quick-icon blue"><van-icon name="shield-o" /></div>
           <span>授权中心</span>
         </div>
-        <div class="quick-item" @click="router.push('/screen/consent')">
+        <div class="quick-item" data-testid="home-screen-entry" @click="router.push('/screen/consent')">
           <div class="quick-icon purple"><van-icon name="video-o" /></div>
           <span>早期筛查</span>
         </div>
