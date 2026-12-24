@@ -773,6 +773,16 @@ body {
   flex: 1;
 }
 
+/* 底部导航：始终贴底，并跟随 H5 容器宽度（桌面端居中，不铺满全屏） */
+.van-tabbar.van-tabbar--fixed {
+  right: auto;
+  left: max(0px, calc(50% - 240px));
+  width: 100%;
+  max-width: 480px;
+  border-top: 1px solid var(--line-purple);
+  box-shadow: 0 -8px 24px rgb(38 24 78 / 8%);
+}
+
 /* 覆盖 Vant：专业端 · 白瓷组件规范 */
 .van-nav-bar {
   font-size: 16px;
